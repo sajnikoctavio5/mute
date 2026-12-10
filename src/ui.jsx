@@ -74,25 +74,45 @@ export function PostCard({ p, onChange }) {
   )
 }
 
-export function MiniPlayer() {
-  const { track, playing, play, progress, seek } = usePlayer()
+export function useScrub(onSeek) {
   const [drag, setDrag] = useState(null)
+  const ref = useRef(null)
+  const on = useRef(false)
+  const pctAt = (x) => { const r = ref.current.getBoundingClientRect(); return Math.min(1, Math.max(0, (x - r.left) / r.width)) }
+  const handlers = {
+    ref,
+    onPointerDown: (e) => { e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); on.current = true; setDrag(pctAt(e.clientX)) },
+    onPointerMove: (e) => { if (on.current) setDrag(pctAt(e.clientX)) },
+    onPointerUp: (e) => { if (on.current) { on.current = false; onSeek(pctAt(e.clientX)); setDrag(null) } },
+    onPointerCancel: () => { on.current = false; setDrag(null) },
+    onKeyDown: (e) => { if (e.key === 'ArrowRight') onSeek(null, 5); if (e.key === 'ArrowLeft') onSeek(null, -5) },
+  }
+  return { drag, handlers }
+}
+
+export function MiniPlayer() {
+  const { track, playing, play, progress, seek, skip } = usePlayer()
+  const { drag, handlers } = useScrub((p, delta) => (delta ? skip(delta) : seek(p)))
   if (!track) return null
-  const t = drag ?? progress.t
-  const pct = progress.d ? (t / progress.d) * 100 : 0
+  const d = progress.d || 0
+  const pct = drag !== null ? drag : d ? progress.t / d : 0
   return (
     <div className="mini">
-      <Link to={`/tema/${track.id}`} className="mini-main">
-        <Cover path={track.cover_path} size={40} radius={4} />
-        <div className="card-info"><strong className="ellipsis">{track.title}</strong><span className="muted small mono">{fmt(t)} / {fmt(progress.d)}</span></div>
-      </Link>
-      <button className="mini-btn" onClick={() => play(track)} aria-label="Play/pausa">{playing ? Icon.pause : Icon.play}</button>
-      <input type="range" className="mini-seek" aria-label="Adelantar o atrasar" min="0" max={progress.d || 0} step="0.1" value={t}
-        style={{ '--pct': pct + '%' }}
-        onChange={(e) => setDrag(Number(e.target.value))}
-        onPointerUp={(e) => { if (progress.d) seek(Number(e.currentTarget.value) / progress.d); setDrag(null) }}
-        onKeyUp={(e) => { if (progress.d) seek(Number(e.currentTarget.value) / progress.d); setDrag(null) }}
-        onTouchEnd={(e) => { if (progress.d) seek(Number(e.currentTarget.value) / progress.d); setDrag(null) }} />
+      <div className="mini-row">
+        <Link to={`/tema/${track.id}`} className="mini-main">
+          <Cover path={track.cover_path} size={42} radius={5} />
+          <div className="card-info"><strong className="ellipsis">{track.title}</strong><span className="muted small ellipsis">@{track.profiles?.username}</span></div>
+        </Link>
+        <button className="mini-btn" onClick={() => play(track)} aria-label="Play/pausa">{playing ? Icon.pause : Icon.play}</button>
+      </div>
+      <div className="scrub-row">
+        <span className="mono time">{fmt(pct * d)}</span>
+        <div className={'scrub' + (drag !== null ? ' active' : '')} role="slider" tabIndex={0} aria-label="Adelantar o atrasar" aria-valuemin={0} aria-valuemax={Math.round(d)} aria-valuenow={Math.round(pct * d)} {...handlers}>
+          <div className="scrub-track"><div className="scrub-fill" style={{ width: pct * 100 + '%' }} /></div>
+          <div className="scrub-thumb" style={{ left: pct * 100 + '%' }} />
+        </div>
+        <span className="mono time muted">{fmt(d)}</span>
+      </div>
     </div>
   )
 }

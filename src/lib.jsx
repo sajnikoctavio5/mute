@@ -78,9 +78,10 @@ export function PlayerProvider({ children }) {
   const counted = useRef(new Set())
 
   useEffect(() => {
-    const a = new Audio(); a.preload = 'none'; audio.current = a
+    const a = new Audio(); a.preload = 'metadata'; audio.current = a
     const on = () => setPlaying(true), off = () => setPlaying(false)
     const tick = () => setProgress({ t: a.currentTime, d: a.duration || 0 })
+    a.addEventListener('loadedmetadata', tick)
     a.addEventListener('play', on); a.addEventListener('pause', off); a.addEventListener('ended', off); a.addEventListener('timeupdate', tick)
     return () => { a.pause() }
   }, [])
@@ -91,8 +92,9 @@ export function PlayerProvider({ children }) {
     a.src = publicUrl('audio', t.audio_path); a.play(); setTrack(t)
     if (!counted.current.has(t.id)) { counted.current.add(t.id); supabase.rpc('increment_play', { p_track: t.id }) }
   }
-  const seek = (pct) => { const a = audio.current; if (a.duration) a.currentTime = pct * a.duration }
-  return <PlayerCtx.Provider value={{ track, playing, play, progress, seek }}>{children}</PlayerCtx.Provider>
+  const seek = (pct) => { const a = audio.current; if (a.duration) { a.currentTime = pct * a.duration; setProgress({ t: a.currentTime, d: a.duration }) } }
+  const skip = (sec) => { const a = audio.current; if (a.duration) { a.currentTime = Math.min(a.duration, Math.max(0, a.currentTime + sec)); setProgress({ t: a.currentTime, d: a.duration }) } }
+  return <PlayerCtx.Provider value={{ track, playing, play, progress, seek, skip }}>{children}</PlayerCtx.Provider>
 }
 
 export const fmt = (s) => (!s || !isFinite(s) ? '0:00' : `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`)

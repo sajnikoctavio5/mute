@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useTagOptions, supabase, useAuth, usePlayer, STYLES, MOODS, TRACK_SELECT, publicUrl, stats, fmt } from '../lib.jsx'
-import { TrackCard, PostCard, Cover, Header, Wave, Icon, TagPicker, CoverZoom } from '../ui.jsx'
+import { TrackCard, PostCard, Cover, Header, Wave, Icon, TagPicker, CoverZoom, useScrub } from '../ui.jsx'
 
 import { Empty } from './Feed.jsx'
 import { Comments } from './Comments.jsx'
@@ -9,7 +9,7 @@ import { Comments } from './Comments.jsx'
 export function TrackPage() {
   const { id } = useParams()
   const { user, requireAccount } = useAuth()
-  const { play, track, playing, progress, seek } = usePlayer()
+  const { play, track, playing, progress, seek, skip } = usePlayer()
   const [t, setT] = useState(null)
   const [mine, setMine] = useState(null)
   const [msg, setMsg] = useState('')
@@ -17,6 +17,7 @@ export function TrackPage() {
   const tags = useTagOptions()
   const [liked, setLiked] = useState(false)
   const [zoom, setZoom] = useState(false)
+  const scrub = useScrub((p, delta) => { if (track?.id !== id) return; delta ? skip(delta) : seek(p) })
   const [newCover, setNewCover] = useState(null)
   const load = () => supabase.from('tracks').select(TRACK_SELECT).eq('id', id).maybeSingle().then(({ data }) => setT(data || false))
   useEffect(() => { load() }, [id])
@@ -89,10 +90,10 @@ export function TrackPage() {
       <div className="player">
         <button className="play big" onClick={() => play(t)}>{on && playing ? Icon.pause : Icon.play}</button>
         <div className="grow">
-          <div className="seek" onClick={(e) => { if (on) { const r = e.currentTarget.getBoundingClientRect(); seek((e.clientX - r.left) / r.width) } }}>
-            <Wave n={48} pct={on && progress.d ? (progress.t / progress.d) * 100 : 0} seed={t.title.length} />
+          <div className="seek" role="slider" tabIndex={0} aria-label="Adelantar o atrasar" {...scrub.handlers}>
+            <Wave n={48} pct={on ? (scrub.drag !== null ? scrub.drag * 100 : progress.d ? (progress.t / progress.d) * 100 : 0) : 0} seed={t.title.length} />
           </div>
-          <span className="muted small mono">{on ? `${fmt(progress.t)} / ${fmt(progress.d)}` : `${t.plays} plays`}</span>
+          <span className="muted small mono">{on ? `${fmt(scrub.drag !== null ? scrub.drag * progress.d : progress.t)} / ${fmt(progress.d)}` : `${t.plays} plays`}</span>
         </div>
       </div>
       <div className="row3" style={{ alignItems: 'center' }}><button className={'like' + (liked ? ' on' : '')} onClick={like}>{liked ? '♥' : '♡'} <span className="mono">{t.likes_count || 0}</span></button><p className="rating" style={{ margin: 0 }}>★ {s.count ? `${s.avg.toFixed(1)} (${s.count} ${s.count === 1 ? 'nota' : 'notas'})` : 'Sin calificaciones todavía'}</p></div>
