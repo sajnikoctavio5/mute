@@ -75,17 +75,24 @@ export function PostCard({ p, onChange }) {
 }
 
 export function MiniPlayer() {
-  const { track, playing, play, progress } = usePlayer()
+  const { track, playing, play, progress, seek } = usePlayer()
+  const [drag, setDrag] = useState(null)
   if (!track) return null
-  const pct = progress.d ? (progress.t / progress.d) * 100 : 0
+  const t = drag ?? progress.t
+  const pct = progress.d ? (t / progress.d) * 100 : 0
   return (
     <div className="mini">
       <Link to={`/tema/${track.id}`} className="mini-main">
         <Cover path={track.cover_path} size={40} radius={4} />
-        <div className="card-info"><strong className="ellipsis">{track.title}</strong><span className="muted small mono">{fmt(progress.t)} / {fmt(progress.d)}</span></div>
+        <div className="card-info"><strong className="ellipsis">{track.title}</strong><span className="muted small mono">{fmt(t)} / {fmt(progress.d)}</span></div>
       </Link>
       <button className="mini-btn" onClick={() => play(track)} aria-label="Play/pausa">{playing ? Icon.pause : Icon.play}</button>
-      <div className="mini-bar" style={{ width: pct + '%' }} />
+      <input type="range" className="mini-seek" aria-label="Adelantar o atrasar" min="0" max={progress.d || 0} step="0.1" value={t}
+        style={{ '--pct': pct + '%' }}
+        onChange={(e) => setDrag(Number(e.target.value))}
+        onPointerUp={(e) => { if (progress.d) seek(Number(e.currentTarget.value) / progress.d); setDrag(null) }}
+        onKeyUp={(e) => { if (progress.d) seek(Number(e.currentTarget.value) / progress.d); setDrag(null) }}
+        onTouchEnd={(e) => { if (progress.d) seek(Number(e.currentTarget.value) / progress.d); setDrag(null) }} />
     </div>
   )
 }
@@ -179,4 +186,9 @@ export function AvatarCrop({ file, onCancel, onDone }) {
       <div className="row2"><button type="button" className="btn btn2" onClick={onCancel}>Cancelar</button><button type="button" className="btn" onClick={done}>Usar foto</button></div>
     </div>
   )
+}
+
+export function CoverZoom({ path, onClose }) {
+  const url = publicUrl('covers', path)
+  return <div className="lightbox" onClick={onClose} role="dialog" aria-label="Portada"><img src={url} alt="" /></div>
 }

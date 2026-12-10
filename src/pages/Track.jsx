@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useTagOptions, supabase, useAuth, usePlayer, STYLES, MOODS, TRACK_SELECT, publicUrl, stats, fmt } from '../lib.jsx'
-import { TrackCard, PostCard, Cover, Header, Wave, Icon, TagPicker } from '../ui.jsx'
+import { TrackCard, PostCard, Cover, Header, Wave, Icon, TagPicker, CoverZoom } from '../ui.jsx'
 
 import { Empty } from './Feed.jsx'
 import { Comments } from './Comments.jsx'
@@ -16,6 +16,8 @@ export function TrackPage() {
   const [edit, setEdit] = useState(null)
   const tags = useTagOptions()
   const [liked, setLiked] = useState(false)
+  const [zoom, setZoom] = useState(false)
+  const [newCover, setNewCover] = useState(null)
   const load = () => supabase.from('tracks').select(TRACK_SELECT).eq('id', id).maybeSingle().then(({ data }) => setT(data || false))
   useEffect(() => { load() }, [id])
   useEffect(() => { if (user) supabase.from('likes').select('track_id').eq('track_id', id).eq('user_id', user.id).maybeSingle().then(({ data }) => setLiked(!!data)) }, [id, user])
@@ -47,13 +49,23 @@ export function TrackPage() {
   }
   const saveEdit = async (e) => {
     e.preventDefault()
-    const { error } = await supabase.from('tracks').update({ title: edit.title, bpm: edit.bpm ? Number(edit.bpm) : null, musical_key: edit.musical_key || null, style: edit.style, mood: edit.mood || null }).eq('id', id)
-    if (error) setMsg('No se pudo guardar: ' + error.message); else { setEdit(null); setMsg('Cambios guardados.'); load() }
+    let cover_path = t.cover_path
+    if (newCover) {
+      if (newCover.size > 3 * 1024 * 1024) return setMsg('La portada pesa más de 3 MB.')
+      const path = `${user.id}/${Date.now()}.${newCover.name.split('.').pop().toLowerCase()}`
+      const up = await supabase.storage.from('covers').upload(path, newCover, { contentType: newCover.type })
+      if (up.error) return setMsg('No se pudo subir la portada: ' + up.error.message)
+      if (t.cover_path) await supabase.storage.from('covers').remove([t.cover_path])
+      cover_path = path
+    }
+    const { error } = await supabase.from('tracks').update({ cover_path, title: edit.title, bpm: edit.bpm ? Number(edit.bpm) : null, musical_key: edit.musical_key || null, style: edit.style, mood: edit.mood || null }).eq('id', id)
+    if (error) setMsg('No se pudo guardar: ' + error.message); else { setEdit(null); setNewCover(null); setMsg('Cambios guardados.'); load() }
   }
   if (edit) return (
     <form className="form" onSubmit={saveEdit}>
-      <button type="button" className="link" style={{ alignSelf: 'flex-start', padding: 0 }} onClick={() => setEdit(null)}>← Cancelar</button>
+      <button type="button" className="link" style={{ alignSelf: 'flex-start', padding: 0 }} onClick={() => { setEdit(null); setNewCover(null) }}>← Cancelar</button>
       <h1 className="title">Editar tema</h1>
+      <label className="cover-edit">{newCover ? <img src={URL.createObjectURL(newCover)} alt="" width={72} height={72} style={{ width: 72, height: 72, objectFit: 'cover', borderRadius: 6 }} /> : <Cover path={t.cover_path} size={72} radius={6} />}<span className="chip add">{t.cover_path || newCover ? 'Cambiar portada' : '+ Agregar portada'}</span><input type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={(e) => setNewCover(e.target.files[0] || null)} /></label>
       <label>Título<input className="input" required maxLength={80} value={edit.title} onChange={(e) => setEdit({ ...edit, title: e.target.value })} /></label>
       <div className="row2">
         <label>BPM<input className="input" type="number" inputMode="numeric" min={40} max={250} value={edit.bpm ?? ''} onChange={(e) => setEdit({ ...edit, bpm: e.target.value })} /></label>
@@ -69,7 +81,8 @@ export function TrackPage() {
   return (
     <>
       <Link to="/" className="muted">← Inicio</Link>
-      <div className="big-cover"><Cover path={t.cover_path} size="100%" radius={8} /></div>
+      <div className="big-cover" onClick={() => t.cover_path && setZoom(true)}><Cover path={t.cover_path} size="100%" radius={8} /></div>
+      {zoom && <CoverZoom path={t.cover_path} onClose={() => setZoom(false)} />}
       <h1 className="title">{t.title}</h1>
       <Link to={`/u/${t.profiles.username}`} className="muted">@{t.profiles.username}</Link>
       <span className="meta">{[t.style, t.mood].filter(Boolean).map((x) => <em key={x} className="tag">{x}</em>)}{t.bpm && <em className="tag mono">{t.bpm} BPM</em>}{t.musical_key && <em className="tag mono">{t.musical_key}</em>}</span>

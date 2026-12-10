@@ -40,7 +40,7 @@ export function ProfilePage() {
     <>
       <div className="prof-head">
         <div className="avatar">{p.avatar_url ? <img src={p.avatar_url} alt="" /> : p.display_name[0]}</div>
-        <div><h1 className="title">{p.display_name}</h1><span className="muted">@{p.username} · {p.role}{p.city ? ' · ' + p.city : ''}</span></div>
+        <div><h1 className="title">{p.display_name}</h1><span className="muted">@{p.username} · {p.role}</span></div>
       </div>
       <div className="counts muted small"><span><b>{counts.followers}</b> seguidores</span><span><b>{counts.following}</b> seguidos</span><span><b>{tracks.length}</b> temas</span></div>
       {p.bio && <p>{p.bio}</p>}

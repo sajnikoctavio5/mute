@@ -19,14 +19,14 @@ export function Search() {
   const [res, setRes] = useState({ tracks: [], people: [] })
   useEffect(() => {
     const h = setTimeout(async () => {
-      let t = supabase.from('tracks').select(city ? TRACK_SELECT.replace('profiles!tracks_user_id_fkey(username,display_name)', 'profiles!tracks_user_id_fkey!inner(username,display_name,city)') : TRACK_SELECT).order('created_at', { ascending: false }).limit(30)
+      let t = supabase.from('tracks').select(city ? TRACK_SELECT.replace('profiles!tracks_user_id_fkey(username,display_name)', 'profiles!tracks_user_id_fkey!inner(username,display_name)') : TRACK_SELECT).order('created_at', { ascending: false }).limit(30)
       if (q) t = t.ilike('title', `%${q}%`)
       if (style) t = t.ilike('style', style)
       if (mood) t = t.ilike('mood', mood)
       if (key) t = t.ilike('musical_key', key)
       if (city) t = t.ilike('profiles.city', `%${city}%`)
       if (bpm) { const [lo, hi] = BPMS[bpm]; t = t.gte('bpm', lo).lt('bpm', hi) }
-      const people = q ? supabase.from('profiles').select('username,display_name,role,city').or(`username.ilike.%${q}%,display_name.ilike.%${q}%`).limit(10) : Promise.resolve({ data: [] })
+      const people = q ? supabase.from('profiles').select('username,display_name,role').or(`username.ilike.%${q}%,display_name.ilike.%${q}%`).limit(10) : Promise.resolve({ data: [] })
       const [a, b] = await Promise.all([t, people]); setRes({ tracks: a.data || [], people: b.data || [] })
     }, 300)
     return () => clearTimeout(h)
@@ -42,7 +42,7 @@ export function Search() {
         <label className="label">Ciudad<input className="input" value={city} onChange={(e) => setCity(e.target.value)} placeholder="Ej: Lanús" /></label>
       </div>
       <h3>Moods</h3><div className="moods">{tags.moods.map((m) => <button key={m} className={'mood' + (m === mood ? ' on' : '')} onClick={() => setMood(m === mood ? '' : m)}>{m}</button>)}</div>
-      {res.people.map((p) => <Link key={p.username} to={`/u/${p.username}`} className="post"><strong>{p.display_name}</strong><span className="muted"> @{p.username} · {p.role}{p.city ? ' · ' + p.city : ''}</span></Link>)}
+      {res.people.map((p) => <Link key={p.username} to={`/u/${p.username}`} className="post"><strong>{p.display_name}</strong><span className="muted"> @{p.username} · {p.role}</span></Link>)}
       <h3>Temas</h3>
       {res.tracks.length ? res.tracks.map((t) => <TrackCard key={t.id} t={t} />) : <Empty>No encontramos nada con eso.</Empty>}
     </>

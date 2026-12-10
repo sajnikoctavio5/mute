@@ -52,7 +52,7 @@ export function Onboarding() {
         : <label className="av-row"><div className="avatar">{preview || profile?.avatar_url ? <img src={preview || profile.avatar_url} alt="" /> : (f.display_name || '?')[0]}</div><span className="chip add">{preview || profile?.avatar_url ? 'Cambiar foto' : '+ Foto de perfil'}</span><input type="file" accept="image/*" hidden onChange={(e) => { if (e.target.files[0]) setRaw(e.target.files[0]); e.target.value = '' }} /></label>}
       <label>Nombre artístico<input className="input" required maxLength={40} value={f.display_name} onChange={set('display_name')} /></label>
       <label>Usuario (para tu link)<input className="input" required pattern="[a-zA-Z0-9_.]{3,24}" value={f.username} onChange={set('username')} placeholder="octa" /></label>
-      <label>Ciudad<input className="input" maxLength={60} value={f.city} onChange={set('city')} /></label>
+      <label>Ciudad <span style={{ textTransform: 'none', letterSpacing: 0 }}>(no se muestra en tu perfil)</span><input className="input" maxLength={60} value={f.city} onChange={set('city')} /></label>
       <span className="label">Estilos</span>
       <div className="chips wrap">{STYLES.map((s) => <button type="button" key={s} className={'chip' + (f.styles.includes(s) ? ' on' : '')} onClick={() => toggle(s)}>{s}</button>)}</div>
       <label>Bio<textarea className="input" maxLength={280} rows={3} value={f.bio} onChange={set('bio')} /></label>
