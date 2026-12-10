@@ -7,7 +7,7 @@ import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import { AuthProvider, PlayerProvider } from './lib.jsx'
 import { BottomNav, MiniPlayer, AccountSheet, OfflineBanner } from './ui.jsx'
-import { Feed, TrackPage, ProfilePage, Search, AuthPage, NewPassword, Onboarding, Upload, NewPost, Legal, NotFound, Admin, Board, Notifications } from './pages.js'
+import { Feed, TrackPage, ProfilePage, Search, AuthPage, NewPassword, Onboarding, Upload, NewPost, Legal, NotFound, Admin, Board, Notifications, Feedback } from './pages.js'
 import { Analytics } from '@vercel/analytics/react'
 import { Component } from 'react'
 import './styles.css'
@@ -46,6 +46,7 @@ function App() {
           <Route path="/admin" element={<Admin />} />
           <Route path="/tablon" element={<Board />} />
           <Route path="/notificaciones" element={<Notifications />} />
+          <Route path="/beta" element={<Feedback />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </main>

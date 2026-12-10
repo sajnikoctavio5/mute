@@ -58,7 +58,7 @@ export function TrackPage() {
       if (t.cover_path) await supabase.storage.from('covers').remove([t.cover_path])
       cover_path = path
     }
-    const { error } = await supabase.from('tracks').update({ cover_path, title: edit.title, bpm: edit.bpm ? Number(edit.bpm) : null, musical_key: edit.musical_key || null, style: edit.style, mood: edit.mood || null }).eq('id', id)
+    const { error } = await supabase.from('tracks').update({ cover_path, title: edit.title, bpm: edit.bpm ? Number(edit.bpm) : null, musical_key: edit.musical_key || null, style: edit.style, mood: edit.mood || null, allow_download: !!edit.allow_download }).eq('id', id)
     if (error) setMsg('No se pudo guardar: ' + error.message); else { setEdit(null); setNewCover(null); setMsg('Cambios guardados.'); load() }
   }
   if (edit) return (
@@ -75,6 +75,7 @@ export function TrackPage() {
       <TagPicker options={tags.styles} value={edit.style} onChange={(v) => setEdit({ ...edit, style: v })} placeholder="Tu género" />
       <span className="label">Mood</span>
       <TagPicker options={tags.moods} value={edit.mood} allowEmpty onChange={(v) => setEdit({ ...edit, mood: v })} placeholder="Tu mood" />
+      <label className="check"><input type="checkbox" checked={!!edit.allow_download} onChange={(e) => setEdit({ ...edit, allow_download: e.target.checked })} /> Permitir que lo descarguen</label>
       <button className="btn">Guardar cambios</button>
     </form>
   )
@@ -99,8 +100,9 @@ export function TrackPage() {
       <div className="stars" aria-label="Calificar">
         {[0, 1, 2, 3, 4, 5].map((n) => <button key={n} className={'star' + (mine !== null && n <= mine && n > 0 ? ' on' : '') + (mine === n ? ' sel' : '')} onClick={() => rate(n)}>{n === 0 ? '0' : '★'}</button>)}
       </div>
+      {t.allow_download && <a className="btn btn2" href={publicUrl('audio', t.audio_path) + '?download=' + encodeURIComponent(t.title + '.mp3')} onClick={(e) => { if (!requireAccount('Para descargar necesitás una cuenta', `/tema/${id}`)) e.preventDefault() }}>Descargar mp3</a>}
       <div className="row2"><button className="btn" onClick={contact}>Contactar</button><button className="btn btn2" onClick={report}>Denunciar</button></div>
-      {user?.id === t.user_id && <div className="row2"><button className="btn btn2" onClick={() => setEdit({ title: t.title, bpm: t.bpm, musical_key: t.musical_key, style: t.style, mood: t.mood || '' })}>Editar tema</button><button className="link danger" onClick={remove}>Borrar mi tema</button></div>}
+      {user?.id === t.user_id && <div className="row2"><button className="btn btn2" onClick={() => setEdit({ title: t.title, bpm: t.bpm, musical_key: t.musical_key, style: t.style, mood: t.mood || '', allow_download: t.allow_download })}>Editar tema</button><button className="link danger" onClick={remove}>Borrar mi tema</button></div>}
       {msg && <p className="toast">{msg}</p>}
       <Comments trackId={id} />
     </>

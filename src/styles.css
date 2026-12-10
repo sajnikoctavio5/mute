@@ -124,3 +124,10 @@ h3{margin:12px 0 0;font-size:12px;font-weight:600;text-transform:uppercase;lette
 a:focus-visible,button:focus-visible,.input:focus-visible,[role=slider]:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .offline{position:fixed;top:0;left:0;right:0;z-index:40;background:var(--acc);color:#fff;text-align:center;font-size:12px;font-weight:700;padding:6px}
+.check{flex-direction:row!important;align-items:center;gap:10px!important;text-transform:none!important;letter-spacing:0!important;font-size:14px!important;color:var(--text)!important}
+.check input{width:20px;height:20px;accent-color:var(--acc)}
+.fb-tags{display:flex;gap:6px;flex-wrap:wrap}
+.fb-grid{display:flex;flex-direction:column;gap:8px}.fb-row{display:flex;justify-content:space-between;align-items:center}
+.fb-dots{display:flex;gap:6px}.fb-dot{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--surf);font-family:var(--f-mono);font-size:12px;color:var(--muted)}
+.fb-dot.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.replies{margin-top:10px;padding-top:4px;border-top:1px solid var(--line)}

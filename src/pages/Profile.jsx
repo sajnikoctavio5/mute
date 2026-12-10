@@ -13,6 +13,7 @@ export function ProfilePage() {
   const [showContact, setShowContact] = useState(false)
   const [counts, setCounts] = useState({ followers: 0, following: 0 })
   const [following, setFollowing] = useState(false)
+  const [blocked, setBlocked] = useState(false)
   useEffect(() => {
     supabase.from('profiles').select('*').eq('username', username).maybeSingle().then(async ({ data }) => {
       setP(data || false)
@@ -26,6 +27,12 @@ export function ProfilePage() {
     })
   }, [username])
   useEffect(() => { if (user && p) supabase.from('follows').select('followee_id').eq('follower_id', user.id).eq('followee_id', p.id).maybeSingle().then(({ data }) => setFollowing(!!data)) }, [user, p])
+  useEffect(() => { if (user && p && user.id !== p.id) supabase.from('blocks').select('blocked_id').eq('blocker_id', user.id).eq('blocked_id', p.id).maybeSingle().then(({ data }) => setBlocked(!!data)) }, [user, p])
+  const toggleBlock = async () => {
+    if (!requireAccount('Para bloquear necesitás una cuenta', `/u/${username}`)) return
+    if (blocked) { await supabase.from('blocks').delete().eq('blocker_id', user.id).eq('blocked_id', p.id); setBlocked(false) }
+    else if (confirm(`¿Bloquear a @${p.username}? No va a poder comentar tus temas ni responder tus posteos.`)) { await supabase.from('blocks').insert({ blocker_id: user.id, blocked_id: p.id }); setBlocked(true) }
+  }
   const follow = async () => {
     if (!requireAccount('Para seguir necesitás una cuenta', `/u/${username}`)) return
     const was = following; setFollowing(!was); setCounts({ ...counts, followers: counts.followers + (was ? -1 : 1) })
@@ -58,6 +65,7 @@ export function ProfilePage() {
         </div>
       )}
       {!me && <button className="link" style={{ alignSelf: 'flex-start', padding: '4px 0' }} onClick={async () => { if (!requireAccount('Para denunciar necesitás una cuenta', `/u/${username}`)) return; const reason = prompt('¿Por qué denunciás este perfil?'); if (reason) { await supabase.from('reports').insert({ reporter_id: user.id, target_type: 'profile', target_id: p.id, reason }); alert('Recibimos tu denuncia.') } }}>Denunciar perfil</button>}
+      {!me && user && <button className="link" style={{ alignSelf: 'flex-start', padding: '4px 0' }} onClick={toggleBlock}>{blocked ? 'Desbloquear' : 'Bloquear'}</button>}
       <h3>Temas</h3>
       {tracks.length ? tracks.map((t) => <TrackCard key={t.id} t={t} />) : <Empty>Todavía no subió temas.</Empty>}
     </>

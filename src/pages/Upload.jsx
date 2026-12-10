@@ -9,7 +9,7 @@ export function Upload() {
   const { user, profile, requireAccount, ready } = useAuth()
   const nav = useNavigate()
   const [audio, setAudio] = useState(null); const [cover, setCover] = useState(null)
-  const [f, setF] = useState({ title: '', bpm: '', musical_key: '', style: 'Trap', mood: '' })
+  const [f, setF] = useState({ title: '', bpm: '', musical_key: '', style: 'Trap', mood: '', allow_download: false })
   const [msg, setMsg] = useState(''); const [busy, setBusy] = useState(false)
   const tags = useTagOptions()
   useEffect(() => { if (ready && !(user && profile)) { requireAccount('Para subir tu beat necesitás una cuenta', '/subir'); nav('/') } }, [ready])
@@ -33,7 +33,7 @@ export function Upload() {
     if (up.error) { setBusy(false); return setMsg('No se pudo subir el audio: ' + up.error.message) }
     let cPath = null
     if (cover) { cPath = `${user.id}/${stamp}.${cover.name.split('.').pop().toLowerCase()}`; const c = await supabase.storage.from('covers').upload(cPath, cover, { contentType: cover.type }); if (c.error) cPath = null }
-    const { data, error } = await supabase.from('tracks').insert({ user_id: user.id, title: f.title, bpm: f.bpm ? Number(f.bpm) : null, musical_key: f.musical_key || null, style: f.style, mood: f.mood || null, audio_path: aPath, cover_path: cPath }).select('id').single()
+    const { data, error } = await supabase.from('tracks').insert({ user_id: user.id, title: f.title, bpm: f.bpm ? Number(f.bpm) : null, musical_key: f.musical_key || null, style: f.style, mood: f.mood || null, allow_download: f.allow_download, audio_path: aPath, cover_path: cPath }).select('id').single()
     setBusy(false)
     if (error) { await supabase.storage.from('audio').remove([aPath]); return setMsg(errMsg(error)) }
     nav(`/tema/${data.id}`)
@@ -52,6 +52,7 @@ export function Upload() {
       <TagPicker options={tags.styles} value={f.style} onChange={(v) => setF({ ...f, style: v })} placeholder="Tu género" />
       <span className="label">Mood</span>
       <TagPicker options={tags.moods} value={f.mood} allowEmpty onChange={(v) => setF({ ...f, mood: v })} placeholder="Tu mood" />
+      <label className="check"><input type="checkbox" checked={f.allow_download} onChange={(e) => setF({ ...f, allow_download: e.target.checked })} /> Permitir que lo descarguen (con cuenta)</label>
       <p className="muted small">Subí solo música tuya o con samples liberados. Ver <Link className="acc" to="/legal">derechos de autor</Link>.</p>
       <button className="btn" disabled={busy}>{busy ? 'Subiendo…' : 'Publicar'}</button>
       {msg && <p className="toast">{msg}</p>}

@@ -53,6 +53,7 @@ export function PostCard({ p, onChange }) {
   const { user, requireAccount } = useAuth()
   const [done, setDone] = useState(false)
   const [closed, setClosed] = useState(p.closed)
+  const [open, setOpen] = useState(false)
   const mine = user?.id === p.user_id
   const report = async () => {
     if (!requireAccount('Para denunciar necesitás una cuenta', '/')) return
@@ -70,7 +71,8 @@ export function PostCard({ p, onChange }) {
       </div>
       <p>{p.body}</p>
       {p.tracks && <Link to={`/tema/${p.tracks.id}`} className="post-track">▶ {p.tracks.title}</Link>}
-      <div className="post-foot"><Link to={`/u/${p.profiles?.username}`} className="muted small">@{p.profiles?.username}</Link>{!mine && !closed && <Link to={`/u/${p.profiles?.username}`} className="dots acc">Responder →</Link>}</div>
+      <div className="post-foot"><Link to={`/u/${p.profiles?.username}`} className="muted small">@{p.profiles?.username}</Link><button className="dots acc" onClick={() => setOpen(!open)}>{open ? 'Cerrar' : mine ? 'Ver respuestas' : closed ? 'Ver respuestas' : 'Responder / postularme'}</button></div>
+      {open && <PostReplies post={p} closed={closed} />}
     </div>
   )
 }
@@ -230,4 +232,42 @@ export function OfflineBanner() {
   const [off, setOff] = useState(typeof navigator !== 'undefined' && !navigator.onLine)
   useEffect(() => { const a = () => setOff(false), b = () => setOff(true); window.addEventListener('online', a); window.addEventListener('offline', b); return () => { window.removeEventListener('online', a); window.removeEventListener('offline', b) } }, [])
   return off ? <div className="offline" role="status">Sin conexión. Revisá tu internet.</div> : null
+}
+
+function PostReplies({ post, closed }) {
+  const { user, requireAccount } = useAuth()
+  const [list, setList] = useState(null)
+  const [body, setBody] = useState('')
+  const [mine, setMine] = useState([])
+  const [track, setTrack] = useState('')
+  const [msg, setMsg] = useState('')
+  const load = () => supabase.from('post_replies').select('id,body,created_at,user_id,profiles!post_replies_user_id_fkey(username),tracks!post_replies_track_id_fkey(id,title)').eq('post_id', post.id).order('created_at').then(({ data }) => setList(data || []))
+  useEffect(() => { load() }, [post.id])
+  useEffect(() => { if (user) supabase.from('tracks').select('id,title').eq('user_id', user.id).order('created_at', { ascending: false }).then(({ data }) => setMine(data || [])) }, [user])
+  const send = async (e) => {
+    e.preventDefault()
+    if (!requireAccount('Para responder necesitás una cuenta', '/tablon')) return
+    const { error } = await supabase.from('post_replies').insert({ post_id: post.id, user_id: user.id, body: body.trim(), track_id: track || null })
+    if (error) { const { errMsg } = await import('./lib.jsx'); setMsg(errMsg(error)) } else { setBody(''); setTrack(''); setMsg(''); load() }
+  }
+  const remove = async (r) => { await supabase.from('post_replies').delete().eq('id', r.id); load() }
+  return (
+    <div className="replies">
+      {!list ? <p className="muted small">Cargando…</p> : list.length === 0 ? <p className="muted small">Todavía nadie respondió.</p> : list.map((r) => (
+        <div key={r.id} className="comment">
+          <div className="comment-head"><Link to={`/u/${r.profiles?.username}`} className="bold small">@{r.profiles?.username}</Link>{user?.id === r.user_id && <button className="dots" onClick={() => remove(r)}>Borrar</button>}</div>
+          <p>{r.body}</p>
+          {r.tracks && <Link to={`/tema/${r.tracks.id}`} className="post-track">▶ {r.tracks.title}</Link>}
+        </div>
+      ))}
+      {!closed && user?.id !== post.user_id && (
+        <form className="form" onSubmit={send} style={{ marginTop: 8 }}>
+          <textarea className="input" rows={2} maxLength={500} required value={body} onChange={(e) => setBody(e.target.value)} placeholder="Contá por qué sos la persona indicada…" />
+          {mine.length > 0 && <select className="input" value={track} onChange={(e) => setTrack(e.target.value)}><option value="">Adjuntar un tema tuyo (opcional)</option>{mine.map((t) => <option key={t.id} value={t.id}>{t.title}</option>)}</select>}
+          <button className="btn btn2">Enviar</button>
+          {msg && <p className="toast">{msg}</p>}
+        </form>
+      )}
+    </div>
+  )
 }

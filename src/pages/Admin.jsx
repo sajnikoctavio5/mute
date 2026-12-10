@@ -10,6 +10,7 @@ export function Admin() {
   const { isAdmin, ready } = useAuth()
   const [items, setItems] = useState(null)
   const [msg, setMsg] = useState('')
+  const [fb, setFb] = useState([])
   const load = async () => {
     const { data } = await supabase.from('reports').select('id,target_type,target_id,reason,created_at,profiles(username)').order('created_at', { ascending: false }).limit(100)
     const rows = data || []
@@ -22,7 +23,7 @@ export function Admin() {
     const map = {}; for (const x of [...(tr.data || []), ...(po.data || []), ...(pr.data || [])]) map[x.id] = x
     setItems(rows.map((r) => ({ ...r, target: map[r.target_id] })))
   }
-  useEffect(() => { if (isAdmin) load() }, [isAdmin])
+  useEffect(() => { if (isAdmin) { load(); supabase.from('feedback').select('id,kind,body,page,created_at').order('created_at', { ascending: false }).limit(100).then(({ data }) => setFb(data || [])) } }, [isAdmin])
   if (!ready) return <Empty>Cargando…</Empty>
   if (!isAdmin) return <Empty>No tenés acceso a esta sección.</Empty>
   const dismiss = async (r) => { await supabase.from('reports').delete().eq('id', r.id); load() }
@@ -52,6 +53,8 @@ export function Admin() {
           </div>
         </div>
       ))}
+      <h3>Feedback de la beta <span className="mono">{fb.length}</span></h3>
+      {fb.map((f) => <div key={f.id} className="post"><div className="post-head"><em className="tag">{f.kind}</em><span className="mono muted small">{new Date(f.created_at).toLocaleDateString('es-AR')}</span></div><p>{f.body}</p>{f.page && <p className="muted small">{f.page}</p>}<button className="dots" onClick={async () => { await supabase.from('feedback').delete().eq('id', f.id); setFb(fb.filter((x) => x.id !== f.id)) }}>Archivar</button></div>)}
     </>
   )
 }

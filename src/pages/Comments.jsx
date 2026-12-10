@@ -10,13 +10,15 @@ export function Comments({ trackId }) {
   const [body, setBody] = useState('')
   const [replyTo, setReplyTo] = useState(null)
   const [msg, setMsg] = useState('')
-  const load = () => supabase.from('comments').select('id,body,parent_id,created_at,user_id,profiles!comments_user_id_fkey(username)').eq('track_id', trackId).order('created_at').then(({ data }) => setList(data || []))
+  const [fb, setFb] = useState({ fb_mix: null, fb_melody: null, fb_drums: null })
+  const [showFb, setShowFb] = useState(false)
+  const load = () => supabase.from('comments').select('id,body,parent_id,created_at,user_id,fb_mix,fb_melody,fb_drums,profiles!comments_user_id_fkey(username)').eq('track_id', trackId).order('created_at').then(({ data }) => setList(data || []))
   useEffect(() => { load() }, [trackId])
   const send = async (e) => {
     e.preventDefault()
     if (!requireAccount('Para comentar necesitás una cuenta', `/tema/${trackId}`)) return
-    const { error } = await supabase.from('comments').insert({ track_id: trackId, user_id: user.id, body: body.trim(), parent_id: replyTo?.id || null })
-    if (error) setMsg(errMsg(error)); else { setBody(''); setReplyTo(null); setMsg(''); load() }
+    const { error } = await supabase.from('comments').insert({ track_id: trackId, user_id: user.id, body: body.trim(), parent_id: replyTo?.id || null, ...(replyTo ? {} : fb) })
+    if (error) setMsg(errMsg(error)); else { setBody(''); setReplyTo(null); setMsg(''); setFb({ fb_mix: null, fb_melody: null, fb_drums: null }); setShowFb(false); load() }
   }
   const remove = async (c) => { if (confirm('¿Borrar comentario?')) { await supabase.from('comments').delete().eq('id', c.id); load() } }
   const report = async (c) => {
@@ -28,6 +30,7 @@ export function Comments({ trackId }) {
   const Item = ({ c, reply }) => (
     <div className={'comment' + (reply ? ' reply' : '')}>
       <div className="comment-head"><Link to={`/u/${c.profiles?.username}`} className="bold small">@{c.profiles?.username}</Link><span className="mono muted small">{ago(c.created_at)}</span></div>
+      {(c.fb_mix || c.fb_melody || c.fb_drums) && <div className="fb-tags">{[['Mezcla', c.fb_mix], ['Melodía', c.fb_melody], ['Drums', c.fb_drums]].filter(([, v]) => v).map(([k, v]) => <em key={k} className="tag mono">{k} {v}/5</em>)}</div>}
       <p>{c.body}</p>
       <div className="c-actions">
         {!reply && <button className="dots" onClick={() => setReplyTo(c)}>Responder</button>}
@@ -43,6 +46,11 @@ export function Comments({ trackId }) {
       <form className="form" style={{ marginTop: 12 }} onSubmit={send}>
         {replyTo && <span className="muted small">Respondiendo a @{replyTo.profiles?.username} · <button type="button" className="dots" onClick={() => setReplyTo(null)}>cancelar</button></span>}
         <textarea className="input" rows={2} maxLength={500} required value={body} onChange={(e) => setBody(e.target.value)} placeholder="Qué te pareció la mezcla, los drums, la melodía…" onFocus={() => requireAccount('Para comentar necesitás una cuenta', `/tema/${trackId}`)} />
+        {!replyTo && (showFb
+          ? <div className="fb-grid">{[['fb_mix', 'Mezcla'], ['fb_melody', 'Melodía'], ['fb_drums', 'Drums']].map(([k, l]) => (
+              <div key={k} className="fb-row"><span className="label">{l}</span><div className="fb-dots">{[1, 2, 3, 4, 5].map((n) => <button type="button" key={n} aria-label={`${l} ${n} de 5`} className={'fb-dot' + (fb[k] >= n ? ' on' : '')} onClick={() => setFb({ ...fb, [k]: fb[k] === n ? null : n })}>{n}</button>)}</div></div>
+            ))}</div>
+          : <button type="button" className="dots" style={{ alignSelf: 'flex-start' }} onClick={() => setShowFb(true)}>+ Puntuar mezcla, melodía y drums</button>)}
         <button className="btn btn2">Comentar</button>
         {msg && <p className="toast">{msg}</p>}
       </form>
