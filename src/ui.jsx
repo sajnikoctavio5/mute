@@ -1,6 +1,6 @@
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { useState, useRef, useEffect } from 'react'
-import { supabase, useAuth, usePlayer, publicUrl, stats, fmt, nice, POST_KINDS, errMsg } from './lib.jsx'
+import { supabase, useAuth, usePlayer, publicUrl, stats, fmt, nice, POST_KINDS, errMsg, share } from './lib.jsx'
 
 const P = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round' }
 export const Icon = {
@@ -11,6 +11,7 @@ export const Icon = {
   plus: <svg viewBox="0 0 24 24" width="24" height="24" {...P} strokeWidth="2.4"><path d="M12 5v14M5 12h14" /></svg>,
   post: <svg viewBox="0 0 24 24" width="22" height="22" {...P}><path d="M4 5h16v11H9l-5 4z" /></svg>,
   bell: <svg viewBox="0 0 24 24" width="22" height="22" {...P}><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0" /></svg>,
+  share: <svg viewBox="0 0 24 24" width="20" height="20" {...P}><path d="M12 15V4M8 8l4-4 4 4M5 13v6h14v-6" /></svg>,
   user: <svg viewBox="0 0 24 24" width="22" height="22" {...P}><circle cx="12" cy="8.5" r="3.8" /><path d="M4.5 20c1.2-3.6 4-5.3 7.5-5.3s6.3 1.7 7.5 5.3" /></svg>,
 }
 
@@ -30,7 +31,7 @@ export function Cover({ path, size = 60, radius = 12 }) {
     : <div className="cover cover-empty" style={{ width: size, height: size, borderRadius: radius }} />
 }
 
-export function TrackCard({ t }) {
+export function TrackCard({ t, queue }) {
   const { play, track, playing } = usePlayer()
   const on = track?.id === t.id && playing
   const s = stats(t)
@@ -44,7 +45,7 @@ export function TrackCard({ t }) {
           <span className="meta">{t.style && <em className="tag">{t.style}</em>}{t.bpm && <em className="tag mono">{t.bpm} BPM</em>}<span className="mono muted">★ {s.count ? s.avg.toFixed(1) : '–'} · ♥ {t.likes_count || 0} · ▶ {t.plays}</span></span>
         </div>
       </Link>
-      <button className={'play' + (on ? ' live' : '')} aria-label={on ? 'Pausar' : 'Reproducir'} onClick={() => play(t)}>{on ? Icon.pause : Icon.play}</button>
+      <button className={'play' + (on ? ' live' : '')} aria-label={on ? 'Pausar' : 'Reproducir'} onClick={() => play(t, queue)}>{on ? Icon.pause : Icon.play}</button>
     </div>
   )
 }
@@ -94,7 +95,7 @@ export function useScrub(onSeek) {
 }
 
 export function MiniPlayer() {
-  const { track, playing, play, progress, seek, skip } = usePlayer()
+  const { track, playing, play, progress, seek, skip, next } = usePlayer()
   const { drag, handlers } = useScrub((p, delta) => (delta ? skip(delta) : seek(p)))
   if (!track) return null
   const d = progress.d || 0
@@ -107,6 +108,7 @@ export function MiniPlayer() {
           <div className="card-info"><strong className="ellipsis">{track.title}</strong><span className="muted small ellipsis">@{track.profiles?.username}</span></div>
         </Link>
         <button className="mini-btn" onClick={() => play(track)} aria-label="Play/pausa">{playing ? Icon.pause : Icon.play}</button>
+        <button className="mini-next" onClick={next} aria-label="Siguiente tema"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M6 5v14l10-7zM17 5h2.5v14H17z" fill="currentColor" /></svg></button>
       </div>
       <div className="scrub-row">
         <span className="mono time">{fmt(pct * d)}</span>
@@ -271,4 +273,10 @@ function PostReplies({ post, closed }) {
       )}
     </div>
   )
+}
+
+export function ShareButton({ title, text, path, className = 'btn btn2' }) {
+  const [done, setDone] = useState('')
+  const go = async () => { const r = await share({ title, text, path }); if (r === 'copied') { setDone('¡Link copiado!'); setTimeout(() => setDone(''), 2000) } }
+  return <button className={className} onClick={go}>{Icon.share}<span style={{ marginLeft: 8 }}>{done || 'Compartir'}</span></button>
 }

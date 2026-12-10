@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { supabase, useAuth, usePlayer, STYLES, MOODS, TRACK_SELECT, publicUrl, stats, fmt } from '../lib.jsx'
-import { TrackCard, PostCard, Cover, Header } from '../ui.jsx'
+import { useTitle, supabase, useAuth, usePlayer, STYLES, MOODS, TRACK_SELECT, publicUrl, stats, fmt } from '../lib.jsx'
+import { TrackCard, PostCard, Cover, Header, ShareButton } from '../ui.jsx'
 
 import { Empty } from './Feed.jsx'
 
@@ -11,6 +11,7 @@ export function ProfilePage() {
   const [p, setP] = useState(null)
   const [tracks, setTracks] = useState([])
   const [showContact, setShowContact] = useState(false)
+  useTitle(p ? `${p.display_name} (@${p.username})` : null)
   const [counts, setCounts] = useState({ followers: 0, following: 0 })
   const [following, setFollowing] = useState(false)
   const [blocked, setBlocked] = useState(false)
@@ -55,6 +56,7 @@ export function ProfilePage() {
       {me
         ? <div className="row2"><Link className="btn" to="/perfil/completar">Editar perfil</Link><button className="btn btn2" onClick={() => supabase.auth.signOut().then(() => (window.location.href = '/'))}>Salir</button></div>
         : <div className="row2"><button className={'btn' + (following ? ' btn2' : '')} onClick={follow}>{following ? 'Siguiendo' : 'Seguir'}</button><button className="btn btn2" onClick={() => { if (requireAccount('Para contactar necesitás una cuenta', `/u/${username}`)) setShowContact(true) }}>Contactar</button></div>}
+      {p && <ShareButton title={p.display_name} text={`Mirá el perfil de @${p.username} en MUTE`} path={`/u/${p.username}`} />}
       {me && <Link className="btn btn2" to="/guardados">Guardados sin conexión</Link>}
       {me && isAdmin && <Link className="btn btn2" to="/admin">Panel de denuncias</Link>}
       {showContact && (
@@ -68,7 +70,7 @@ export function ProfilePage() {
       {!me && <button className="link" style={{ alignSelf: 'flex-start', padding: '4px 0' }} onClick={async () => { if (!requireAccount('Para denunciar necesitás una cuenta', `/u/${username}`)) return; const reason = prompt('¿Por qué denunciás este perfil?'); if (reason) { await supabase.from('reports').insert({ reporter_id: user.id, target_type: 'profile', target_id: p.id, reason }); alert('Recibimos tu denuncia.') } }}>Denunciar perfil</button>}
       {!me && user && <button className="link" style={{ alignSelf: 'flex-start', padding: '4px 0' }} onClick={toggleBlock}>{blocked ? 'Desbloquear' : 'Bloquear'}</button>}
       <h3>Temas</h3>
-      {tracks.length ? tracks.map((t) => <TrackCard key={t.id} t={t} />) : <Empty>Todavía no subió temas.</Empty>}
+      {tracks.length ? tracks.map((t) => <TrackCard key={t.id} t={t} queue={tracks} />) : <Empty>Todavía no subió temas.</Empty>}
     </>
   )
 }

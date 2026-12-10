@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { saveOffline, removeOffline, isSaved, compressImage, useTagOptions, supabase, useAuth, usePlayer, STYLES, MOODS, TRACK_SELECT, publicUrl, stats, fmt } from '../lib.jsx'
-import { TrackCard, PostCard, Cover, Header, Wave, Icon, TagPicker, CoverZoom, useScrub } from '../ui.jsx'
+import { useTitle, saveOffline, removeOffline, isSaved, compressImage, useTagOptions, supabase, useAuth, usePlayer, STYLES, MOODS, TRACK_SELECT, publicUrl, stats, fmt } from '../lib.jsx'
+import { TrackCard, PostCard, Cover, Header, Wave, Icon, TagPicker, CoverZoom, useScrub, ShareButton } from '../ui.jsx'
 
 import { Empty } from './Feed.jsx'
 import { Comments } from './Comments.jsx'
@@ -21,6 +21,7 @@ export function TrackPage() {
   const [saving, setSaving] = useState(false)
   const scrub = useScrub((p, delta) => { if (track?.id !== id) return; delta ? skip(delta) : seek(p) })
   const [newCover, setNewCover] = useState(null)
+  useTitle(t ? `${t.title} — @${t.profiles?.username}` : null)
   const load = () => supabase.from('tracks').select(TRACK_SELECT).eq('id', id).maybeSingle().then(({ data }) => setT(data || false))
   useEffect(() => { load() }, [id])
   useEffect(() => { if (user) supabase.from('likes').select('track_id').eq('track_id', id).eq('user_id', user.id).maybeSingle().then(({ data }) => setLiked(!!data)) }, [id, user])
@@ -108,6 +109,7 @@ export function TrackPage() {
       <div className="stars" aria-label="Calificar">
         {[0, 1, 2, 3, 4, 5].map((n) => <button key={n} className={'star' + (mine !== null && n <= mine && n > 0 ? ' on' : '') + (mine === n ? ' sel' : '')} onClick={() => rate(n)}>{n === 0 ? '0' : '★'}</button>)}
       </div>
+      <ShareButton title={t.title} text={`Escuchá "${t.title}" de @${t.profiles?.username} en MUTE`} path={`/tema/${t.id}`} />
       <button className={'btn btn2' + (saved ? ' saved' : '')} onClick={toggleSaved} disabled={saving}>{saving ? 'Guardando…' : saved ? '✓ Guardado sin conexión' : 'Guardar sin conexión'}</button>
       {t.allow_download && <a className="btn btn2" href={publicUrl('audio', t.audio_path) + '?download=' + encodeURIComponent(t.title + '.mp3')} onClick={(e) => { if (!requireAccount('Para descargar necesitás una cuenta', `/tema/${id}`)) e.preventDefault() }}>Descargar mp3</a>}
       <div className="row2"><button className="btn" onClick={contact}>Contactar</button><button className="btn btn2" onClick={report}>Denunciar</button></div>

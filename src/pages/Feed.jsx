@@ -34,12 +34,12 @@ export function Feed() {
       {hero && style === 'Todo' && <Hero t={hero} />}
       {style === 'Todo' && top.length >= 3 && <>
         <h3 className="sec"><span>Ranking de la semana</span><span className="mono muted">♥ + plays</span></h3>
-        <ol className="rank">{top.map((t, i) => <li key={t.id}><span className="rank-n">{i + 1}</span><TrackCard t={t} /></li>)}</ol>
+        <ol className="rank">{top.map((t, i) => <li key={t.id}><span className="rank-n">{i + 1}</span><TrackCard t={t} queue={top} /></li>)}</ol>
       </>}
       <Link to="/tablon" className="board-link"><span><b>Tablón</b><span className="muted small"> · cantantes, beats y colabs que se buscan</span></span><span className="acc">→</span></Link>
       <h3 className="sec"><span>Nuevo en el under</span><span className="mono muted">{items ? items.length : '··'}</span></h3>
       {!items ? <Empty>Cargando…</Empty> : items.length === 0 ? <Empty>{typeof navigator !== 'undefined' && !navigator.onLine ? <>Estás sin conexión. <Link to="/guardados" className="acc">Escuchá tus guardados</Link></> : 'Todavía no hay nada acá. ¡Subí el primer beat!'}</Empty> :
-        items.map((x) => x.kind === 'track' ? <TrackCard key={'t' + x.id} t={x} /> : <PostCard key={'p' + x.id} p={x} />)}
+        items.map((x) => x.kind === 'track' ? <TrackCard key={'t' + x.id} t={x} queue={items.filter((y) => y.kind === 'track')} /> : <PostCard key={'p' + x.id} p={x} />)}
       <Link to="/beta" className="muted small center" style={{ padding: '16px 0' }}>MUTE está en beta · <span className="acc">contanos qué mejorar</span></Link>
     </>
   )
@@ -56,7 +56,7 @@ function Hero({ t }) {
         <Cover path={t.cover_path} size={84} radius={6} />
         <div className="card-info"><strong className="hero-title">{t.title}</strong><span className="muted small">@{t.profiles?.username}{t.bpm ? ` · ${t.bpm} BPM` : ''}</span></div>
       </div>
-      <div className="hero-row"><button className={'play' + (on && playing ? ' live' : '')} onClick={() => play(t)} aria-label="Escuchar">{on && playing ? Icon.pause : Icon.play}</button><Wave pct={pct} seed={t.title.length} /></div>
+      <div className="hero-row"><button className={'play' + (on && playing ? ' live' : '')} onClick={() => play(t, top.length ? top : [t])} aria-label="Escuchar">{on && playing ? Icon.pause : Icon.play}</button><Wave pct={pct} seed={t.title.length} /></div>
     </div>
   )
 }

@@ -44,7 +44,7 @@ export function Search() {
       <h3>Moods</h3><div className="moods">{tags.moods.map((m) => <button key={m} className={'mood' + (m === mood ? ' on' : '')} onClick={() => setMood(m === mood ? '' : m)}>{m}</button>)}</div>
       {res.people.map((p) => <Link key={p.username} to={`/u/${p.username}`} className="post"><strong>{p.display_name}</strong><span className="muted"> @{p.username} · {p.role}</span></Link>)}
       <h3>Temas</h3>
-      {res.tracks.length ? res.tracks.map((t) => <TrackCard key={t.id} t={t} />) : <Empty>No encontramos nada con eso.</Empty>}
+      {res.tracks.length ? res.tracks.map((t) => <TrackCard key={t.id} t={t} queue={res.tracks} />) : <Empty>No encontramos nada con eso.</Empty>}
     </>
   )
 }

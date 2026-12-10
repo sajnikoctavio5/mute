@@ -76,26 +76,73 @@ export function PlayerProvider({ children }) {
   const [playing, setPlaying] = useState(false)
   const [progress, setProgress] = useState({ t: 0, d: 0 })
   const counted = useRef(new Set())
+  const queue = useRef([])
+  const cur = useRef(null)
+  const ms = typeof navigator !== 'undefined' && 'mediaSession' in navigator ? navigator.mediaSession : null
+
+  const start = (t, list) => {
+    const a = audio.current
+    if (list) queue.current = list.filter((x) => x.audio_path)
+    cur.current = t
+    a.src = publicUrl('audio', t.audio_path); a.play().catch(() => {}); setTrack(t)
+    if (!counted.current.has(t.id)) { counted.current.add(t.id); supabase.rpc('increment_play', { p_track: t.id }) }
+    if (ms) {
+      try {
+        const art = t.cover_path ? [{ src: publicUrl('covers', t.cover_path), sizes: '512x512', type: 'image/jpeg' }] : [{ src: '/icon-512.png', sizes: '512x512', type: 'image/png' }]
+        ms.metadata = new window.MediaMetadata({ title: t.title, artist: '@' + (t.profiles?.username || ''), album: 'MUTE', artwork: art })
+      } catch {}
+    }
+  }
+  const step = (dir) => {
+    const q = queue.current, i = q.findIndex((x) => x.id === cur.current?.id)
+    const n = i >= 0 ? q[i + dir] : null
+    if (n) start(n); else if (dir < 0) { audio.current.currentTime = 0 }
+    return !!n
+  }
 
   useEffect(() => {
     const a = new Audio(); a.preload = 'metadata'; audio.current = a
-    const on = () => setPlaying(true), off = () => setPlaying(false)
-    const tick = () => setProgress({ t: a.currentTime, d: a.duration || 0 })
+    const on = () => { setPlaying(true); if (ms) ms.playbackState = 'playing' }
+    const off = () => { setPlaying(false); if (ms) ms.playbackState = 'paused' }
+    let last = 0
+    const tick = () => {
+      setProgress({ t: a.currentTime, d: a.duration || 0 })
+      const now = Date.now()
+      if (ms && ms.setPositionState && a.duration && now - last > 1000) { last = now; try { ms.setPositionState({ duration: a.duration, position: Math.min(a.currentTime, a.duration), playbackRate: 1 }) } catch {} }
+    }
+    const ended = () => { off(); step(1) }
     a.addEventListener('loadedmetadata', tick)
-    a.addEventListener('play', on); a.addEventListener('pause', off); a.addEventListener('ended', off); a.addEventListener('timeupdate', tick)
+    a.addEventListener('play', on); a.addEventListener('pause', off); a.addEventListener('ended', ended); a.addEventListener('timeupdate', tick)
+    if (ms) {
+      const set = (k, f) => { try { ms.setActionHandler(k, f) } catch {} }
+      set('play', () => a.play()); set('pause', () => a.pause())
+      set('seekbackward', (d) => { a.currentTime = Math.max(0, a.currentTime - (d.seekOffset || 10)) })
+      set('seekforward', (d) => { a.currentTime = Math.min(a.duration || 0, a.currentTime + (d.seekOffset || 10)) })
+      set('seekto', (d) => { if (d.seekTime != null) a.currentTime = d.seekTime })
+      set('nexttrack', () => step(1)); set('previoustrack', () => step(-1))
+    }
     return () => { a.pause() }
   }, [])
 
-  const play = (t) => {
+  const play = (t, list) => {
     const a = audio.current
-    if (track?.id === t.id) { a.paused ? a.play() : a.pause(); return }
-    a.src = publicUrl('audio', t.audio_path); a.play(); setTrack(t)
-    if (!counted.current.has(t.id)) { counted.current.add(t.id); supabase.rpc('increment_play', { p_track: t.id }) }
+    if (track?.id === t.id) { if (list) queue.current = list.filter((x) => x.audio_path); a.paused ? a.play() : a.pause(); return }
+    start(t, list)
   }
   const seek = (pct) => { const a = audio.current; if (a.duration) { a.currentTime = pct * a.duration; setProgress({ t: a.currentTime, d: a.duration }) } }
   const skip = (sec) => { const a = audio.current; if (a.duration) { a.currentTime = Math.min(a.duration, Math.max(0, a.currentTime + sec)); setProgress({ t: a.currentTime, d: a.duration }) } }
-  return <PlayerCtx.Provider value={{ track, playing, play, progress, seek, skip }}>{children}</PlayerCtx.Provider>
+  const next = () => step(1)
+  const prev = () => step(-1)
+  return <PlayerCtx.Provider value={{ track, playing, play, progress, seek, skip, next, prev }}>{children}</PlayerCtx.Provider>
 }
+
+export async function share({ title, text, path }) {
+  const url = window.location.origin + path
+  try { if (navigator.share) { await navigator.share({ title, text, url }); return 'shared' } } catch (e) { if (e?.name === 'AbortError') return 'cancel' }
+  try { await navigator.clipboard.writeText(url); return 'copied' } catch { window.prompt('Copiá el link:', url); return 'copied' }
+}
+
+export function useTitle(t) { useEffect(() => { document.title = t ? `${t} · MUTE` : 'MUTE · beats del under' }, [t]) }
 
 export const fmt = (s) => (!s || !isFinite(s) ? '0:00' : `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`)
 
