@@ -1,6 +1,6 @@
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { useState, useRef, useEffect } from 'react'
-import { supabase, useAuth, usePlayer, publicUrl, stats, fmt, nice, POST_KINDS } from './lib.jsx'
+import { supabase, useAuth, usePlayer, publicUrl, stats, fmt, nice, POST_KINDS, errMsg } from './lib.jsx'
 
 const P = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round' }
 export const Icon = {
@@ -248,7 +248,7 @@ function PostReplies({ post, closed }) {
     e.preventDefault()
     if (!requireAccount('Para responder necesitás una cuenta', '/tablon')) return
     const { error } = await supabase.from('post_replies').insert({ post_id: post.id, user_id: user.id, body: body.trim(), track_id: track || null })
-    if (error) { const { errMsg } = await import('./lib.jsx'); setMsg(errMsg(error)) } else { setBody(''); setTrack(''); setMsg(''); load() }
+    if (error) setMsg(errMsg(error)) else { setBody(''); setTrack(''); setMsg(''); load() }
   }
   const remove = async (r) => { await supabase.from('post_replies').delete().eq('id', r.id); load() }
   return (
