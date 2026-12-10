@@ -1,0 +1,108 @@
+import { createClient } from '@supabase/supabase-js'
+import { createContext, useContext, useEffect, useRef, useState, useCallback } from 'react'
+import { useNavigate, useLocation } from 'react-router-dom'
+
+export const supabase = createClient(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_KEY)
+
+export const STYLES = ['Trap', 'Drill', 'Rage', 'Plugg', 'PluggnB', 'Jerk', 'RKT', 'Reggaetón', 'Dembow', 'R&B', 'Hip Hop', 'Boom Bap', 'Phonk', 'Hyperpop', 'Afrobeats', 'Cumbia', 'Lo-fi', 'Pop', 'Electrónica', 'Otro']
+export const MOODS = ['Dark', 'Sad', 'Chill', 'Hype', 'Money', 'Fronteo', 'Love', 'Party', 'Agresivo', 'Melódico', 'Bouncy', 'Nostalgia']
+export const publicUrl = (bucket, path) => (path ? supabase.storage.from(bucket).getPublicUrl(path).data.publicUrl : null)
+export const TRACK_SELECT = 'id,title,bpm,musical_key,style,audio_path,cover_path,plays,created_at,user_id,profiles!tracks_user_id_fkey(username,display_name),avg_stars,ratings_count,mood'
+
+export function stats(t) {
+  return { avg: Number(t?.avg_stars || 0), count: t?.ratings_count || 0 }
+}
+
+const AuthCtx = createContext(null)
+export const useAuth = () => useContext(AuthCtx)
+
+export function AuthProvider({ children }) {
+  const [session, setSession] = useState(null)
+  const [profile, setProfile] = useState(null)
+  const [ready, setReady] = useState(false)
+  const [gate, setGate] = useState(null)
+  const navigate = useNavigate()
+  const location = useLocation()
+
+  const loadProfile = useCallback(async (uid) => {
+    if (!uid) { setProfile(null); return null }
+    const { data } = await supabase.from('profiles').select('*').eq('id', uid).maybeSingle()
+    setProfile(data); return data
+  }, [])
+
+  useEffect(() => {
+    supabase.auth.getSession().then(async ({ data }) => {
+      setSession(data.session); await loadProfile(data.session?.user?.id); setReady(true)
+    })
+    const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => { setSession(s); loadProfile(s?.user?.id) })
+    return () => sub.subscription.unsubscribe()
+  }, [loadProfile])
+
+  useEffect(() => {
+    if (ready && session && !profile && location.pathname !== '/perfil/completar') navigate('/perfil/completar')
+  }, [ready, session, profile, location.pathname, navigate])
+
+  const requireAccount = (texto, volverA) => {
+    if (session && profile) return true
+    try { localStorage.setItem('volverA', volverA || location.pathname) } catch {}
+    setGate(texto || 'Para hacer esto necesitás una cuenta')
+    return false
+  }
+  const afterLogin = () => {
+    let to = '/'
+    try { to = localStorage.getItem('volverA') || '/'; localStorage.removeItem('volverA') } catch {}
+    return to
+  }
+
+  return (
+    <AuthCtx.Provider value={{ session, user: session?.user, profile, ready, loadProfile, requireAccount, afterLogin, gate, setGate }}>
+      {children}
+    </AuthCtx.Provider>
+  )
+}
+
+const PlayerCtx = createContext(null)
+export const usePlayer = () => useContext(PlayerCtx)
+
+export function PlayerProvider({ children }) {
+  const audio = useRef(null)
+  const [track, setTrack] = useState(null)
+  const [playing, setPlaying] = useState(false)
+  const [progress, setProgress] = useState({ t: 0, d: 0 })
+  const counted = useRef(new Set())
+
+  useEffect(() => {
+    const a = new Audio(); a.preload = 'none'; audio.current = a
+    const on = () => setPlaying(true), off = () => setPlaying(false)
+    const tick = () => setProgress({ t: a.currentTime, d: a.duration || 0 })
+    a.addEventListener('play', on); a.addEventListener('pause', off); a.addEventListener('ended', off); a.addEventListener('timeupdate', tick)
+    return () => { a.pause() }
+  }, [])
+
+  const play = (t) => {
+    const a = audio.current
+    if (track?.id === t.id) { a.paused ? a.play() : a.pause(); return }
+    a.src = publicUrl('audio', t.audio_path); a.play(); setTrack(t)
+    if (!counted.current.has(t.id)) { counted.current.add(t.id); supabase.rpc('increment_play', { p_track: t.id }) }
+  }
+  const seek = (pct) => { const a = audio.current; if (a.duration) a.currentTime = pct * a.duration }
+  return <PlayerCtx.Provider value={{ track, playing, play, progress, seek }}>{children}</PlayerCtx.Provider>
+}
+
+export const fmt = (s) => (!s || !isFinite(s) ? '0:00' : `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`)
+
+const norm = (x) => (x || '').trim().replace(/\s+/g, ' ').slice(0, 30)
+export const nice = (x) => { const v = norm(x); return v ? v[0].toUpperCase() + v.slice(1) : '' }
+let tagCache = null
+export function useTagOptions() {
+  const [tags, setTags] = useState(tagCache || { styles: STYLES, moods: MOODS })
+  useEffect(() => {
+    if (tagCache) return
+    supabase.from('tracks').select('style,mood').limit(2000).then(({ data }) => {
+      const merge = (base, extra) => { const seen = new Set(base.map((b) => b.toLowerCase())); const out = [...base]; for (const e of extra) { const v = nice(e); if (v && !seen.has(v.toLowerCase())) { seen.add(v.toLowerCase()); out.push(v) } } return out }
+      tagCache = { styles: merge(STYLES, (data || []).map((r) => r.style)), moods: merge(MOODS, (data || []).map((r) => r.mood)) }
+      setTags(tagCache)
+    })
+  }, [])
+  return tags
+}

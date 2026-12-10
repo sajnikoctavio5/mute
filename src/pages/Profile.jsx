@@ -1,0 +1,48 @@
+import { useEffect, useState } from 'react'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { supabase, useAuth, usePlayer, STYLES, MOODS, TRACK_SELECT, publicUrl, stats, fmt } from '../lib.jsx'
+import { TrackCard, PostCard, Cover, Header } from '../ui.jsx'
+
+import { Empty } from './Feed.jsx'
+
+export function ProfilePage() {
+  const { username } = useParams()
+  const { user, requireAccount } = useAuth()
+  const [p, setP] = useState(null)
+  const [tracks, setTracks] = useState([])
+  const [showContact, setShowContact] = useState(false)
+  useEffect(() => {
+    supabase.from('profiles').select('*').eq('username', username).maybeSingle().then(async ({ data }) => {
+      setP(data || false)
+      if (data) { const { data: t } = await supabase.from('tracks').select(TRACK_SELECT).eq('user_id', data.id).order('created_at', { ascending: false }); setTracks(t || []) }
+    })
+  }, [username])
+  if (p === null) return <Empty>Cargando…</Empty>
+  if (p === false) return <Empty>Este perfil no existe.</Empty>
+  const me = user?.id === p.id
+  const wa = p.whatsapp?.replace(/\D/g, '')
+  return (
+    <>
+      <div className="prof-head">
+        <div className="avatar">{p.avatar_url ? <img src={p.avatar_url} alt="" /> : p.display_name[0]}</div>
+        <div><h1 className="title">{p.display_name}</h1><span className="muted">@{p.username} · {p.role}{p.city ? ' · ' + p.city : ''}</span><br /><span className="mono small acc">{tracks.length} temas</span></div>
+      </div>
+      {p.bio && <p>{p.bio}</p>}
+      <div className="meta">{p.styles.map((s) => <em key={s} className="tag">{s}</em>)}</div>
+      {me
+        ? <div className="row2"><Link className="btn" to="/perfil/completar">Editar perfil</Link><button className="btn btn2" onClick={() => supabase.auth.signOut().then(() => (window.location.href = '/'))}>Salir</button></div>
+        : <button className="btn" onClick={() => { if (requireAccount('Para contactar necesitás una cuenta', `/u/${username}`)) setShowContact(true) }}>Contactar</button>}
+      {showContact && (
+        <div className="contact">
+          {p.instagram && <a className="chip" href={`https://instagram.com/${p.instagram.replace('@', '')}`} target="_blank" rel="noreferrer">Instagram</a>}
+          {wa && <a className="chip" href={`https://wa.me/${wa}`} target="_blank" rel="noreferrer">WhatsApp</a>}
+          {p.spotify && <a className="chip" href={p.spotify} target="_blank" rel="noreferrer">Spotify</a>}
+          {!p.instagram && !wa && !p.spotify && <span className="muted">Este usuario todavía no cargó contactos.</span>}
+        </div>
+      )}
+      {!me && <button className="link" style={{ alignSelf: 'flex-start', padding: '4px 0' }} onClick={async () => { if (!requireAccount('Para denunciar necesitás una cuenta', `/u/${username}`)) return; const reason = prompt('¿Por qué denunciás este perfil?'); if (reason) { await supabase.from('reports').insert({ reporter_id: user.id, target_type: 'profile', target_id: p.id, reason }); alert('Recibimos tu denuncia.') } }}>Denunciar perfil</button>}
+      <h3>Temas</h3>
+      {tracks.length ? tracks.map((t) => <TrackCard key={t.id} t={t} />) : <Empty>Todavía no subió temas.</Empty>}
+    </>
+  )
+}

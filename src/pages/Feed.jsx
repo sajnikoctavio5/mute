@@ -1,0 +1,51 @@
+import { useEffect, useState } from 'react'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { supabase, useAuth, usePlayer, STYLES, MOODS, TRACK_SELECT, publicUrl, stats, fmt } from '../lib.jsx'
+import { TrackCard, PostCard, Cover, Header, Logo, Wave, Icon } from '../ui.jsx'
+
+export function Empty({ children }) { return <p className="muted center pad">{children}</p> }
+
+export function Feed() {
+  const { session, profile } = useAuth()
+  const [style, setStyle] = useState('Todo')
+  const [items, setItems] = useState(null)
+  useEffect(() => {
+    let q = supabase.from('tracks').select(TRACK_SELECT).order('created_at', { ascending: false }).limit(30)
+    if (style !== 'Todo') q = q.eq('style', style)
+    const p = style === 'Todo'
+      ? supabase.from('posts').select('id,body,created_at,profiles(username)').order('created_at', { ascending: false }).limit(15)
+      : Promise.resolve({ data: [] })
+    Promise.all([q, p]).then(([t, ps]) => {
+      const all = [...(t.data || []).map((x) => ({ ...x, kind: 'track' })), ...(ps.data || []).map((x) => ({ ...x, kind: 'post' }))]
+      all.sort((a, b) => new Date(b.created_at) - new Date(a.created_at))
+      setItems(all)
+    })
+  }, [style])
+  const top = items?.filter((x) => x.kind === 'track').sort((a, b) => b.plays - a.plays)[0]
+  return (
+    <>
+      <Header title={<Logo />} right={session && profile ? null : <Link className="chip" to="/entrar">Entrar</Link>} />
+      <div className="chips">{['Todo', ...STYLES.slice(0, 8)].map((s) => <button key={s} className={'chip' + (s === style ? ' on' : '')} onClick={() => setStyle(s)}>{s}</button>)}</div>
+      {top && style === 'Todo' && <Hero t={top} />}
+      <h3 className="sec"><span>Nuevo en el under</span><span className="mono muted">{items ? items.length : '··'}</span></h3>
+      {!items ? <Empty>Cargando…</Empty> : items.length === 0 ? <Empty>Todavía no hay nada acá. ¡Subí el primer beat!</Empty> :
+        items.map((x) => x.kind === 'track' ? <TrackCard key={'t' + x.id} t={x} /> : <PostCard key={'p' + x.id} p={x} />)}
+    </>
+  )
+}
+
+function Hero({ t }) {
+  const { play, track, playing, progress } = usePlayer()
+  const on = track?.id === t.id
+  const pct = on && progress.d ? (progress.t / progress.d) * 100 : 0
+  return (
+    <div className="hero">
+      <div className="hero-top"><span className="kicker">● Lo más escuchado</span><span className="mono muted small">{t.plays} plays</span></div>
+      <div className="hero-row">
+        <Cover path={t.cover_path} size={84} radius={6} />
+        <div className="card-info"><strong className="hero-title">{t.title}</strong><span className="muted small">@{t.profiles?.username}{t.bpm ? ` · ${t.bpm} BPM` : ''}</span></div>
+      </div>
+      <div className="hero-row"><button className={'play' + (on && playing ? ' live' : '')} onClick={() => play(t)} aria-label="Escuchar">{on && playing ? Icon.pause : Icon.play}</button><Wave pct={pct} seed={t.title.length} /></div>
+    </div>
+  )
+}
