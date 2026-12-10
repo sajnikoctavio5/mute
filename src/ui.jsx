@@ -225,3 +225,9 @@ export function Bell() {
   if (!user) return null
   return <Link to="/notificaciones" className="bell" aria-label={`Notificaciones${n ? ` (${n} sin leer)` : ''}`}>{Icon.bell}{n > 0 && <span className="badge">{n > 9 ? '9+' : n}</span>}</Link>
 }
+
+export function OfflineBanner() {
+  const [off, setOff] = useState(typeof navigator !== 'undefined' && !navigator.onLine)
+  useEffect(() => { const a = () => setOff(false), b = () => setOff(true); window.addEventListener('online', a); window.addEventListener('offline', b); return () => { window.removeEventListener('online', a); window.removeEventListener('offline', b) } }, [])
+  return off ? <div className="offline" role="status">Sin conexión. Revisá tu internet.</div> : null
+}

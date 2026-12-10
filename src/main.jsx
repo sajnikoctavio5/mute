@@ -6,10 +6,27 @@ import React from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import { AuthProvider, PlayerProvider } from './lib.jsx'
-import { BottomNav, MiniPlayer, AccountSheet } from './ui.jsx'
+import { BottomNav, MiniPlayer, AccountSheet, OfflineBanner } from './ui.jsx'
 import { Feed, TrackPage, ProfilePage, Search, AuthPage, NewPassword, Onboarding, Upload, NewPost, Legal, NotFound, Admin, Board, Notifications } from './pages.js'
+import { Analytics } from '@vercel/analytics/react'
+import { Component } from 'react'
 import './styles.css'
 import './extra.css'
+
+class ErrorBoundary extends Component {
+  constructor(p) { super(p); this.state = { err: null } }
+  static getDerivedStateFromError(err) { return { err } }
+  render() {
+    if (!this.state.err) return this.props.children
+    return (
+      <div className="pad center" style={{ display: 'flex', flexDirection: 'column', gap: 14, alignItems: 'center' }}>
+        <span className="logo">MUTE<i /></span>
+        <p className="muted">Algo se rompió de nuestro lado. Ya lo vamos a arreglar.</p>
+        <button className="btn" style={{ maxWidth: 260 }} onClick={() => (window.location.href = '/')}>Volver al inicio</button>
+      </div>
+    )
+  }
+}
 
 function App() {
   return (
@@ -32,6 +49,7 @@ function App() {
           <Route path="*" element={<NotFound />} />
         </Routes>
       </main>
+      <OfflineBanner />
       <MiniPlayer />
       <BottomNav />
       <AccountSheet />
@@ -40,5 +58,5 @@ function App() {
 }
 
 createRoot(document.getElementById('root')).render(
-  <BrowserRouter><AuthProvider><PlayerProvider><App /></PlayerProvider></AuthProvider></BrowserRouter>
+  <ErrorBoundary><BrowserRouter><AuthProvider><PlayerProvider><App /><Analytics /></PlayerProvider></AuthProvider></BrowserRouter></ErrorBoundary>
 )

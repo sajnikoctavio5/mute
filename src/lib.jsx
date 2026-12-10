@@ -114,3 +114,17 @@ export function useTagOptions() {
   }, [])
   return tags
 }
+
+export function compressImage(file, max = 1000, q = 0.85) {
+  return new Promise((resolve) => {
+    if (!file || !/^image\//.test(file.type)) return resolve(file)
+    const url = URL.createObjectURL(file); const img = new Image()
+    img.onload = () => {
+      const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight))
+      const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k)
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url)
+      c.toBlob((b) => resolve(b ? new File([b], file.name.replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' }) : file), 'image/jpeg', q)
+    }
+    img.onerror = () => resolve(file); img.src = url
+  })
+}

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { useTagOptions, supabase, useAuth, usePlayer, STYLES, MOODS, TRACK_SELECT, publicUrl, stats, fmt } from '../lib.jsx'
+import { compressImage, useTagOptions, supabase, useAuth, usePlayer, STYLES, MOODS, TRACK_SELECT, publicUrl, stats, fmt } from '../lib.jsx'
 import { TrackCard, PostCard, Cover, Header, Wave, Icon, TagPicker, CoverZoom, useScrub } from '../ui.jsx'
 
 import { Empty } from './Feed.jsx'
@@ -52,8 +52,7 @@ export function TrackPage() {
     e.preventDefault()
     let cover_path = t.cover_path
     if (newCover) {
-      if (newCover.size > 3 * 1024 * 1024) return setMsg('La portada pesa más de 3 MB.')
-      const path = `${user.id}/${Date.now()}.${newCover.name.split('.').pop().toLowerCase()}`
+            const path = `${user.id}/${Date.now()}.${newCover.name.split('.').pop().toLowerCase()}`
       const up = await supabase.storage.from('covers').upload(path, newCover, { contentType: newCover.type })
       if (up.error) return setMsg('No se pudo subir la portada: ' + up.error.message)
       if (t.cover_path) await supabase.storage.from('covers').remove([t.cover_path])
@@ -66,7 +65,7 @@ export function TrackPage() {
     <form className="form" onSubmit={saveEdit}>
       <button type="button" className="link" style={{ alignSelf: 'flex-start', padding: 0 }} onClick={() => { setEdit(null); setNewCover(null) }}>← Cancelar</button>
       <h1 className="title">Editar tema</h1>
-      <label className="cover-edit">{newCover ? <img src={URL.createObjectURL(newCover)} alt="" width={72} height={72} style={{ width: 72, height: 72, objectFit: 'cover', borderRadius: 6 }} /> : <Cover path={t.cover_path} size={72} radius={6} />}<span className="chip add">{t.cover_path || newCover ? 'Cambiar portada' : '+ Agregar portada'}</span><input type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={(e) => setNewCover(e.target.files[0] || null)} /></label>
+      <label className="cover-edit">{newCover ? <img src={URL.createObjectURL(newCover)} alt="" width={72} height={72} style={{ width: 72, height: 72, objectFit: 'cover', borderRadius: 6 }} /> : <Cover path={t.cover_path} size={72} radius={6} />}<span className="chip add">{t.cover_path || newCover ? 'Cambiar portada' : '+ Agregar portada'}</span><input type="file" accept="image/*" hidden onChange={async (e) => setNewCover(e.target.files[0] ? await compressImage(e.target.files[0]) : null)} /></label>
       <label>Título<input className="input" required maxLength={80} value={edit.title} onChange={(e) => setEdit({ ...edit, title: e.target.value })} /></label>
       <div className="row2">
         <label>BPM<input className="input" type="number" inputMode="numeric" min={40} max={250} value={edit.bpm ?? ''} onChange={(e) => setEdit({ ...edit, bpm: e.target.value })} /></label>

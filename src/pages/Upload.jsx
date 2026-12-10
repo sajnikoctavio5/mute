@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { errMsg, useTagOptions, supabase, useAuth, usePlayer, STYLES, MOODS, TRACK_SELECT, publicUrl, stats, fmt } from '../lib.jsx'
+import { compressImage, errMsg, useTagOptions, supabase, useAuth, usePlayer, STYLES, MOODS, TRACK_SELECT, publicUrl, stats, fmt } from '../lib.jsx'
 import { TrackCard, PostCard, Cover, Header, TagPicker } from '../ui.jsx'
 
 import { Empty } from './Feed.jsx'
@@ -20,10 +20,9 @@ export function Upload() {
     if (file.size > 15 * 1024 * 1024) return setMsg('El mp3 pesa más de 15 MB. Exportalo a 192 o 256 kbps.')
     setAudio(file); if (!f.title) setF({ ...f, title: file.name.replace(/\.mp3$/i, '').slice(0, 80) })
   }
-  const pickCover = (e) => {
+  const pickCover = async (e) => {
     const file = e.target.files[0]; if (!file) return
-    if (file.size > 3 * 1024 * 1024) return setMsg('La portada pesa más de 3 MB.')
-    setCover(file)
+    setCover(await compressImage(file))
   }
   const submit = async (e) => {
     e.preventDefault(); if (!audio) return setMsg('Elegí el mp3.')
@@ -43,7 +42,7 @@ export function Upload() {
     <form className="form" onSubmit={submit}>
       <Header title="Subir" />
       <label className="drop">{audio ? `✓ ${audio.name}` : '+ Elegir mp3'}<span className="muted small">Hasta 15 MB</span><input type="file" accept="audio/mpeg,.mp3" onChange={pickAudio} hidden /></label>
-      <label className="drop small-drop">{cover ? `✓ ${cover.name}` : '+ Portada (opcional)'}<input type="file" accept="image/jpeg,image/png,image/webp" onChange={pickCover} hidden /></label>
+      <label className="drop small-drop">{cover ? `✓ ${cover.name}` : '+ Portada (opcional)'}<input type="file" accept="image/*" onChange={pickCover} hidden /></label>
       <label>Título<input className="input" required maxLength={80} value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} /></label>
       <div className="row2">
         <label>BPM<input className="input" type="number" inputMode="numeric" min={40} max={250} value={f.bpm} onChange={(e) => setF({ ...f, bpm: e.target.value })} /></label>
