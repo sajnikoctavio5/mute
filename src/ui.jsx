@@ -248,7 +248,7 @@ function PostReplies({ post, closed }) {
     e.preventDefault()
     if (!requireAccount('Para responder necesitás una cuenta', '/tablon')) return
     const { error } = await supabase.from('post_replies').insert({ post_id: post.id, user_id: user.id, body: body.trim(), track_id: track || null })
-    if (error) setMsg(errMsg(error)) else { setBody(''); setTrack(''); setMsg(''); load() }
+    if (error) setMsg(errMsg(error)); else { setBody(''); setTrack(''); setMsg(''); load() }
   }
   const remove = async (r) => { await supabase.from('post_replies').delete().eq('id', r.id); load() }
   return (
