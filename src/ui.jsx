@@ -231,7 +231,8 @@ export function Bell() {
 export function OfflineBanner() {
   const [off, setOff] = useState(typeof navigator !== 'undefined' && !navigator.onLine)
   useEffect(() => { const a = () => setOff(false), b = () => setOff(true); window.addEventListener('online', a); window.addEventListener('offline', b); return () => { window.removeEventListener('online', a); window.removeEventListener('offline', b) } }, [])
-  return off ? <div className="offline" role="status">Sin conexión. Revisá tu internet.</div> : null
+  useEffect(() => { document.body.classList.toggle('is-offline', off) }, [off])
+  return off ? <div className="offline" role="status">Sin conexión · mostrando lo último que viste · <Link to="/guardados" style={{ textDecoration: 'underline' }}>Guardados</Link></div> : null
 }
 
 function PostReplies({ post, closed }) {

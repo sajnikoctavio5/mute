@@ -38,7 +38,7 @@ export function Feed() {
       </>}
       <Link to="/tablon" className="board-link"><span><b>Tablón</b><span className="muted small"> · cantantes, beats y colabs que se buscan</span></span><span className="acc">→</span></Link>
       <h3 className="sec"><span>Nuevo en el under</span><span className="mono muted">{items ? items.length : '··'}</span></h3>
-      {!items ? <Empty>Cargando…</Empty> : items.length === 0 ? <Empty>Todavía no hay nada acá. ¡Subí el primer beat!</Empty> :
+      {!items ? <Empty>Cargando…</Empty> : items.length === 0 ? <Empty>{typeof navigator !== 'undefined' && !navigator.onLine ? <>Estás sin conexión. <Link to="/guardados" className="acc">Escuchá tus guardados</Link></> : 'Todavía no hay nada acá. ¡Subí el primer beat!'}</Empty> :
         items.map((x) => x.kind === 'track' ? <TrackCard key={'t' + x.id} t={x} /> : <PostCard key={'p' + x.id} p={x} />)}
       <Link to="/beta" className="muted small center" style={{ padding: '16px 0' }}>MUTE está en beta · <span className="acc">contanos qué mejorar</span></Link>
     </>

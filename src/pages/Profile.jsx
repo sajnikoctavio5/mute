@@ -55,6 +55,7 @@ export function ProfilePage() {
       {me
         ? <div className="row2"><Link className="btn" to="/perfil/completar">Editar perfil</Link><button className="btn btn2" onClick={() => supabase.auth.signOut().then(() => (window.location.href = '/'))}>Salir</button></div>
         : <div className="row2"><button className={'btn' + (following ? ' btn2' : '')} onClick={follow}>{following ? 'Siguiendo' : 'Seguir'}</button><button className="btn btn2" onClick={() => { if (requireAccount('Para contactar necesitás una cuenta', `/u/${username}`)) setShowContact(true) }}>Contactar</button></div>}
+      {me && <Link className="btn btn2" to="/guardados">Guardados sin conexión</Link>}
       {me && isAdmin && <Link className="btn btn2" to="/admin">Panel de denuncias</Link>}
       {showContact && (
         <div className="contact">

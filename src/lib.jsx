@@ -7,7 +7,7 @@ export const supabase = createClient(import.meta.env.VITE_SUPABASE_URL, import.m
 export const STYLES = ['Trap', 'Drill', 'Rage', 'Plugg', 'PluggnB', 'Jerk', 'RKT', 'Reggaetón', 'Dembow', 'R&B', 'Hip Hop', 'Boom Bap', 'Phonk', 'Hyperpop', 'Afrobeats', 'Cumbia', 'Lo-fi', 'Pop', 'Electrónica', 'Otro']
 export const POST_KINDS = { cantante: 'Busco cantante', beat: 'Busco beat', colab: 'Colaboración', otro: 'Otro' }
 export const POST_SELECT = 'id,body,kind,style,closed,created_at,user_id,track_id,profiles!posts_user_id_fkey(username),tracks!posts_track_id_fkey(id,title)'
-export const errMsg = (e) => { const m = e?.message || ''; if (/rate_limit/.test(m)) return 'Vas muy rápido, esperá un ratito y probá de nuevo.'; if (/row-level security/.test(m)) return 'No podés hacer esto (puede que este usuario te haya bloqueado o el posteo esté cerrado).'; return 'Algo salió mal: ' + m }
+export const errMsg = (e) => { const m = e?.message || ''; if (typeof navigator !== 'undefined' && !navigator.onLine) return 'Estás sin conexión. Esto necesita internet; probá cuando vuelvas a tener señal.'; if (/rate_limit/.test(m)) return 'Vas muy rápido, esperá un ratito y probá de nuevo.'; if (/row-level security/.test(m)) return 'No podés hacer esto (puede que este usuario te haya bloqueado o el posteo esté cerrado).'; return 'Algo salió mal: ' + m }
 export const MOODS = ['Dark', 'Sad', 'Chill', 'Hype', 'Money', 'Fronteo', 'Love', 'Party', 'Agresivo', 'Melódico', 'Bouncy', 'Nostalgia']
 export const publicUrl = (bucket, path) => (path ? supabase.storage.from(bucket).getPublicUrl(path).data.publicUrl : null)
 export const TRACK_SELECT = 'id,title,bpm,musical_key,style,audio_path,cover_path,plays,created_at,user_id,profiles!tracks_user_id_fkey(username,display_name),avg_stars,ratings_count,mood,likes_count,allow_download'
@@ -127,4 +127,25 @@ export function compressImage(file, max = 1000, q = 0.85) {
     }
     img.onerror = () => resolve(file); img.src = url
   })
+}
+
+const OFF_KEY = 'mute-offline'
+export const offlineList = () => { try { return JSON.parse(localStorage.getItem(OFF_KEY) || '[]') } catch { return [] } }
+const setOfflineList = (l) => { try { localStorage.setItem(OFF_KEY, JSON.stringify(l)) } catch {} }
+export const isSaved = (id) => offlineList().some((t) => t.id === id)
+export async function saveOffline(t) {
+  if (!('caches' in window)) throw new Error('Tu navegador no permite guardar sin conexión.')
+  const c = await caches.open('mute-audio')
+  await c.add(publicUrl('audio', t.audio_path))
+  if (t.cover_path) { try { const cc = await caches.open('mute-covers'); await cc.add(publicUrl('covers', t.cover_path)) } catch {} }
+  setOfflineList([{ ...t, saved_at: Date.now() }, ...offlineList().filter((x) => x.id !== t.id)])
+}
+export async function removeOffline(t) {
+  if ('caches' in window) { const c = await caches.open('mute-audio'); await c.delete(publicUrl('audio', t.audio_path), { ignoreSearch: true }) }
+  setOfflineList(offlineList().filter((x) => x.id !== t.id))
+}
+export function useOnline() {
+  const [on, setOn] = useState(typeof navigator === 'undefined' ? true : navigator.onLine)
+  useEffect(() => { const a = () => setOn(true), b = () => setOn(false); window.addEventListener('online', a); window.addEventListener('offline', b); return () => { window.removeEventListener('online', a); window.removeEventListener('offline', b) } }, [])
+  return on
 }

@@ -7,9 +7,10 @@ import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import { AuthProvider, PlayerProvider } from './lib.jsx'
 import { BottomNav, MiniPlayer, AccountSheet, OfflineBanner } from './ui.jsx'
-import { Feed, TrackPage, ProfilePage, Search, AuthPage, NewPassword, Onboarding, Upload, NewPost, Legal, NotFound, Admin, Board, Notifications, Feedback } from './pages.js'
+import { Feed, TrackPage, ProfilePage, Search, AuthPage, NewPassword, Onboarding, Upload, NewPost, Legal, NotFound, Admin, Board, Notifications, Feedback, Saved } from './pages.js'
 import { Analytics } from '@vercel/analytics/react'
 import { Component } from 'react'
+import { registerSW } from 'virtual:pwa-register'
 import './styles.css'
 import './extra.css'
 
@@ -47,6 +48,7 @@ function App() {
           <Route path="/tablon" element={<Board />} />
           <Route path="/notificaciones" element={<Notifications />} />
           <Route path="/beta" element={<Feedback />} />
+          <Route path="/guardados" element={<Saved />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </main>
@@ -57,6 +59,8 @@ function App() {
     </div>
   )
 }
+
+registerSW({ immediate: true })
 
 createRoot(document.getElementById('root')).render(
   <ErrorBoundary><BrowserRouter><AuthProvider><PlayerProvider><App /><Analytics /></PlayerProvider></AuthProvider></BrowserRouter></ErrorBoundary>
