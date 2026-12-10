@@ -9,6 +9,11 @@ export function Feed() {
   const { session, profile } = useAuth()
   const [style, setStyle] = useState('Todo')
   const [items, setItems] = useState(null)
+  const [top, setTop] = useState([])
+  useEffect(() => {
+    const since = new Date(Date.now() - 7 * 864e5).toISOString()
+    supabase.from('tracks').select(TRACK_SELECT).gte('created_at', since).order('likes_count', { ascending: false }).order('plays', { ascending: false }).limit(5).then(({ data }) => setTop((data || []).filter((t) => t.likes_count > 0 || t.plays > 0)))
+  }, [])
   useEffect(() => {
     let q = supabase.from('tracks').select(TRACK_SELECT).order('created_at', { ascending: false }).limit(30)
     if (style !== 'Todo') q = q.eq('style', style)
@@ -21,12 +26,16 @@ export function Feed() {
       setItems(all)
     })
   }, [style])
-  const top = items?.filter((x) => x.kind === 'track').sort((a, b) => b.plays - a.plays)[0]
+  const hero = items?.filter((x) => x.kind === 'track').sort((a, b) => b.plays - a.plays)[0]
   return (
     <>
       <Header title={<Logo />} right={session && profile ? <Bell /> : <Link className="chip" to="/entrar">Entrar</Link>} />
       <div className="chips">{['Todo', ...STYLES.slice(0, 8)].map((s) => <button key={s} className={'chip' + (s === style ? ' on' : '')} onClick={() => setStyle(s)}>{s}</button>)}</div>
-      {top && style === 'Todo' && <Hero t={top} />}
+      {hero && style === 'Todo' && <Hero t={hero} />}
+      {style === 'Todo' && top.length >= 3 && <>
+        <h3 className="sec"><span>Ranking de la semana</span><span className="mono muted">♥ + plays</span></h3>
+        <ol className="rank">{top.map((t, i) => <li key={t.id}><span className="rank-n">{i + 1}</span><TrackCard t={t} /></li>)}</ol>
+      </>}
       <Link to="/tablon" className="board-link"><span><b>Tablón</b><span className="muted small"> · cantantes, beats y colabs que se buscan</span></span><span className="acc">→</span></Link>
       <h3 className="sec"><span>Nuevo en el under</span><span className="mono muted">{items ? items.length : '··'}</span></h3>
       {!items ? <Empty>Cargando…</Empty> : items.length === 0 ? <Empty>Todavía no hay nada acá. ¡Subí el primer beat!</Empty> :
