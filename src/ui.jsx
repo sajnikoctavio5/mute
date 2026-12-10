@@ -10,6 +10,7 @@ export const Icon = {
   search: <svg viewBox="0 0 24 24" width="22" height="22" {...P}><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4 4" /></svg>,
   plus: <svg viewBox="0 0 24 24" width="24" height="24" {...P} strokeWidth="2.4"><path d="M12 5v14M5 12h14" /></svg>,
   post: <svg viewBox="0 0 24 24" width="22" height="22" {...P}><path d="M4 5h16v11H9l-5 4z" /></svg>,
+  bell: <svg viewBox="0 0 24 24" width="22" height="22" {...P}><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0" /></svg>,
   user: <svg viewBox="0 0 24 24" width="22" height="22" {...P}><circle cx="12" cy="8.5" r="3.8" /><path d="M4.5 20c1.2-3.6 4-5.3 7.5-5.3s6.3 1.7 7.5 5.3" /></svg>,
 }
 
@@ -211,4 +212,16 @@ export function AvatarCrop({ file, onCancel, onDone }) {
 export function CoverZoom({ path, onClose }) {
   const url = publicUrl('covers', path)
   return <div className="lightbox" onClick={onClose} role="dialog" aria-label="Portada"><img src={url} alt="" /></div>
+}
+
+export function Bell() {
+  const { user } = useAuth()
+  const [n, setN] = useState(0)
+  useEffect(() => {
+    if (!user) return
+    const get = () => supabase.from('notifications').select('id', { count: 'exact', head: true }).eq('user_id', user.id).eq('read', false).then(({ count }) => setN(count || 0))
+    get(); const h = setInterval(get, 60000); return () => clearInterval(h)
+  }, [user])
+  if (!user) return null
+  return <Link to="/notificaciones" className="bell" aria-label={`Notificaciones${n ? ` (${n} sin leer)` : ''}`}>{Icon.bell}{n > 0 && <span className="badge">{n > 9 ? '9+' : n}</span>}</Link>
 }

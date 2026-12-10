@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { supabase, useAuth, usePlayer, STYLES, MOODS, TRACK_SELECT, POST_SELECT, publicUrl, stats, fmt } from '../lib.jsx'
-import { TrackCard, PostCard, Cover, Header, Logo, Wave, Icon } from '../ui.jsx'
+import { TrackCard, PostCard, Cover, Header, Logo, Wave, Icon, Bell } from '../ui.jsx'
 
 export function Empty({ children }) { return <p className="muted center pad">{children}</p> }
 
@@ -24,7 +24,7 @@ export function Feed() {
   const top = items?.filter((x) => x.kind === 'track').sort((a, b) => b.plays - a.plays)[0]
   return (
     <>
-      <Header title={<Logo />} right={session && profile ? null : <Link className="chip" to="/entrar">Entrar</Link>} />
+      <Header title={<Logo />} right={session && profile ? <Bell /> : <Link className="chip" to="/entrar">Entrar</Link>} />
       <div className="chips">{['Todo', ...STYLES.slice(0, 8)].map((s) => <button key={s} className={'chip' + (s === style ? ' on' : '')} onClick={() => setStyle(s)}>{s}</button>)}</div>
       {top && style === 'Todo' && <Hero t={top} />}
       <Link to="/tablon" className="board-link"><span><b>Tablón</b><span className="muted small"> · cantantes, beats y colabs que se buscan</span></span><span className="acc">→</span></Link>
