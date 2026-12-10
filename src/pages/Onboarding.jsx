@@ -13,7 +13,7 @@ export function Onboarding() {
   const [avatar, setAvatar] = useState(null)
   const [raw, setRaw] = useState(null)
   const [preview, setPreview] = useState(null)
-  useEffect(() => { if (profile) setF({ ...f, ...Object.fromEntries(Object.entries(profile).map(([k, v]) => [k, v ?? ''])) }) }, [profile])
+  useEffect(() => { if (profile) { setF((x) => ({ ...x, ...Object.fromEntries(Object.entries(profile).map(([k, v]) => [k, v ?? ''])) })); supabase.rpc('my_city').then(({ data, error }) => { if (!error && data) setF((x) => ({ ...x, city: data })) }) } }, [profile])
   useEffect(() => { if (ready && !session) nav('/entrar') }, [ready, session])
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value })
   const toggle = (s) => setF({ ...f, styles: f.styles.includes(s) ? f.styles.filter((x) => x !== s) : [...f.styles, s] })
@@ -28,7 +28,8 @@ export function Onboarding() {
       if (up.error) return setMsg('No se pudo subir la foto: ' + up.error.message)
       if (!up.error) row.avatar_url = publicUrl('covers', path)
     }
-    const { error } = await supabase.from('profiles').upsert(row)
+    const { id, ...rest } = row
+    const { error } = profile ? await supabase.from('profiles').update(rest).eq('id', id) : await supabase.from('profiles').insert(row)
     if (error) return setMsg(/duplicate/.test(error.message) ? 'Ese usuario ya existe, probá otro.' : /username/.test(error.message) ? 'El usuario solo puede tener minúsculas, números, punto o guion bajo (3 a 24).' : 'No se pudo guardar: ' + error.message)
     await loadProfile(user.id); nav(profile ? `/u/${row.username}` : afterLogin())
   }

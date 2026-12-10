@@ -19,12 +19,12 @@ export function Search() {
   const [res, setRes] = useState({ tracks: [], people: [] })
   useEffect(() => {
     const h = setTimeout(async () => {
-      let t = supabase.from('tracks').select(city ? TRACK_SELECT.replace('profiles!tracks_user_id_fkey(username,display_name)', 'profiles!tracks_user_id_fkey!inner(username,display_name)') : TRACK_SELECT).order('created_at', { ascending: false }).limit(30)
+      let t = supabase.from('tracks').select(TRACK_SELECT).order('created_at', { ascending: false }).limit(30)
       if (q) t = t.ilike('title', `%${q}%`)
       if (style) t = t.ilike('style', style)
       if (mood) t = t.ilike('mood', mood)
       if (key) t = t.ilike('musical_key', key)
-      if (city) t = t.ilike('profiles.city', `%${city}%`)
+      if (city.trim().length >= 3) { const { data: ids, error } = await supabase.rpc('users_in_city', { q: city.trim() }); if (!error) t = t.in('user_id', (ids || []).map((x) => x.users_in_city ?? x)) }
       if (bpm) { const [lo, hi] = BPMS[bpm]; t = t.gte('bpm', lo).lt('bpm', hi) }
       const people = q ? supabase.from('profiles').select('username,display_name,role').or(`username.ilike.%${q}%,display_name.ilike.%${q}%`).limit(10) : Promise.resolve({ data: [] })
       const [a, b] = await Promise.all([t, people]); setRes({ tracks: a.data || [], people: b.data || [] })

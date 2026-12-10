@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { useTitle, supabase, useAuth, usePlayer, STYLES, MOODS, TRACK_SELECT, publicUrl, stats, fmt } from '../lib.jsx'
+import { PROFILE_COLS, useTitle, supabase, useAuth, usePlayer, STYLES, MOODS, TRACK_SELECT, publicUrl, stats, fmt } from '../lib.jsx'
 import { TrackCard, PostCard, Cover, Header, ShareButton } from '../ui.jsx'
 
 import { Empty } from './Feed.jsx'
@@ -16,7 +16,7 @@ export function ProfilePage() {
   const [following, setFollowing] = useState(false)
   const [blocked, setBlocked] = useState(false)
   useEffect(() => {
-    supabase.from('profiles').select('*').eq('username', username).maybeSingle().then(async ({ data }) => {
+    supabase.from('profiles').select(PROFILE_COLS).eq('username', username).maybeSingle().then(async ({ data }) => {
       setP(data || false)
       if (data) {
         const [a, b] = await Promise.all([

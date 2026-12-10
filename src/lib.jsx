@@ -5,6 +5,7 @@ import { useNavigate, useLocation } from 'react-router-dom'
 export const supabase = createClient(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_KEY)
 
 export const STYLES = ['Trap', 'Drill', 'Rage', 'Plugg', 'PluggnB', 'Jerk', 'RKT', 'Reggaetón', 'Dembow', 'R&B', 'Hip Hop', 'Boom Bap', 'Phonk', 'Hyperpop', 'Afrobeats', 'Cumbia', 'Lo-fi', 'Pop', 'Electrónica', 'Otro']
+export const PROFILE_COLS = 'id,username,display_name,role,styles,bio,avatar_url,instagram,whatsapp,spotify,created_at'
 export const POST_KINDS = { cantante: 'Busco cantante', beat: 'Busco beat', colab: 'Colaboración', otro: 'Otro' }
 export const POST_SELECT = 'id,body,kind,style,closed,created_at,user_id,track_id,profiles!posts_user_id_fkey(username),tracks!posts_track_id_fkey(id,title)'
 export const errMsg = (e) => { const m = e?.message || ''; if (typeof navigator !== 'undefined' && !navigator.onLine) return 'Estás sin conexión. Esto necesita internet; probá cuando vuelvas a tener señal.'; if (/rate_limit/.test(m)) return 'Vas muy rápido, esperá un ratito y probá de nuevo.'; if (/row-level security/.test(m)) return 'No podés hacer esto (puede que este usuario te haya bloqueado o el posteo esté cerrado).'; return 'Algo salió mal: ' + m }
@@ -30,7 +31,7 @@ export function AuthProvider({ children }) {
 
   const loadProfile = useCallback(async (uid) => {
     if (!uid) { setProfile(null); setIsAdmin(false); return null }
-    const { data } = await supabase.from('profiles').select('*').eq('id', uid).maybeSingle()
+    const { data } = await supabase.from('profiles').select(PROFILE_COLS).eq('id', uid).maybeSingle()
     setProfile(data)
     supabase.rpc('is_admin').then(({ data: a }) => setIsAdmin(!!a))
     return data
