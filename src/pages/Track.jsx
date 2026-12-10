@@ -4,6 +4,7 @@ import { useTagOptions, supabase, useAuth, usePlayer, STYLES, MOODS, TRACK_SELEC
 import { TrackCard, PostCard, Cover, Header, Wave, Icon, TagPicker } from '../ui.jsx'
 
 import { Empty } from './Feed.jsx'
+import { Comments } from './Comments.jsx'
 
 export function TrackPage() {
   const { id } = useParams()
@@ -14,8 +15,10 @@ export function TrackPage() {
   const [msg, setMsg] = useState('')
   const [edit, setEdit] = useState(null)
   const tags = useTagOptions()
+  const [liked, setLiked] = useState(false)
   const load = () => supabase.from('tracks').select(TRACK_SELECT).eq('id', id).maybeSingle().then(({ data }) => setT(data || false))
   useEffect(() => { load() }, [id])
+  useEffect(() => { if (user) supabase.from('likes').select('track_id').eq('track_id', id).eq('user_id', user.id).maybeSingle().then(({ data }) => setLiked(!!data)) }, [id, user])
   useEffect(() => { if (user) supabase.from('ratings').select('stars').eq('track_id', id).eq('user_id', user.id).maybeSingle().then(({ data }) => setMine(data?.stars ?? null)) }, [id, user])
   if (t === null) return <Empty>Cargando…</Empty>
   if (t === false) return <Empty>Este tema no existe o fue borrado.</Empty>
@@ -24,6 +27,12 @@ export function TrackPage() {
     if (!requireAccount('Para calificar necesitás una cuenta', `/tema/${id}`)) return
     const { error } = await supabase.from('ratings').upsert({ track_id: id, user_id: user.id, stars: n })
     if (error) setMsg('No se pudo guardar la nota.'); else { setMine(n); setMsg('¡Gracias por calificar!'); load() }
+  }
+  const like = async () => {
+    if (!requireAccount('Para dar like necesitás una cuenta', `/tema/${id}`)) return
+    const was = liked; setLiked(!was); setT({ ...t, likes_count: (t.likes_count || 0) + (was ? -1 : 1) })
+    if (was) await supabase.from('likes').delete().eq('track_id', id).eq('user_id', user.id)
+    else await supabase.from('likes').insert({ track_id: id, user_id: user.id })
   }
   const contact = () => { if (requireAccount('Para contactar necesitás una cuenta', `/tema/${id}`)) window.location.href = `/u/${t.profiles.username}` }
   const report = async () => {
@@ -73,13 +82,14 @@ export function TrackPage() {
           <span className="muted small mono">{on ? `${fmt(progress.t)} / ${fmt(progress.d)}` : `${t.plays} plays`}</span>
         </div>
       </div>
-      <p className="rating">★ {s.count ? `${s.avg.toFixed(1)} (${s.count} ${s.count === 1 ? 'nota' : 'notas'})` : 'Sin calificaciones todavía'}</p>
+      <div className="row3" style={{ alignItems: 'center' }}><button className={'like' + (liked ? ' on' : '')} onClick={like}>{liked ? '♥' : '♡'} <span className="mono">{t.likes_count || 0}</span></button><p className="rating" style={{ margin: 0 }}>★ {s.count ? `${s.avg.toFixed(1)} (${s.count} ${s.count === 1 ? 'nota' : 'notas'})` : 'Sin calificaciones todavía'}</p></div>
       <div className="stars" aria-label="Calificar">
         {[0, 1, 2, 3, 4, 5].map((n) => <button key={n} className={'star' + (mine !== null && n <= mine && n > 0 ? ' on' : '') + (mine === n ? ' sel' : '')} onClick={() => rate(n)}>{n === 0 ? '0' : '★'}</button>)}
       </div>
       <div className="row2"><button className="btn" onClick={contact}>Contactar</button><button className="btn btn2" onClick={report}>Denunciar</button></div>
       {user?.id === t.user_id && <div className="row2"><button className="btn btn2" onClick={() => setEdit({ title: t.title, bpm: t.bpm, musical_key: t.musical_key, style: t.style, mood: t.mood || '' })}>Editar tema</button><button className="link danger" onClick={remove}>Borrar mi tema</button></div>}
       {msg && <p className="toast">{msg}</p>}
+      <Comments trackId={id} />
     </>
   )
 }

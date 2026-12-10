@@ -32,6 +32,16 @@ export function Onboarding() {
     if (error) return setMsg(/duplicate/.test(error.message) ? 'Ese usuario ya existe, probá otro.' : /username/.test(error.message) ? 'El usuario solo puede tener minúsculas, números, punto o guion bajo (3 a 24).' : 'No se pudo guardar: ' + error.message)
     await loadProfile(user.id); nav(profile ? `/u/${row.username}` : afterLogin())
   }
+  const deleteAccount = async () => {
+    if (prompt('Esto borra tu perfil, tus temas, comentarios y likes para siempre. Escribí BORRAR para confirmar.') !== 'BORRAR') return
+    for (const b of ['audio', 'covers']) {
+      const { data } = await supabase.storage.from(b).list(user.id, { limit: 1000 })
+      if (data?.length) await supabase.storage.from(b).remove(data.map((x) => `${user.id}/${x.name}`))
+    }
+    const { error } = await supabase.rpc('delete_my_account')
+    if (error) return setMsg('No se pudo borrar: ' + error.message)
+    await supabase.auth.signOut(); window.location.href = '/'
+  }
   return (
     <form className="form" onSubmit={save}>
       {!profile && <span className="kicker">● Último paso</span>}
@@ -51,6 +61,7 @@ export function Onboarding() {
       <label>Spotify (link)<input className="input" maxLength={200} value={f.spotify} onChange={set('spotify')} /></label>
       <button className="btn">{profile ? 'Guardar' : 'Listo, seguir'}</button>
       {msg && <p className="toast">{msg}</p>}
+      {profile && <div className="danger-zone"><span className="label">Zona peligrosa</span><button type="button" className="link danger" style={{ padding: '8px 0', alignSelf: 'flex-start' }} onClick={deleteAccount}>Borrar mi cuenta y todo lo que subí</button></div>}
     </form>
   )
 }

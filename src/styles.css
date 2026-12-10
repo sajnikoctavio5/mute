@@ -85,3 +85,18 @@ h3{margin:12px 0 0;font-size:12px;font-weight:600;text-transform:uppercase;lette
 .crop-box img{position:absolute;left:50%;top:50%;max-width:none;user-select:none;pointer-events:none}
 .zoom{width:100%;accent-color:var(--acc)}
 .av-row{display:flex;align-items:center;gap:14px}.av-row .avatar{width:64px;height:64px;font-size:22px}
+.acc-tag{color:var(--acc);border-color:#5a2a20}
+.post.closed{opacity:.55}
+.post-track{display:inline-flex;margin-top:8px;padding:6px 10px;border:1px solid var(--line);border-radius:6px;font-size:13px;font-weight:600}
+.post-foot{display:flex;justify-content:space-between;align-items:center;margin-top:8px}
+.dots.acc{color:var(--acc)}
+.like{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--surf);border-radius:8px;min-height:46px;padding:0 16px;font-weight:700;color:var(--text)}
+.like.on{border-color:var(--acc);color:var(--acc)}
+.comment{display:flex;flex-direction:column;gap:4px;padding:10px 0;border-top:1px solid var(--line)}
+.comment.reply{margin-left:18px;padding-left:12px;border-left:2px solid var(--line);border-top:0}
+.comment-head{display:flex;justify-content:space-between;align-items:center}
+.comment p{margin:0}
+.c-actions{display:flex;gap:14px}
+.counts{display:flex;gap:18px}.counts b{font-family:var(--f-mono);font-size:15px;color:var(--text)}
+.danger-zone{margin-top:24px;padding-top:16px;border-top:1px solid var(--line)}
+.board-link{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;border:1px dashed var(--line);border-radius:var(--r)}

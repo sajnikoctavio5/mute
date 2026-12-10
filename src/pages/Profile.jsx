@@ -11,12 +11,27 @@ export function ProfilePage() {
   const [p, setP] = useState(null)
   const [tracks, setTracks] = useState([])
   const [showContact, setShowContact] = useState(false)
+  const [counts, setCounts] = useState({ followers: 0, following: 0 })
+  const [following, setFollowing] = useState(false)
   useEffect(() => {
     supabase.from('profiles').select('*').eq('username', username).maybeSingle().then(async ({ data }) => {
       setP(data || false)
+      if (data) {
+        const [a, b] = await Promise.all([
+          supabase.from('follows').select('follower_id', { count: 'exact', head: true }).eq('followee_id', data.id),
+          supabase.from('follows').select('followee_id', { count: 'exact', head: true }).eq('follower_id', data.id),
+        ]); setCounts({ followers: a.count || 0, following: b.count || 0 })
+      }
       if (data) { const { data: t } = await supabase.from('tracks').select(TRACK_SELECT).eq('user_id', data.id).order('created_at', { ascending: false }); setTracks(t || []) }
     })
   }, [username])
+  useEffect(() => { if (user && p) supabase.from('follows').select('followee_id').eq('follower_id', user.id).eq('followee_id', p.id).maybeSingle().then(({ data }) => setFollowing(!!data)) }, [user, p])
+  const follow = async () => {
+    if (!requireAccount('Para seguir necesitás una cuenta', `/u/${username}`)) return
+    const was = following; setFollowing(!was); setCounts({ ...counts, followers: counts.followers + (was ? -1 : 1) })
+    if (was) await supabase.from('follows').delete().eq('follower_id', user.id).eq('followee_id', p.id)
+    else await supabase.from('follows').insert({ follower_id: user.id, followee_id: p.id })
+  }
   if (p === null) return <Empty>Cargando…</Empty>
   if (p === false) return <Empty>Este perfil no existe.</Empty>
   const me = user?.id === p.id
@@ -25,13 +40,14 @@ export function ProfilePage() {
     <>
       <div className="prof-head">
         <div className="avatar">{p.avatar_url ? <img src={p.avatar_url} alt="" /> : p.display_name[0]}</div>
-        <div><h1 className="title">{p.display_name}</h1><span className="muted">@{p.username} · {p.role}{p.city ? ' · ' + p.city : ''}</span><br /><span className="mono small acc">{tracks.length} temas</span></div>
+        <div><h1 className="title">{p.display_name}</h1><span className="muted">@{p.username} · {p.role}{p.city ? ' · ' + p.city : ''}</span></div>
       </div>
+      <div className="counts muted small"><span><b>{counts.followers}</b> seguidores</span><span><b>{counts.following}</b> seguidos</span><span><b>{tracks.length}</b> temas</span></div>
       {p.bio && <p>{p.bio}</p>}
       <div className="meta">{p.styles.map((s) => <em key={s} className="tag">{s}</em>)}</div>
       {me
         ? <div className="row2"><Link className="btn" to="/perfil/completar">Editar perfil</Link><button className="btn btn2" onClick={() => supabase.auth.signOut().then(() => (window.location.href = '/'))}>Salir</button></div>
-        : <button className="btn" onClick={() => { if (requireAccount('Para contactar necesitás una cuenta', `/u/${username}`)) setShowContact(true) }}>Contactar</button>}
+        : <div className="row2"><button className={'btn' + (following ? ' btn2' : '')} onClick={follow}>{following ? 'Siguiendo' : 'Seguir'}</button><button className="btn btn2" onClick={() => { if (requireAccount('Para contactar necesitás una cuenta', `/u/${username}`)) setShowContact(true) }}>Contactar</button></div>}
       {me && isAdmin && <Link className="btn btn2" to="/admin">Panel de denuncias</Link>}
       {showContact && (
         <div className="contact">

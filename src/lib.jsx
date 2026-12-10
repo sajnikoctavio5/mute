@@ -5,9 +5,12 @@ import { useNavigate, useLocation } from 'react-router-dom'
 export const supabase = createClient(import.meta.env.VITE_SUPABASE_URL, import.meta.env.VITE_SUPABASE_KEY)
 
 export const STYLES = ['Trap', 'Drill', 'Rage', 'Plugg', 'PluggnB', 'Jerk', 'RKT', 'Reggaetón', 'Dembow', 'R&B', 'Hip Hop', 'Boom Bap', 'Phonk', 'Hyperpop', 'Afrobeats', 'Cumbia', 'Lo-fi', 'Pop', 'Electrónica', 'Otro']
+export const POST_KINDS = { cantante: 'Busco cantante', beat: 'Busco beat', colab: 'Colaboración', otro: 'Otro' }
+export const POST_SELECT = 'id,body,kind,style,closed,created_at,user_id,track_id,profiles!posts_user_id_fkey(username),tracks!posts_track_id_fkey(id,title)'
+export const errMsg = (e) => (/rate_limit/.test(e?.message || '') ? 'Vas muy rápido, esperá un ratito y probá de nuevo.' : 'Algo salió mal: ' + (e?.message || ''))
 export const MOODS = ['Dark', 'Sad', 'Chill', 'Hype', 'Money', 'Fronteo', 'Love', 'Party', 'Agresivo', 'Melódico', 'Bouncy', 'Nostalgia']
 export const publicUrl = (bucket, path) => (path ? supabase.storage.from(bucket).getPublicUrl(path).data.publicUrl : null)
-export const TRACK_SELECT = 'id,title,bpm,musical_key,style,audio_path,cover_path,plays,created_at,user_id,profiles!tracks_user_id_fkey(username,display_name),avg_stars,ratings_count,mood'
+export const TRACK_SELECT = 'id,title,bpm,musical_key,style,audio_path,cover_path,plays,created_at,user_id,profiles!tracks_user_id_fkey(username,display_name),avg_stars,ratings_count,mood,likes_count'
 
 export function stats(t) {
   return { avg: Number(t?.avg_stars || 0), count: t?.ratings_count || 0 }

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { supabase, useAuth, usePlayer, STYLES, MOODS, TRACK_SELECT, publicUrl, stats, fmt } from '../lib.jsx'
+import { supabase, useAuth, usePlayer, STYLES, MOODS, TRACK_SELECT, POST_SELECT, publicUrl, stats, fmt } from '../lib.jsx'
 import { TrackCard, PostCard, Cover, Header, Logo, Wave, Icon } from '../ui.jsx'
 
 export function Empty({ children }) { return <p className="muted center pad">{children}</p> }
@@ -13,7 +13,7 @@ export function Feed() {
     let q = supabase.from('tracks').select(TRACK_SELECT).order('created_at', { ascending: false }).limit(30)
     if (style !== 'Todo') q = q.eq('style', style)
     const p = style === 'Todo'
-      ? supabase.from('posts').select('id,body,created_at,profiles(username)').order('created_at', { ascending: false }).limit(15)
+      ? supabase.from('posts').select(POST_SELECT).eq('closed', false).order('created_at', { ascending: false }).limit(15)
       : Promise.resolve({ data: [] })
     Promise.all([q, p]).then(([t, ps]) => {
       const all = [...(t.data || []).map((x) => ({ ...x, kind: 'track' })), ...(ps.data || []).map((x) => ({ ...x, kind: 'post' }))]
@@ -27,6 +27,7 @@ export function Feed() {
       <Header title={<Logo />} right={session && profile ? null : <Link className="chip" to="/entrar">Entrar</Link>} />
       <div className="chips">{['Todo', ...STYLES.slice(0, 8)].map((s) => <button key={s} className={'chip' + (s === style ? ' on' : '')} onClick={() => setStyle(s)}>{s}</button>)}</div>
       {top && style === 'Todo' && <Hero t={top} />}
+      <Link to="/tablon" className="board-link"><span><b>Tablón</b><span className="muted small"> · cantantes, beats y colabs que se buscan</span></span><span className="acc">→</span></Link>
       <h3 className="sec"><span>Nuevo en el under</span><span className="mono muted">{items ? items.length : '··'}</span></h3>
       {!items ? <Empty>Cargando…</Empty> : items.length === 0 ? <Empty>Todavía no hay nada acá. ¡Subí el primer beat!</Empty> :
         items.map((x) => x.kind === 'track' ? <TrackCard key={'t' + x.id} t={x} /> : <PostCard key={'p' + x.id} p={x} />)}

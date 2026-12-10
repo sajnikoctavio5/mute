@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { useTagOptions, supabase, useAuth, usePlayer, STYLES, MOODS, TRACK_SELECT, publicUrl, stats, fmt } from '../lib.jsx'
+import { errMsg, useTagOptions, supabase, useAuth, usePlayer, STYLES, MOODS, TRACK_SELECT, publicUrl, stats, fmt } from '../lib.jsx'
 import { TrackCard, PostCard, Cover, Header, TagPicker } from '../ui.jsx'
 
 import { Empty } from './Feed.jsx'
@@ -36,7 +36,7 @@ export function Upload() {
     if (cover) { cPath = `${user.id}/${stamp}.${cover.name.split('.').pop().toLowerCase()}`; const c = await supabase.storage.from('covers').upload(cPath, cover, { contentType: cover.type }); if (c.error) cPath = null }
     const { data, error } = await supabase.from('tracks').insert({ user_id: user.id, title: f.title, bpm: f.bpm ? Number(f.bpm) : null, musical_key: f.musical_key || null, style: f.style, mood: f.mood || null, audio_path: aPath, cover_path: cPath }).select('id').single()
     setBusy(false)
-    if (error) return setMsg('No se pudo publicar: ' + error.message)
+    if (error) { await supabase.storage.from('audio').remove([aPath]); return setMsg(errMsg(error)) }
     nav(`/tema/${data.id}`)
   }
   return (

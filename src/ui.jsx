@@ -1,6 +1,6 @@
 import { Link, NavLink, useNavigate } from 'react-router-dom'
 import { useState, useRef, useEffect } from 'react'
-import { supabase, useAuth, usePlayer, publicUrl, stats, fmt, nice } from './lib.jsx'
+import { supabase, useAuth, usePlayer, publicUrl, stats, fmt, nice, POST_KINDS } from './lib.jsx'
 
 const P = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round' }
 export const Icon = {
@@ -40,7 +40,7 @@ export function TrackCard({ t }) {
         <div className="card-info">
           <strong className="ellipsis">{t.title}</strong>
           <span className="muted ellipsis small">@{t.profiles?.username}</span>
-          <span className="meta">{t.style && <em className="tag">{t.style}</em>}{t.bpm && <em className="tag mono">{t.bpm} BPM</em>}<span className="mono muted">★ {s.count ? s.avg.toFixed(1) : '–'} · {t.plays}</span></span>
+          <span className="meta">{t.style && <em className="tag">{t.style}</em>}{t.bpm && <em className="tag mono">{t.bpm} BPM</em>}<span className="mono muted">★ {s.count ? s.avg.toFixed(1) : '–'} · ♥ {t.likes_count || 0} · ▶ {t.plays}</span></span>
         </div>
       </Link>
       <button className={'play' + (on ? ' live' : '')} aria-label={on ? 'Pausar' : 'Reproducir'} onClick={() => play(t)}>{on ? Icon.pause : Icon.play}</button>
@@ -48,18 +48,28 @@ export function TrackCard({ t }) {
   )
 }
 
-export function PostCard({ p }) {
+export function PostCard({ p, onChange }) {
   const { user, requireAccount } = useAuth()
   const [done, setDone] = useState(false)
+  const [closed, setClosed] = useState(p.closed)
+  const mine = user?.id === p.user_id
   const report = async () => {
     if (!requireAccount('Para denunciar necesitás una cuenta', '/')) return
     const reason = prompt('¿Por qué denunciás este post?')
     if (reason) { await supabase.from('reports').insert({ reporter_id: user.id, target_type: 'post', target_id: p.id, reason }); setDone(true) }
   }
+  const toggleClosed = async () => { const { error } = await supabase.from('posts').update({ closed: !closed }).eq('id', p.id); if (!error) setClosed(!closed) }
+  const remove = async () => { if (confirm('¿Borrar este posteo?')) { await supabase.from('posts').delete().eq('id', p.id); onChange?.() } }
   return (
-    <div className="post">
-      <div className="post-head"><Link to={`/u/${p.profiles?.username}`} className="bold">@{p.profiles?.username}</Link>{done ? <span className="muted small">Denunciado</span> : <button className="dots" onClick={report} aria-label="Denunciar post">Denunciar</button>}</div>
+    <div className={'post' + (closed ? ' closed' : '')}>
+      <div className="post-head">
+        <span className="meta">{p.kind && p.kind !== 'otro' && <em className="tag acc-tag">{POST_KINDS[p.kind]}</em>}{p.style && <em className="tag">{p.style}</em>}{closed && <em className="tag">Resuelto</em>}</span>
+        {mine ? <span className="meta"><button className="dots" onClick={toggleClosed}>{closed ? 'Reabrir' : 'Marcar resuelto'}</button><button className="dots" onClick={remove}>Borrar</button></span>
+          : done ? <span className="muted small">Denunciado</span> : <button className="dots" onClick={report} aria-label="Denunciar post">Denunciar</button>}
+      </div>
       <p>{p.body}</p>
+      {p.tracks && <Link to={`/tema/${p.tracks.id}`} className="post-track">▶ {p.tracks.title}</Link>}
+      <div className="post-foot"><Link to={`/u/${p.profiles?.username}`} className="muted small">@{p.profiles?.username}</Link>{!mine && !closed && <Link to={`/u/${p.profiles?.username}`} className="dots acc">Responder →</Link>}</div>
     </div>
   )
 }
