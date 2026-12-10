@@ -21,13 +21,16 @@ export function AuthProvider({ children }) {
   const [profile, setProfile] = useState(null)
   const [ready, setReady] = useState(false)
   const [gate, setGate] = useState(null)
+  const [isAdmin, setIsAdmin] = useState(false)
   const navigate = useNavigate()
   const location = useLocation()
 
   const loadProfile = useCallback(async (uid) => {
-    if (!uid) { setProfile(null); return null }
+    if (!uid) { setProfile(null); setIsAdmin(false); return null }
     const { data } = await supabase.from('profiles').select('*').eq('id', uid).maybeSingle()
-    setProfile(data); return data
+    setProfile(data)
+    supabase.rpc('is_admin').then(({ data: a }) => setIsAdmin(!!a))
+    return data
   }, [])
 
   useEffect(() => {
@@ -55,7 +58,7 @@ export function AuthProvider({ children }) {
   }
 
   return (
-    <AuthCtx.Provider value={{ session, user: session?.user, profile, ready, loadProfile, requireAccount, afterLogin, gate, setGate }}>
+    <AuthCtx.Provider value={{ session, user: session?.user, profile, ready, loadProfile, requireAccount, afterLogin, gate, setGate, isAdmin }}>
       {children}
     </AuthCtx.Provider>
   )

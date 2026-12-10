@@ -7,7 +7,7 @@ import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import { AuthProvider, PlayerProvider } from './lib.jsx'
 import { BottomNav, MiniPlayer, AccountSheet } from './ui.jsx'
-import { Feed, TrackPage, ProfilePage, Search, AuthPage, NewPassword, Onboarding, Upload, NewPost, Legal, NotFound } from './pages.js'
+import { Feed, TrackPage, ProfilePage, Search, AuthPage, NewPassword, Onboarding, Upload, NewPost, Legal, NotFound, Admin } from './pages.js'
 import './styles.css'
 import './extra.css'
 
@@ -26,6 +26,7 @@ function App() {
           <Route path="/subir" element={<Upload />} />
           <Route path="/postear" element={<NewPost />} />
           <Route path="/legal" element={<Legal />} />
+          <Route path="/admin" element={<Admin />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </main>

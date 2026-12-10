@@ -7,7 +7,7 @@ import { Empty } from './Feed.jsx'
 
 export function ProfilePage() {
   const { username } = useParams()
-  const { user, requireAccount } = useAuth()
+  const { user, requireAccount, isAdmin } = useAuth()
   const [p, setP] = useState(null)
   const [tracks, setTracks] = useState([])
   const [showContact, setShowContact] = useState(false)
@@ -32,6 +32,7 @@ export function ProfilePage() {
       {me
         ? <div className="row2"><Link className="btn" to="/perfil/completar">Editar perfil</Link><button className="btn btn2" onClick={() => supabase.auth.signOut().then(() => (window.location.href = '/'))}>Salir</button></div>
         : <button className="btn" onClick={() => { if (requireAccount('Para contactar necesitás una cuenta', `/u/${username}`)) setShowContact(true) }}>Contactar</button>}
+      {me && isAdmin && <Link className="btn btn2" to="/admin">Panel de denuncias</Link>}
       {showContact && (
         <div className="contact">
           {p.instagram && <a className="chip" href={`https://instagram.com/${p.instagram.replace('@', '')}`} target="_blank" rel="noreferrer">Instagram</a>}
