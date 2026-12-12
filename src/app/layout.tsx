@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Archivo, Instrument_Sans, JetBrains_Mono } from "next/font/google";
+import { Analytics } from "@vercel/analytics/next";
 
 import "./globals.css";
 import { AppShell } from "@/components/layout/app-shell";
@@ -61,6 +62,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="flex min-h-full flex-col bg-background font-sans text-foreground">
         <AppShell>{children}</AppShell>
+        {/* Visitas anónimas (sin cookies). Hay que activarlo en Vercel → proyecto → Analytics. */}
+        <Analytics />
       </body>
     </html>
   );

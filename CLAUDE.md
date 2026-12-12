@@ -148,7 +148,7 @@ Pendiente / en curso:
 - **T030** Comprar dominio y conectarlo a Vercel → **T031** SMTP con Resend → **T058** resumen de notificaciones por mail.
 - **T036** Datos de ejemplo para la beta. **T037** Backups.
 - **T043** Cambiar mail desde la cuenta.
-- **T074** Vercel Analytics: estaba en la versión Vite pero **no en la versión Next.js**; hay que agregar `@vercel/analytics` y activarlo en el panel.
+- **T074** Vercel Analytics: `@vercel/analytics` ya está en `src/app/layout.tsx`; falta que Octa lo active en el panel de Vercel (proyecto → Analytics → Enable).
 - **T076** Accesibilidad (seguir revisando).
 - **T078 / T079 / T080 / T085 / T086** Lanzamiento: cuentas de IG/TikTok, DMs a 30 "fundadores", beta cerrada, métricas. Plan en el Google Doc "MUTE — Plan de lanzamiento y beta".
 - **T092** Retos semanales (el ranking ya está).
