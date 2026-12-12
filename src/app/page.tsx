@@ -289,8 +289,8 @@ export default function HomePage() {
           </h1>
 
           <p className="max-w-xl text-lead text-muted-foreground">
-            Productores y cantantes subiendo lo que hacen en su casa, dándose devoluciones de mezcla, melodía y drums,
-            y armando temas juntos. Sin pagar nada.
+            Hecha desde el under, para el under. Subir, escuchar y conectar es{" "}
+            <strong className="font-semibold text-foreground">gratis</strong>.
           </p>
 
           <div className="flex flex-col gap-2 sm:flex-row">
