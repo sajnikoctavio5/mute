@@ -33,7 +33,7 @@ export const metadata: Metadata = {
   description: "Beats y voces de la escena underground argentina.",
   applicationName: "MUTE",
   // Imagen y texto que aparecen al compartir un link por WhatsApp, IG, etc.
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "https://mismo-palo.vercel.app"),
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "https://mute-ar.vercel.app"),
   openGraph: {
     type: "website",
     siteName: "MUTE",

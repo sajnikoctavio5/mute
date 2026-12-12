@@ -51,7 +51,7 @@ Nombre: **MUTE** (antes "Mismo Palo", ya no se usa). Logo: palabra **MUTE** + un
 
 ## 3. Estado actual (lo que YA existe y funciona)
 
-- **Web en producción**: https://mismo-palo.vercel.app (proyecto Vercel `mismo-palo`, equipo `octa-d7d8`).
+- **Web en producción**: https://mute-ar.vercel.app (dirección principal; https://mismo-palo.vercel.app sigue andando). Proyecto Vercel `mismo-palo`, equipo `octa-d7d8`.
 - **Código**: GitHub `sajnikoctavio5/mute`. Rama `main` = producción (cada push se publica solo en Vercel). Rama `next` = pruebas: cada push arma una vista previa en https://mismo-palo-git-next-octa-d7d8.vercel.app. Flujo: cambios a `next` → Octa prueba → fast-forward de `next` a `main`.
 - **Stack actual** (desde el 12/12/2026; antes era React + Vite): Next.js 16 (App Router, Turbopack, `cacheComponents`) + React 19 + TypeScript + Tailwind 4 + shadcn/ui (tema oscuro propio) + framer-motion + wavesurfer.js + vaul (hojas inferiores) + sonner (avisos) + @supabase/supabase-js 2.
   - Las pantallas son componentes cliente; los hooks que leen la URL (`useParams`, `useSearchParams`, `usePathname`) van dentro de `<Suspense>`.
