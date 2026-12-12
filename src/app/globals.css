@@ -1,0 +1,196 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+  MUTE — sistema visual (ver CLAUDE.md, sección 2).
+  Los componentes de shadcn/ui usan nombres propios (primary, muted, accent…):
+  acá esos nombres apuntan a la paleta de MUTE, así todo queda con la misma identidad.
+
+  Equivalencias rápidas:
+    naranja MUTE  #FF4D2D → primary      (bg-primary, text-primary)
+    texto gris    #8E8E93 → muted-foreground
+    tarjetas      #1C1C1E → card
+    bordes        #2E2E32 → border / line
+    elevado       #242427 → elevated / muted / accent (fondos al pasar el mouse)
+    chips claros  #E5E5EA → chip / secondary
+    onda inactiva #3A3A3F → wave
+*/
+
+:root {
+  --background: #121212;
+  --foreground: #f5f5f7;
+  --card: #1c1c1e;
+  --card-foreground: #f5f5f7;
+  --popover: #1c1c1e;
+  --popover-foreground: #f5f5f7;
+  --primary: #ff4d2d;
+  --primary-foreground: #ffffff;
+  --primary-press: #e8432a;
+  --secondary: #e5e5ea;
+  --secondary-foreground: #121212;
+  --muted: #242427;
+  --muted-foreground: #8e8e93;
+  --accent: #242427;
+  --accent-foreground: #f5f5f7;
+  --destructive: #e5484d;
+  --border: #2e2e32;
+  --input: #2e2e32;
+  --ring: #ff4d2d;
+  --elevated: #242427;
+  --chip: #e5e5ea;
+  --wave: #3a3a3f;
+  --radius: 0.5rem;
+
+  /* Layout */
+  --gutter: 1.25rem;
+  --section: 4.5rem;
+  --nav-h: 64px;
+  --mini-player-h: 76px;
+}
+
+@media (min-width: 768px) {
+  :root {
+    --gutter: 2rem;
+    --section: 7rem;
+  }
+}
+
+@theme inline {
+  /* ---------- Colores (shadcn + MUTE) ---------- */
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-press: var(--primary-press);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-line: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-elevated: var(--elevated);
+  --color-chip: var(--chip);
+  --color-wave: var(--wave);
+
+  /* ---------- Tipografías (variables de next/font en layout.tsx) ---------- */
+  --font-display: var(--font-archivo), "Arial Narrow", sans-serif;
+  --font-heading: var(--font-archivo), "Arial Narrow", sans-serif;
+  --font-sans: var(--font-instrument-sans), system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
+
+  /* ---------- Radios chicos (4–10 px) ---------- */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 10px;
+  --radius-2xl: 10px;
+  --radius-3xl: 10px;
+  --radius-4xl: 10px;
+
+  /* ---------- Espaciado de layout ---------- */
+  --spacing-gutter: var(--gutter);
+  --spacing-section: var(--section);
+  --spacing-nav: var(--nav-h);
+  --spacing-mini-player: var(--mini-player-h);
+}
+
+@theme {
+  /* ---------- Escala tipográfica (mobile-first, crece con la pantalla) ---------- */
+  --text-hero: clamp(2.5rem, 10.5vw, 5.25rem);
+  --text-hero--line-height: 0.94;
+  --text-title: clamp(1.75rem, 7vw, 3rem);
+  --text-title--line-height: 1;
+  --text-subtitle: 1.1875rem;
+  --text-subtitle--line-height: 1.15;
+  --text-lead: 1.0625rem;
+  --text-lead--line-height: 1.65;
+  --text-index: clamp(3.5rem, 15vw, 6.5rem);
+  --text-index--line-height: 0.85;
+  --text-eyebrow: 0.6875rem;
+  --text-eyebrow--line-height: 1;
+
+  --tracking-display: -0.02em;
+  --tracking-label: 0.18em;
+}
+
+/* Títulos y logo: Archivo expandido, 800–900, mayúsculas */
+@utility font-display-expanded {
+  font-family: var(--font-display);
+  font-stretch: 125%;
+  font-variation-settings: "wdth" 125;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-display);
+}
+
+/* Números grandes de sección / ranking: solo el contorno, como en un DAW */
+@utility text-outline {
+  color: transparent;
+  -webkit-text-stroke: 1px var(--wave);
+}
+
+/* Etiquetas de sección: mayúsculas chicas, gris, letter-spacing amplio */
+@utility section-label {
+  font-family: var(--font-mono);
+  font-size: var(--text-eyebrow);
+  line-height: 1;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-label);
+  color: var(--muted-foreground);
+}
+
+/* Datos: BPM, tonalidad, tiempos, contadores */
+@utility data {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Scroll horizontal sin barra visible (chips de género) */
+@utility scrollbar-none {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    -webkit-tap-highlight-color: transparent;
+    @apply font-sans;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    font-size: 0.9375rem;
+    line-height: 1.6;
+  }
+
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background-color: var(--primary);
+    color: var(--primary-foreground);
+  }
+}

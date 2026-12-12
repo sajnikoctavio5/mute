@@ -1,41 +1,36 @@
-# MUTE
+This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
-Plataforma gratuita para el under argentino: productores y cantantes suben beats, se califican y se contactan.
+## Getting Started
 
-Producción: https://mismo-palo.vercel.app
-
-## Stack
-
-- React 18 + Vite 5 (SPA, mobile-first)
-- Supabase: base de datos Postgres con RLS, Auth (mail + Google) y Storage (`audio`, `covers`)
-- Vercel para el hosting
-
-## Correr en tu compu
+First, run the development server:
 
 ```bash
-npm install
-cp .env.example .env   # completar con la URL y la publishable key de Supabase
 npm run dev
+# or
+yarn dev
+# or
+pnpm dev
+# or
+bun dev
 ```
 
-## Estructura
+Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
-```
-src/
-  lib.jsx      cliente de Supabase, sesión, reproductor, géneros y moods
-  ui.jsx       componentes (tarjetas, reproductor mini, nav, recorte de foto, selector de tags)
-  styles.css   estilos (paleta y tipografías)
-  pages/       una pantalla por archivo (Feed, Track, Profile, Search, Auth, Onboarding, Upload, NewPost, Legal)
-```
+You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
 
-## Diseño
+This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
 
-| Uso | Color |
-|---|---|
-| Fondo | `#121212` |
-| Tarjetas / reproductor | `#1C1C1E`, borde `#2E2E32` |
-| Acento (play, ondas, logo) | `#FF4D2D` |
-| Acento secundario (tags, BPM) | `#E5E5EA` |
-| Texto | `#F5F5F7` / `#8E8E93` |
+## Learn More
 
-Tipografías: Archivo (títulos, ancho expandido), Instrument Sans (texto), JetBrains Mono (datos).
+To learn more about Next.js, take a look at the following resources:
+
+- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
+- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+
+You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+
+## Deploy on Vercel
+
+The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+
+Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.

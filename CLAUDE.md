@@ -1,0 +1,154 @@
+# MUTE — contexto del proyecto
+
+> Este archivo lo lee Claude Code al arrancar. Resume TODO lo decidido hasta ahora (diciembre 2026).
+> Dueño: Octa (productor, Argentina). Socio: un amigo cantante/productor. Idioma: castellano rioplatense (voseo).
+
+## 1. Qué es MUTE
+
+Plataforma web **gratuita** para la escena **underground argentina**: conecta **productores (beatmakers) y cantantes**.
+- Subís beats/temas (mp3), la gente los escucha, califica (0–5 ★), da likes y comenta con feedback (mezcla / melodía / drums).
+- **Tablón**: posteos tipo "Busco cantante", "Busco beat", "Colaboración", con respuestas/postulaciones.
+- Perfiles con contacto (IG, WhatsApp, Spotify), seguir usuarios, notificaciones.
+- **Sin ventas por ahora** (fase 2: venta de beats con Mercado Pago, planes pagos, chat interno).
+- Se puede **entrar y escuchar sin cuenta**; la cuenta se pide recién al subir, comentar, calificar, seguir o contactar (aparece una hoja inferior "Necesitás una cuenta").
+- **Mobile-first**: la mayoría la usa desde el celu.
+
+Nombre: **MUTE** (antes "Mismo Palo", ya no se usa). Logo: palabra **MUTE** + un cuadradito naranja `#FF4D2D`.
+
+## 2. Identidad visual (respetar siempre)
+
+### Colores
+| Uso | Hex |
+|---|---|
+| Fondo principal (negro carbón mate) | `#121212` |
+| Tarjetas / reproductor (gris grafito) | `#1C1C1E` |
+| Bordes finos | `#2E2E32` |
+| Superficie elevada / placeholders | `#242427` |
+| Acento principal (play, ondas activas, logo, botones primarios) | `#FF4D2D` |
+| Acento secundario (tags de género, BPM, chips activos) | `#E5E5EA` |
+| Texto principal | `#F5F5F7` |
+| Texto secundario | `#8E8E93` |
+| Barras de onda inactivas / bordes de tags | `#3A3A3F` |
+
+### Tipografías
+- **Títulos y logo**: *Archivo* (variable), **ancho expandido** (`font-stretch: 125%`), peso 800–900, mayúsculas, letter-spacing negativo (≈ -0.02em).
+- **Texto**: *Instrument Sans* (variable).
+- **Datos** (BPM, tonalidad, tiempos, contadores): *JetBrains Mono*.
+- En el proyecto actual se cargan con `@fontsource-variable/archivo`, `@fontsource-variable/instrument-sans`, `@fontsource/jetbrains-mono` (con Next.js usar `next/font`).
+
+### Estilo (lo que el usuario pidió explícitamente)
+- **Que NO parezca hecho por IA**: nada de degradados violetas, glows, emojis como íconos ni bordes súper redondeados.
+- Íconos de línea finos (usar `lucide-react` o SVG propios). Radios chicos (4–10 px).
+- Detalles tipo **estudio / DAW**: forma de onda con barras que se pintan de naranja al avanzar, datos en mono, tags con borde.
+- Botón play: círculo naranja con triángulo blanco.
+- Etiquetas de sección en mayúsculas chicas, gris, con letter-spacing amplio.
+- Portada en la página del tema: ~80% del ancho (máx. ~340 px), centrada; al tocarla se ve a pantalla completa.
+- Reproductor mini fijo abajo (encima de la barra de navegación): portada, título, @usuario, play, siguiente; debajo una barra **arrastrable con el dedo** con tiempo a cada lado (la bolita crece y se pone naranja al arrastrar).
+- Barra de navegación inferior: Inicio · Buscar · [+ Subir, botón naranja] · Postear · Perfil.
+
+## 3. Estado actual (lo que YA existe y funciona)
+
+- **Web en producción**: https://mismo-palo.vercel.app (proyecto Vercel `mismo-palo`, equipo `octa-d7d8`).
+- **Código**: GitHub `sajnikoctavio5/mute`, rama `main`. Cada push a `main` se publica solo en Vercel.
+- **Stack actual**: React 18 + Vite 5 (SPA) + react-router-dom 6 + @supabase/supabase-js 2 + vite-plugin-pwa (funciona sin conexión).
+- **Base de datos / auth / archivos**: Supabase, proyecto `mismo-palo` (ref `imemjivrmpmxslopqdux`, región São Paulo).
+- Login: mail + contraseña (con confirmación por mail) y **Google** (ya configurado).
+- ⚠️ Los mails de Supabase por defecto solo llegan a miembros del equipo: hace falta **dominio propio + Resend (SMTP)** antes del lanzamiento.
+
+### Variables de entorno (en `.env.local`, NUNCA en el código ni en este archivo)
+```
+NEXT_PUBLIC_SUPABASE_URL=https://imemjivrmpmxslopqdux.supabase.co
+NEXT_PUBLIC_SUPABASE_ANON_KEY=<publishable key: Supabase → Project Settings → API>
+```
+(En la versión Vite se llaman `VITE_SUPABASE_URL` y `VITE_SUPABASE_KEY`; en Vercel hay que cargar las nuevas si cambia el nombre.)
+
+## 4. Base de datos (Supabase) — YA CREADA, no recrear
+
+**Importante: la base ya está en producción con datos. No borres ni recrees tablas.** Cualquier cambio de esquema va como migración nueva y se le muestra a Octa antes de aplicarla.
+
+### Tablas (schema `public`)
+| Tabla | Columnas | Notas |
+|---|---|---|
+| `profiles` | id (= auth.users.id), username (único, `^[a-z0-9_.]{3,24}$`), display_name, role (`productor`/`artista`/`ambos`), city, styles text[], bio, avatar_url, instagram, whatsapp, spotify, created_at | **`city` es privada**: anon/authenticated NO pueden leerla (permiso por columna). Usar `rpc('my_city')` para la propia y `rpc('users_in_city', {q})` para filtrar. Nunca `select('*')` en profiles: listar columnas. |
+| `tracks` | id, user_id → profiles, title (1–80), bpm (40–250), musical_key (≤8), style (≤30, texto libre), mood (≤30, texto libre), audio_path, cover_path, plays, avg_stars numeric(2,1), ratings_count, likes_count, allow_download bool, created_at | `avg_stars`, `ratings_count`, `likes_count` los mantienen triggers. El usuario solo puede actualizar: title, bpm, musical_key, style, mood, cover_path, allow_download. |
+| `ratings` | track_id, user_id, stars (0–5), created_at | PK (track_id, user_id). Upsert. |
+| `likes` | track_id, user_id, created_at | PK compuesta. |
+| `comments` | id, track_id, user_id, parent_id (respuestas, 1 nivel), body (1–500), fb_mix, fb_melody, fb_drums (1–5 opcionales), created_at | Si el dueño del tema bloqueó al usuario, no puede comentar (RLS). |
+| `follows` | follower_id, followee_id, created_at | No te podés seguir a vos mismo. |
+| `posts` (tablón) | id, user_id, body (≤500), kind (`cantante`/`beat`/`colab`/`otro`), style, track_id (tema adjunto), closed bool, created_at | El autor puede editar `closed` y `body`. |
+| `post_replies` | id, post_id, user_id, body (1–500), track_id, created_at | No se puede responder si el posteo está cerrado o el autor te bloqueó. |
+| `notifications` | id, user_id (destinatario), actor_id, type (`like`/`comment`/`reply`/`follow`/`rating`/`post_reply`), track_id, post_id, stars, read, created_at | Las crean triggers; el usuario solo lee y marca `read`. |
+| `blocks` | blocker_id, blocked_id, created_at | |
+| `reports` | id, reporter_id, target_type (`track`/`post`/`profile`/`comment`), target_id, reason (1–500), created_at | Solo admins las leen. |
+| `feedback` (beta) | id, user_id (nullable), kind (`bug`/`idea`/`otro`), body, page, device, created_at | Cualquiera puede mandar; solo admins leen. |
+| `admins` | user_id, created_at | Octa es admin. Se gestiona solo desde SQL. |
+
+### Reglas de seguridad (RLS) en general
+- Todas las tablas tienen RLS activado. Lectura pública en contenido (tracks, comments, likes, follows, posts, post_replies, profiles sin city).
+- Escribir/borrar: solo lo propio. Admins (`is_admin()`) pueden borrar temas, posteos, comentarios, respuestas y archivos.
+
+### Funciones (RPC) y triggers
+- `increment_play(p_track uuid)`: suma un play (pública a propósito).
+- `is_admin()`, `is_blocked_by(owner uuid)`, `my_city()`, `users_in_city(q text)`, `delete_my_account()` (borra la cuenta del usuario logueado).
+- Triggers: promedio de ratings, contador de likes, notificaciones, anti-spam (`rate_limit`: 8 comentarios/min, 5 posteos/10 min, 10 temas/hora, 8 respuestas/min; el error trae el texto "rate_limit").
+
+### Storage
+- Bucket `audio` (público, máx 15 MB, solo `audio/mpeg`).
+- Bucket `covers` (público, máx 3 MB, imágenes). Portadas y fotos de perfil (`{uid}/avatar-<timestamp>.jpg`).
+- Rutas siempre `{user_id}/<timestamp>.<ext>`: solo se puede subir/borrar en la carpeta propia. No hay permiso de UPDATE: para reemplazar, subir con nombre nuevo y borrar el viejo.
+- Las imágenes se comprimen en el navegador antes de subir (máx 1000 px; avatar recortado a 512×512).
+
+### Trampa conocida de PostgREST (¡importante!)
+`tracks` y `profiles` están unidas por varios caminos (ratings, likes, comments, posts, notifications), así que el embed simple `profiles(...)` desde `tracks` da **error 300 (ambiguo)**. Usar siempre el nombre de la FK:
+- `profiles!tracks_user_id_fkey(username,display_name)`
+- `profiles!posts_user_id_fkey(username)`, `tracks!posts_track_id_fkey(id,title)`
+- `profiles!comments_user_id_fkey(username)`, `profiles!post_replies_user_id_fkey(username)`
+- `actor:profiles!notifications_actor_id_fkey(...)`, `track:tracks!notifications_track_id_fkey(title)`
+
+## 5. Pantallas y funciones actuales (a mantener en la versión nueva)
+
+- `/` Inicio: chips de género, "Lo más escuchado" (hero con onda), **Ranking de la semana** (likes + plays, 7 días), link al Tablón, feed mezclado de temas y posteos, campanita de notificaciones con contador.
+- `/tema/[id]`: portada (zoom), título, tags (estilo, mood, BPM, tonalidad), reproductor con onda arrastrable, like ♥, calificación 0–5, Compartir, Guardar sin conexión, Descargar (si el dueño lo permite), Contactar, Denunciar, comentarios con respuestas y puntaje. Si es tuyo: Editar (título, BPM, tono, estilo, mood, portada, permitir descarga) y Borrar.
+- `/u/[username]`: perfil (sin ciudad), seguidores/seguidos/temas, Seguir, Contactar (muestra IG/WhatsApp/Spotify), Compartir, Denunciar, Bloquear; si es tuyo: Editar perfil, Salir, Guardados, Panel de denuncias (admin).
+- `/buscar`: texto (temas y personas), género (incluye los creados por usuarios), BPM por rangos, tonalidad, ciudad (vía RPC), moods.
+- `/subir`: mp3 ≤15 MB, portada opcional, título, BPM, tonalidad, estilo y mood con opción **"+ Otro"** (texto libre), permitir descarga.
+- `/postear` y `/tablon`: tipo de posteo, estilo, tema adjunto; filtros por tipo y "solo abiertos"; responder/postularse; marcar resuelto.
+- `/entrar`: Google + mail/contraseña, reenvío de confirmación, recuperar contraseña. `/clave`: nueva contraseña.
+- `/perfil/completar`: onboarding y editar perfil (rol, foto con recorte circular y zoom, nombre, usuario, ciudad privada, estilos, bio, redes), borrar cuenta.
+- `/notificaciones`, `/guardados` (offline), `/beta` (feedback), `/admin` (denuncias + feedback), `/legal` (términos borrador).
+- Reproductor global con cola (sigue con el siguiente tema), controles en pantalla bloqueada (Media Session), cuenta plays una vez por sesión.
+- PWA: instalable, abre sin internet, muestra lo último visto, temas guardados offline.
+- Textos en castellano con voseo ("Subí tu beat", "Necesitás una cuenta"), tono cercano, del under.
+
+### Géneros y moods base
+- Géneros: Trap, Drill, Rage, Plugg, PluggnB, Jerk, RKT, Reggaetón, Dembow, R&B, Hip Hop, Boom Bap, Phonk, Hyperpop, Afrobeats, Cumbia, Lo-fi, Pop, Electrónica, Otro (+ los que creen los usuarios).
+- Moods: Dark, Sad, Chill, Hype, Money, Fronteo, Love, Party, Agresivo, Melódico, Bouncy, Nostalgia (+ los de usuarios).
+
+## 6. Kanban — lo que falta (63 de 93 tareas hechas)
+
+El Kanban vive en `kanban.py` + `tareas.csv` (Octa corre el script en su compu). **Regla: cuando se actualice el Kanban, modificar solo `tareas.csv` y no regenerar el PDF.**
+
+Pendiente / en curso:
+- **T002** Definir roles entre Octa y su socio.
+- **T007** Validar nombre MUTE (dominio, @ en redes, INPI).
+- **T010 / T083** Términos y Privacidad: revisión legal y mail de contacto.
+- **T017–T020** Diseño final en Figma (archivo "Plataforma de beats - Wireframes MVP"); el diseño final hoy está aplicado en la web.
+- **T021–T022** Pruebas con 5 usuarios reales y ajustes.
+- **T030** Comprar dominio y conectarlo a Vercel → **T031** SMTP con Resend → **T058** resumen de notificaciones por mail.
+- **T036** Datos de ejemplo para la beta. **T037** Backups.
+- **T043** Cambiar mail desde la cuenta.
+- **T074** Activar Vercel Analytics (ya está en el código).
+- **T076** Accesibilidad (seguir revisando).
+- **T078 / T079 / T080 / T085 / T086** Lanzamiento: cuentas de IG/TikTok, DMs a 30 "fundadores", beta cerrada, métricas. Plan en el Google Doc "MUTE — Plan de lanzamiento y beta".
+- **T092** Retos semanales (el ranking ya está).
+- **Fase 2**: chat interno, venta de beats (Mercado Pago), planes pagos, tag de voz en descargas, suspender usuarios desde el panel.
+
+## 7. Reglas para trabajar en este proyecto
+
+1. Hablarle a Octa en castellano rioplatense, simple: no es programador experto. Explicar qué hace él cuando hace falta un paso manual (paneles de Supabase, Vercel, Google Cloud).
+2. Mobile-first siempre; probar en ancho 390 px.
+3. Respetar la paleta y tipografías de la sección 2. Nada de estética genérica de IA.
+4. No tocar la base de producción sin mostrar antes el SQL. Nunca borrar datos.
+5. No poner claves privadas (service_role, API keys de Resend, etc.) en el código ni en git.
+6. Mensajes de error amigables en castellano (ej.: rate_limit → "Vas muy rápido, esperá un ratito").
+7. Antes de dar algo por terminado: que compile (`npm run build`) sin errores.

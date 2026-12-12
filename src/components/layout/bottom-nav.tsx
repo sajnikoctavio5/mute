@@ -1,0 +1,97 @@
+"use client";
+
+import { Suspense } from "react";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { House, Megaphone, Plus, Search, User } from "lucide-react";
+
+import { useAccountGate, type GateReason } from "@/components/auth/account-gate";
+import { cn } from "@/lib/utils";
+
+type Item = { label: string; href: string; icon: typeof House; gate?: GateReason };
+
+const items: Item[] = [
+  { label: "Inicio", href: "/", icon: House },
+  { label: "Buscar", href: "/buscar", icon: Search },
+  { label: "Subir", href: "/subir", icon: Plus, gate: "subir" },
+  { label: "Postear", href: "/postear", icon: Megaphone, gate: "postear" },
+  { label: "Perfil", href: "/perfil", icon: User, gate: "perfil" },
+];
+
+/** Barra de navegación inferior: Inicio · Buscar · [+ Subir] · Postear · Perfil. */
+export function BottomNav() {
+  // La ruta actual solo se conoce en el navegador: mientras tanto se dibuja la barra sin ítem activo.
+  return (
+    <Suspense fallback={<NavFrame pathname={null} />}>
+      <NavWithPath />
+    </Suspense>
+  );
+}
+
+function NavWithPath() {
+  return <NavFrame pathname={usePathname()} />;
+}
+
+function NavFrame({ pathname }: { pathname: string | null }) {
+  const router = useRouter();
+  const { requireAccount, me } = useAccountGate();
+  const myProfile = me ? `/u/${me.username}` : null;
+
+  return (
+    <nav
+      aria-label="Navegación principal"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 backdrop-blur-md"
+      style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
+    >
+      <ul className="mx-auto grid h-nav max-w-3xl grid-cols-5">
+        {items.map(({ label, href: baseHref, icon: Icon, gate }) => {
+          const href = baseHref === "/perfil" && myProfile ? myProfile : baseHref;
+          const active =
+            pathname != null &&
+            (href === "/"
+              ? pathname === "/"
+              : pathname.startsWith(href) ||
+                (baseHref === "/postear" && pathname.startsWith("/tablon")) ||
+                (baseHref === "/perfil" && pathname.startsWith("/perfil")));
+          const isUpload = href === "/subir";
+          const content = isUpload ? (
+            <>
+              <span className="flex h-9 w-12 items-center justify-center rounded-md bg-primary text-white transition-colors group-hover:bg-primary-press">
+                <Icon className="size-5" strokeWidth={2} />
+              </span>
+              <span className="sr-only">{label}</span>
+            </>
+          ) : (
+            <>
+              <Icon className="size-5" strokeWidth={active ? 2 : 1.5} />
+              <span className="text-[10px] font-medium tracking-wide">{label}</span>
+            </>
+          );
+          const className = cn(
+            "group flex h-full w-full flex-col items-center justify-center gap-1 transition-colors",
+            active ? "text-foreground" : "text-muted-foreground hover:text-chip",
+          );
+
+          return (
+            <li key={baseHref}>
+              {gate ? (
+                <button
+                  type="button"
+                  className={className}
+                  aria-label={isUpload ? "Subí tu beat" : undefined}
+                  onClick={() => requireAccount(gate, () => router.push(href))}
+                >
+                  {content}
+                </button>
+              ) : (
+                <Link href={href} className={className} aria-current={active ? "page" : undefined}>
+                  {content}
+                </Link>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  );
+}

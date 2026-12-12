@@ -1,0 +1,67 @@
+import type { Metadata, Viewport } from "next";
+import { Archivo, Instrument_Sans, JetBrains_Mono } from "next/font/google";
+
+import "./globals.css";
+import { AppShell } from "@/components/layout/app-shell";
+import { cn } from "@/lib/utils";
+
+// Títulos y logo: Archivo variable con eje de ancho (wdth) para usar 125% (expandido)
+const archivo = Archivo({
+  variable: "--font-archivo",
+  subsets: ["latin", "latin-ext"],
+  axes: ["wdth"],
+  display: "swap",
+});
+
+// Texto general
+const instrumentSans = Instrument_Sans({
+  variable: "--font-instrument-sans",
+  subsets: ["latin", "latin-ext"],
+  display: "swap",
+});
+
+// Datos: BPM, tonalidad, tiempos, contadores
+const jetbrainsMono = JetBrains_Mono({
+  variable: "--font-jetbrains-mono",
+  subsets: ["latin"],
+  display: "swap",
+});
+
+export const metadata: Metadata = {
+  title: { default: "MUTE", template: "%s · MUTE" },
+  description: "Beats y voces de la escena underground argentina.",
+  applicationName: "MUTE",
+  // Imagen y texto que aparecen al compartir un link por WhatsApp, IG, etc.
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "https://mismo-palo.vercel.app"),
+  openGraph: {
+    type: "website",
+    siteName: "MUTE",
+    locale: "es_AR",
+    title: "MUTE — beats y voces del under",
+    description: "Subí tus beats, recibí feedback y conectá con cantantes y productores del under.",
+    images: [{ url: "/og.png", width: 1200, height: 630, alt: "MUTE" }],
+  },
+  twitter: { card: "summary_large_image", images: ["/og.png"] },
+  appleWebApp: { capable: true, title: "MUTE", statusBarStyle: "black-translucent" },
+  formatDetection: { telephone: false },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#121212",
+  colorScheme: "dark",
+  viewportFit: "cover",
+};
+
+export default function RootLayout({ children }: LayoutProps<"/">) {
+  return (
+    <html
+      lang="es-AR"
+      // MUTE es siempre oscuro: la clase "dark" activa los estilos oscuros de shadcn/ui
+      className={cn("dark h-full antialiased", archivo.variable, instrumentSans.variable, jetbrainsMono.variable)}
+    >
+      <body className="flex min-h-full flex-col bg-background font-sans text-foreground">
+        <AppShell>{children}</AppShell>
+      </body>
+    </html>
+  );
+}

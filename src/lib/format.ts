@@ -1,0 +1,69 @@
+const numberFmt = new Intl.NumberFormat("es-AR");
+
+export function formatNumber(n: number | null | undefined) {
+  return numberFmt.format(n ?? 0);
+}
+
+/** 167 → "02:47" */
+export function formatTime(seconds: number) {
+  if (!Number.isFinite(seconds) || seconds < 0) return "00:00";
+  const m = Math.floor(seconds / 60);
+  const s = Math.floor(seconds % 60);
+  return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+}
+
+/** Fecha relativa corta: "hace 5 min", "hace 2 h", "hace 3 d", o la fecha. */
+export function timeAgo(iso: string) {
+  const diff = (Date.now() - new Date(iso).getTime()) / 1000;
+  if (diff < 60) return "recién";
+  if (diff < 3600) return `hace ${Math.floor(diff / 60)} min`;
+  if (diff < 86400) return `hace ${Math.floor(diff / 3600)} h`;
+  if (diff < 86400 * 7) return `hace ${Math.floor(diff / 86400)} d`;
+  return new Date(iso).toLocaleDateString("es-AR", { day: "numeric", month: "short" });
+}
+
+export function formatStars(avg: number | null | undefined) {
+  if (avg == null) return "—";
+  return Number(avg).toLocaleString("es-AR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+}
+
+export const GENRES = [
+  "Trap", "Drill", "Rage", "Plugg", "PluggnB", "Jerk", "RKT", "Reggaetón", "Dembow", "R&B",
+  "Hip Hop", "Boom Bap", "Phonk", "Hyperpop", "Afrobeats", "Cumbia", "Lo-fi", "Pop", "Electrónica", "Otro",
+];
+
+export const MOODS = [
+  "Dark", "Sad", "Chill", "Hype", "Money", "Fronteo", "Love", "Party", "Agresivo", "Melódico", "Bouncy", "Nostalgia",
+];
+
+/** Une la lista base con lo que crearon los usuarios, sin repetir (ignorando mayúsculas). */
+export function mergeOptions(base: string[], extra: string[]) {
+  const seen = new Set(base.map((s) => s.toLowerCase()));
+  return [...base, ...extra.filter((s) => !seen.has(s.toLowerCase()))];
+}
+
+/** Mensajes de error amigables, en castellano. */
+export function friendlyError(err: unknown) {
+  const e = err as { message?: string; code?: string } | null;
+  const msg = (err instanceof Error ? err.message : e?.message) ?? String(err);
+  const code = e?.code ?? "";
+  if (msg.includes("rate_limit")) return "Vas muy rápido, esperá un ratito.";
+  if (/Invalid login credentials/i.test(msg)) return "Mail o contraseña incorrectos.";
+  if (/Email not confirmed/i.test(msg)) return "Todavía no confirmaste tu mail. Revisá tu casilla (y el spam).";
+  if (/already registered|already been registered/i.test(msg)) return "Ya hay una cuenta con ese mail. Probá entrar.";
+  if (/Password should be at least/i.test(msg)) return "La contraseña tiene que tener al menos 6 caracteres.";
+  if (/same.*password|different from the old/i.test(msg)) return "La contraseña nueva tiene que ser distinta de la anterior.";
+  if (/email.*invalid|invalid.*email/i.test(msg)) return "Ese mail no parece válido.";
+  if (/security purposes|after \d+ seconds/i.test(msg)) return "Esperá unos segundos antes de volver a intentar.";
+  if (code === "23505" || /duplicate key/i.test(msg)) {
+    if (/username/i.test(msg)) return "Ese nombre de usuario ya está tomado.";
+    return "Eso ya estaba hecho.";
+  }
+  if (code === "42501" || /row-level security|permission denied/i.test(msg))
+    return "No podés hacer eso (puede que esta persona te haya bloqueado).";
+  if (code === "23514" || /violates check constraint/i.test(msg)) return "Revisá los datos: algún campo no es válido.";
+  if (/exceeded the maximum allowed size|Payload too large|too large/i.test(msg)) return "El archivo es muy pesado.";
+  if (/mime type|invalid_mime/i.test(msg)) return "Ese tipo de archivo no está permitido.";
+  if (/fetch|network/i.test(msg)) return "No hay conexión. Revisá tu internet y probá de nuevo.";
+  return "Algo salió mal. Probá de nuevo en un momento.";
+}
