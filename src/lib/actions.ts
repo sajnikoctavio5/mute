@@ -18,6 +18,13 @@ export async function getMyLike(trackId: string, uid: string) {
   return !!data;
 }
 
+/** Cuáles de estos temas tienen tu like (una sola consulta para todo el feed). */
+export async function getMyLikes(trackIds: string[], uid: string) {
+  if (!trackIds.length) return new Set<string>();
+  const { data } = await supabase.from("likes").select("track_id").eq("user_id", uid).in("track_id", trackIds);
+  return new Set((data ?? []).map((l) => l.track_id as string));
+}
+
 export async function setLike(trackId: string, uid: string, liked: boolean) {
   if (liked) check(await supabase.from("likes").insert({ track_id: trackId, user_id: uid }));
   else check(await supabase.from("likes").delete().eq("track_id", trackId).eq("user_id", uid));

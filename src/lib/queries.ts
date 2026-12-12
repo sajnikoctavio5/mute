@@ -20,12 +20,16 @@ function fail(error: { message: string } | null) {
   if (error) throw new Error(error.message);
 }
 
-export async function getLatestTracks(limit = 30) {
-  const { data, error } = await supabase
+/** Últimos temas. Con offset se pagina (feed infinito); con style se filtra por género. */
+export async function getLatestTracks(limit = 30, opts: { offset?: number; style?: string | null } = {}) {
+  const from = opts.offset ?? 0;
+  let query = supabase
     .from("tracks")
     .select(TRACK_COLUMNS)
     .order("created_at", { ascending: false })
-    .limit(limit);
+    .range(from, from + limit - 1);
+  if (opts.style) query = query.ilike("style", opts.style);
+  const { data, error } = await query;
   fail(error);
   return (data ?? []) as unknown as Track[];
 }

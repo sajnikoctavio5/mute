@@ -1,0 +1,216 @@
+"use client";
+
+import Link from "next/link";
+import { motion } from "framer-motion";
+import { Headphones, Heart, MessageCircle, Send, Star } from "lucide-react";
+import { useMemo } from "react";
+
+import { Tag } from "@/components/mute/tag";
+import { PlayButton } from "@/components/player/play-button";
+import { toPlayerTrack, usePlayer, usePlayerTime, type PlayerTrack } from "@/components/player/player-provider";
+import { Cover } from "@/components/tracks/cover";
+import { Equalizer } from "@/components/tracks/equalizer";
+import { formatNumber, formatStars, formatTime, timeAgo } from "@/lib/format";
+import { shareLink } from "@/lib/share";
+import type { Track } from "@/lib/types";
+import { cn } from "@/lib/utils";
+
+const BARS = 56;
+
+/** Alturas de barra pseudoaleatorias pero fijas para cada tema. */
+function barsFor(id: string) {
+  let h = 0;
+  for (const c of id) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  const out: number[] = [];
+  for (let i = 0; i < BARS; i++) {
+    h = (h * 1103515245 + 12345) >>> 0;
+    const env = 0.55 + 0.45 * Math.sin((i / BARS) * Math.PI);
+    out.push(Math.max(0.18, ((h % 1000) / 1000) * env));
+  }
+  return out;
+}
+
+/** Onda liviana (no baja el mp3): barras fijas según el id, que se pintan de naranja al avanzar. */
+function MiniWave({ track, queue }: { track: PlayerTrack; queue?: PlayerTrack[] }) {
+  const { current, playOrToggle, seek } = usePlayer();
+  const { time, duration } = usePlayerTime();
+  const isCurrent = current?.id === track.id;
+  const progress = isCurrent && duration ? time / duration : 0;
+
+  const bars = useMemo(() => barsFor(track.id), [track.id]);
+
+  return (
+    <button
+      type="button"
+      aria-label={isCurrent ? "Mover la reproducción" : `Reproducir ${track.title}`}
+      className="flex h-10 flex-1 items-center gap-[2px]"
+      onClick={(e) => {
+        if (!isCurrent || !duration) return playOrToggle(track, queue);
+        const r = e.currentTarget.getBoundingClientRect();
+        seek(((e.clientX - r.left) / r.width) * duration);
+      }}
+    >
+      {bars.map((b, i) => (
+        <span
+          key={i}
+          className={cn("flex-1 rounded-[1px] transition-colors duration-150", i / BARS < progress ? "bg-primary" : "bg-wave")}
+          style={{ height: `${b * 100}%` }}
+        />
+      ))}
+    </button>
+  );
+}
+
+/** Tema sin portada: en vez de un cuadrado vacío, una "tapa" tipográfica con su espectro. */
+function NoCoverArt({ track }: { track: Track }) {
+  const bars = useMemo(() => barsFor(track.id + "art").slice(0, 40), [track.id]);
+  return (
+    <div className="relative flex aspect-[16/10] w-full flex-col justify-between overflow-hidden bg-elevated p-5">
+      <div className="data flex items-center justify-between text-[10px] text-muted-foreground uppercase">
+        <span>{track.style ?? "Beat"}</span>
+        <span>
+          {[track.bpm && `${track.bpm} BPM`, track.musical_key].filter(Boolean).join(" · ")}
+        </span>
+      </div>
+      <p className="font-display-expanded line-clamp-2 text-[clamp(1.75rem,9vw,2.75rem)] leading-[0.95] break-words">
+        {track.title}
+      </p>
+      <div aria-hidden className="flex h-12 items-end gap-[3px]">
+        {bars.map((b, i) => (
+          <span key={i} className={cn("flex-1 rounded-[1px]", i % 9 === 0 ? "bg-primary" : "bg-wave")} style={{ height: `${b * 100}%` }} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Posteo de tema en el feed del inicio, estilo red social. */
+export function FeedPost({
+  track,
+  queue,
+  liked,
+  onLike,
+}: {
+  track: Track;
+  queue?: PlayerTrack[];
+  liked: boolean;
+  onLike: () => void;
+}) {
+  const { current, isPlaying, playOrToggle } = usePlayer();
+  const { time } = usePlayerTime();
+  const pt = toPlayerTrack(track);
+  const isCurrent = current?.id === track.id;
+  const name = track.profile?.display_name || pt.username;
+  const avatar = track.profile?.avatar_url;
+
+  return (
+    <motion.article
+      initial={{ opacity: 0, y: 24 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, margin: "-60px" }}
+      transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+      className={cn(
+        "overflow-hidden rounded-lg border bg-card transition-colors",
+        isCurrent ? "border-primary/50" : "border-border",
+      )}
+    >
+      {/* Autor */}
+      <header className="flex items-center gap-3 px-4 py-3">
+        <Link href={`/u/${pt.username}`} className="flex min-w-0 flex-1 items-center gap-3">
+          <span className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-elevated text-sm font-semibold text-chip">
+            {avatar ? (
+              // eslint-disable-next-line @next/next/no-img-element -- fotos de Supabase Storage
+              <img src={avatar} alt="" className="size-full object-cover" loading="lazy" />
+            ) : (
+              name.charAt(0).toUpperCase()
+            )}
+          </span>
+          <span className="flex min-w-0 flex-col leading-tight">
+            <span className="truncate text-[15px] font-semibold">{name}</span>
+            <span className="truncate text-xs text-muted-foreground">
+              @{pt.username} · {timeAgo(track.created_at)}
+            </span>
+          </span>
+        </Link>
+        {track.style && <Tag>{track.style}</Tag>}
+      </header>
+
+      {/* Portada */}
+      <Link href={`/tema/${track.id}`} className="block border-y border-border" aria-label={`Abrir ${track.title}`}>
+        {pt.coverUrl ? (
+          <Cover src={pt.coverUrl} alt={`Portada de ${track.title}`} className="w-full rounded-none border-0" />
+        ) : (
+          <NoCoverArt track={track} />
+        )}
+      </Link>
+
+      {/* Reproductor */}
+      <div className="flex items-center gap-3 px-4 pt-4">
+        <PlayButton
+          size="sm"
+          playing={isCurrent && isPlaying}
+          label={isCurrent && isPlaying ? `Pausar ${track.title}` : `Reproducir ${track.title}`}
+          onClick={() => playOrToggle(pt, queue)}
+        />
+        <MiniWave track={pt} queue={queue} />
+        <span className="data w-10 shrink-0 text-right text-[11px] text-muted-foreground">
+          {isCurrent ? formatTime(time) : "0:00"}
+        </span>
+      </div>
+
+      {/* Acciones */}
+      <div className="flex items-center gap-1 px-2 pt-2">
+        <button
+          type="button"
+          onClick={onLike}
+          aria-pressed={liked}
+          aria-label={liked ? "Sacar like" : "Dar like"}
+          className="flex h-10 items-center gap-1.5 rounded-md px-2 text-sm hover:bg-elevated"
+        >
+          <motion.span key={String(liked)} initial={{ scale: liked ? 0.6 : 1 }} animate={{ scale: 1 }} transition={{ type: "spring", stiffness: 500, damping: 15 }}>
+            <Heart className={cn("size-5", liked ? "fill-primary text-primary" : "")} strokeWidth={1.5} />
+          </motion.span>
+          <span className="data text-xs">{formatNumber(track.likes_count)}</span>
+        </button>
+        <Link
+          href={`/tema/${track.id}#comentarios`}
+          aria-label="Comentar"
+          className="flex h-10 items-center rounded-md px-2 hover:bg-elevated"
+        >
+          <MessageCircle className="size-5" strokeWidth={1.5} />
+        </Link>
+        <button
+          type="button"
+          aria-label="Compartir"
+          onClick={() => void shareLink(track.title, `/tema/${track.id}`)}
+          className="flex h-10 items-center rounded-md px-2 hover:bg-elevated"
+        >
+          <Send className="size-5" strokeWidth={1.5} />
+        </button>
+        <div className="data ml-auto flex items-center gap-3 pr-2 text-[11px] text-muted-foreground">
+          <span className="flex items-center gap-1">
+            <Headphones className="size-3.5" strokeWidth={1.5} /> {formatNumber(track.plays)}
+          </span>
+          <span className="flex items-center gap-1">
+            <Star className="size-3.5" strokeWidth={1.5} /> {formatStars(track.avg_stars)}
+          </span>
+        </div>
+      </div>
+
+      {/* Texto */}
+      <div className="flex flex-col gap-2.5 px-4 pt-1 pb-4">
+        <h3 className="flex items-center gap-2 text-subtitle font-semibold">
+          {isCurrent && <Equalizer playing={isPlaying} />}
+          <Link href={`/tema/${track.id}`} className="truncate hover:underline underline-offset-4">
+            {track.title}
+          </Link>
+        </h3>
+        <div className="flex flex-wrap gap-1.5">
+          {track.mood && <Tag>{track.mood}</Tag>}
+          {track.bpm && <Tag mono>{track.bpm} BPM</Tag>}
+          {track.musical_key && <Tag mono>{track.musical_key}</Tag>}
+        </div>
+      </div>
+    </motion.article>
+  );
+}

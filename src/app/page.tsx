@@ -1,115 +1,321 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
-import { ArrowUpRight, Headphones, Heart, Plus } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ArrowUpRight, Headphones, Loader2, Plus } from "lucide-react";
+import { toast } from "sonner";
 
 import { useAccountGate } from "@/components/auth/account-gate";
+import { PianoRoll } from "@/components/decor/piano-roll";
+import { SynthPanel } from "@/components/decor/synth-panel";
 import { TopBar } from "@/components/layout/top-bar";
 import { Eyebrow } from "@/components/mute/eyebrow";
-import { SectionHeader } from "@/components/mute/section-header";
 import { ChipButton } from "@/components/mute/tag";
 import { PlayButton } from "@/components/player/play-button";
 import { toPlayerTrack, usePlayer } from "@/components/player/player-provider";
-import { FeaturedTrack } from "@/components/tracks/featured-track";
+import { Cover } from "@/components/tracks/cover";
+import { FeedPost } from "@/components/tracks/feed-post";
 import { PostCard } from "@/components/tracks/post-card";
-import { EmptyState, ErrorState, TrackCardSkeleton } from "@/components/tracks/states";
-import { TrackCard } from "@/components/tracks/track-card";
+import { EmptyState, ErrorState } from "@/components/tracks/states";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { formatNumber, GENRES, mergeOptions } from "@/lib/format";
-import { getCounts, getLatestTracks, getOpenPosts, getWeeklyRanking } from "@/lib/queries";
+import { getMyLikes, setLike } from "@/lib/actions";
+import { formatNumber, friendlyError, GENRES, mergeOptions } from "@/lib/format";
+import { getCounts, getOpenPosts, getLatestTracks, getUsedStylesAndMoods, getWeeklyRanking } from "@/lib/queries";
 import type { Post, Track } from "@/lib/types";
 import { useAsync } from "@/lib/use-async";
 
-type FeedItem = { type: "track"; item: Track } | { type: "post"; item: Post };
+const PAGE = 8;
+
+type FeedItem =
+  | { type: "track"; item: Track }
+  | { type: "post"; item: Post }
+  | { type: "ranking" }
+  | { type: "synth" };
+
+/**
+ * Feed paginado: trae de a PAGE temas y pide más al llegar al final.
+ * El componente que lo usa se monta de nuevo al cambiar de género (key), así arranca de cero.
+ */
+function useTrackFeed(style: string | null) {
+  const [tracks, setTracks] = useState<Track[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [hasMore, setHasMore] = useState(true);
+  const busy = useRef(false);
+  const count = useRef(0);
+
+  const fetchPage = useCallback(() => {
+    busy.current = true;
+    return getLatestTracks(PAGE, { offset: count.current, style })
+      .then((page) => {
+        setTracks((prev) => {
+          const next = [...prev, ...page.filter((t) => !prev.some((p) => p.id === t.id))];
+          count.current = next.length;
+          return next;
+        });
+        setHasMore(page.length === PAGE);
+      })
+      .catch((err) => setError(friendlyError(err)))
+      .finally(() => {
+        setLoading(false);
+        busy.current = false;
+      });
+  }, [style]);
+
+  // Primera página.
+  useEffect(() => {
+    void fetchPage();
+  }, [fetchPage]);
+
+  const loadMore = useCallback(() => {
+    if (busy.current) return;
+    setLoading(true);
+    setError(null);
+    void fetchPage();
+  }, [fetchPage]);
+
+  return { tracks, setTracks, loading, error, hasMore, loadMore };
+}
+
+type RankRow = Awaited<ReturnType<typeof getWeeklyRanking>>[number];
+
+function HomeFeed({ genre, ranking, posts }: { genre: string | null; ranking: RankRow[] | null; posts: Post[] | null }) {
+  const { requireAccount, session } = useAccountGate();
+  const { current, isPlaying, playOrToggle } = usePlayer();
+  const feed = useTrackFeed(genre);
+  const [liked, setLiked] = useState<Set<string>>(new Set());
+
+  const queue = useMemo(() => feed.tracks.map(toPlayerTrack), [feed.tracks]);
+
+  // Likes propios de lo que está cargado.
+  const uid = session?.user.id;
+  const idsKey = feed.tracks.map((t) => t.id).join(",");
+  useEffect(() => {
+    if (!uid || !idsKey) return;
+    let alive = true;
+    void getMyLikes(idsKey.split(","), uid).then((s) => alive && setLiked(s));
+    return () => {
+      alive = false;
+    };
+  }, [uid, idsKey]);
+
+  function toggleLike(track: Track) {
+    requireAccount("like", () => {
+      if (!uid) return;
+      const next = !liked.has(track.id);
+      const apply = (on: boolean) => {
+        setLiked((s) => {
+          const n = new Set(s);
+          if (on) n.add(track.id);
+          else n.delete(track.id);
+          return n;
+        });
+        feed.setTracks((list) =>
+          list.map((t) => (t.id === track.id ? { ...t, likes_count: Math.max(0, t.likes_count + (on ? 1 : -1)) } : t)),
+        );
+      };
+      apply(next);
+      setLike(track.id, uid, next).catch((err) => {
+        apply(!next);
+        toast.error(friendlyError(err));
+      });
+    });
+  }
+
+  // Temas + posteos del tablón por fecha, con el ranking y el sinte intercalados.
+  const items = useMemo<FeedItem[]>(() => {
+    const oldest = feed.tracks.at(-1)?.created_at;
+    const visiblePosts =
+      genre || !posts ? [] : posts.filter((p) => !feed.hasMore || !oldest || p.created_at >= oldest);
+    const list: FeedItem[] = [
+      ...feed.tracks.map((t) => ({ type: "track" as const, item: t })),
+      ...visiblePosts.map((p) => ({ type: "post" as const, item: p })),
+    ].sort((a, b) => b.item.created_at.localeCompare(a.item.created_at));
+    if (!genre && list.length) list.splice(Math.min(2, list.length), 0, { type: "ranking" });
+    if (list.length) list.splice(Math.min(7, list.length), 0, { type: "synth" });
+    return list;
+  }, [feed.tracks, feed.hasMore, posts, genre]);
+
+  // Scroll infinito.
+  const sentinel = useRef<HTMLDivElement>(null);
+  const { hasMore, loading, error, loadMore } = feed;
+  useEffect(() => {
+    const el = sentinel.current;
+    if (!el || !hasMore || loading || error) return;
+    const io = new IntersectionObserver((e) => e[0]?.isIntersecting && void loadMore(), { rootMargin: "600px" });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [hasMore, loading, error, loadMore]);
+
+  return (
+    <section className="mx-auto flex w-full max-w-xl flex-col gap-5 pt-5 pb-10">
+          {feed.tracks.length === 0 && feed.loading ? (
+            [0, 1].map((i) => <Skeleton key={i} className="aspect-[4/5] w-full rounded-lg bg-card" />)
+          ) : feed.tracks.length === 0 && feed.error ? (
+            <ErrorState message={feed.error} onRetry={() => void feed.loadMore()} />
+          ) : items.length === 0 ? (
+            <EmptyState title={genre ? `Todavía no hay temas de ${genre}.` : "Todavía no hay temas."}>
+              Podés ser el primero en subir uno.
+            </EmptyState>
+          ) : (
+            items.map((f, i) => {
+              if (f.type === "track")
+                return (
+                  <FeedPost
+                    key={f.item.id}
+                    track={f.item}
+                    queue={queue}
+                    liked={!!uid && liked.has(f.item.id)}
+                    onLike={() => toggleLike(f.item)}
+                  />
+                );
+              if (f.type === "post") return <PostCard key={`p-${f.item.id}`} post={f.item} />;
+              if (f.type === "synth")
+                return (
+                  <SynthPanel key="synth" className="my-4">
+                    <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+                      <div className="flex flex-col gap-1.5">
+                        <span className="section-label">Feedback</span>
+                        <p className="text-subtitle font-semibold">Devoluciones que sirven para algo.</p>
+                        <p className="text-sm text-muted-foreground">
+                          Cada comentario puede puntuar la mezcla, la melodía y los drums del 1 al 5.
+                        </p>
+                      </div>
+                      <Button className="shrink-0" onClick={() => requireAccount("subir")}>
+                        <Plus strokeWidth={2} /> Subí tu beat
+                      </Button>
+                    </div>
+                  </SynthPanel>
+                );
+              // Ranking de la semana
+              if (!ranking?.length) return null;
+              const rankQueue = ranking.map((r) => toPlayerTrack(r.track));
+              return (
+                <section key={`ranking-${i}`} className="my-3 flex flex-col gap-3">
+                  <div className="flex items-baseline justify-between">
+                    <h2 className="font-display-expanded text-lg">Ranking de la semana</h2>
+                    <span className="section-label hidden sm:inline">Likes + plays</span>
+                  </div>
+                  <div className="-mx-gutter flex snap-x gap-3 overflow-x-auto px-gutter pb-1 scrollbar-none sm:mx-0 sm:px-0">
+                    {ranking.map(({ track }, pos) => {
+                      const pt = rankQueue[pos];
+                      const playing = current?.id === track.id && isPlaying;
+                      return (
+                        <article key={track.id} className="relative flex w-36 shrink-0 snap-start flex-col gap-2">
+                          <div className="relative">
+                            <Cover src={pt.coverUrl} alt="" className="w-full" />
+                            <span className="data absolute top-1.5 left-1.5 rounded-xs bg-background/85 px-1.5 py-0.5 text-[11px] text-chip">
+                              #{pos + 1}
+                            </span>
+                            <PlayButton
+                              size="sm"
+                              className="absolute right-1.5 bottom-1.5 z-10"
+                              playing={playing}
+                              label={playing ? `Pausar ${track.title}` : `Reproducir ${track.title}`}
+                              onClick={() => playOrToggle(pt, rankQueue)}
+                            />
+                          </div>
+                          <Link href={`/tema/${track.id}`} className="truncate text-sm font-semibold after:absolute after:inset-0">
+                            {track.title}
+                          </Link>
+                          <span className="-mt-1.5 truncate text-xs text-muted-foreground">@{pt.username}</span>
+                        </article>
+                      );
+                    })}
+                  </div>
+                </section>
+              );
+            })
+          )}
+
+          <div ref={sentinel} />
+          {feed.tracks.length > 0 && feed.loading && (
+            <div className="flex justify-center py-4 text-muted-foreground">
+              <Loader2 className="size-5 animate-spin" strokeWidth={1.5} />
+            </div>
+          )}
+          {feed.tracks.length > 0 && feed.error && (
+            <ErrorState message={feed.error} onRetry={() => void feed.loadMore()} />
+          )}
+          {feed.tracks.length > 0 && !feed.hasMore && (
+            <div className="flex flex-col items-center gap-3 py-6 text-center">
+              <span className="section-label">Llegaste al final</span>
+              <Link
+                href="/tablon"
+                className="inline-flex items-center gap-1.5 text-sm text-chip underline-offset-4 hover:text-primary hover:underline"
+              >
+                Mirá quién busca beat o voz en el tablón <ArrowUpRight className="size-3.5" strokeWidth={1.5} />
+              </Link>
+            </div>
+          )}
+        </section>
+  );
+}
 
 export default function HomePage() {
   const [genre, setGenre] = useState<string | null>(null);
   const { requireAccount } = useAccountGate();
-  const { current, isPlaying, playOrToggle } = usePlayer();
-
   const counts = useAsync(getCounts, []);
-  const latest = useAsync(() => getLatestTracks(40), []);
-  const ranking = useAsync(() => getWeeklyRanking(5), []);
+  const used = useAsync(getUsedStylesAndMoods, []);
+  const ranking = useAsync(() => getWeeklyRanking(8), []);
   const posts = useAsync(() => getOpenPosts(10), []);
-
-  const genres = useMemo(
-    () => mergeOptions(GENRES, (latest.data ?? []).map((t) => t.style ?? "").filter(Boolean)),
-    [latest.data],
-  );
-
-  const tracks = useMemo(() => {
-    const all = latest.data ?? [];
-    return genre ? all.filter((t) => t.style?.toLowerCase() === genre.toLowerCase()) : all;
-  }, [latest.data, genre]);
-
-  const featured = useMemo(
-    () => [...tracks].sort((a, b) => b.plays - a.plays || b.likes_count - a.likes_count)[0] ?? null,
-    [tracks],
-  );
-
-  const queue = useMemo(() => tracks.map(toPlayerTrack), [tracks]);
-
-  const feed = useMemo<FeedItem[]>(() => {
-    const items: FeedItem[] = [
-      ...tracks.map((t) => ({ type: "track" as const, item: t })),
-      ...(genre ? [] : (posts.data ?? []).map((p) => ({ type: "post" as const, item: p }))),
-    ];
-    return items.sort((a, b) => b.item.created_at.localeCompare(a.item.created_at));
-  }, [tracks, posts.data, genre]);
+  const genres = useMemo(() => mergeOptions(GENRES, used.data?.styles ?? []), [used.data]);
 
   return (
     <>
       <TopBar />
-      <main className="mx-auto flex w-full max-w-3xl flex-col gap-section px-gutter pt-8 md:pt-14">
+      <main className="mx-auto flex w-full max-w-3xl flex-col px-gutter pt-8 md:pt-14">
         {/* ---------- Portada ---------- */}
         <section className="flex flex-col gap-7">
           {counts.data ? (
             <Eyebrow className="self-start">
-              <span className="whitespace-nowrap">{formatNumber(counts.data.tracks)} {counts.data.tracks === 1 ? "tema" : "temas"}</span>
+              <span className="whitespace-nowrap">
+                {formatNumber(counts.data.tracks)} {counts.data.tracks === 1 ? "tema" : "temas"}
+              </span>
               <span className="text-wave">·</span>
-              <span className="whitespace-nowrap">{formatNumber(counts.data.profiles)} {counts.data.profiles === 1 ? "artista" : "artistas"}</span>
-              <span className="hidden text-wave sm:inline">·</span>
-              <span className="hidden whitespace-nowrap sm:inline">Gratis</span>
+              <span className="whitespace-nowrap">
+                {formatNumber(counts.data.profiles)} {counts.data.profiles === 1 ? "artista" : "artistas"}
+              </span>
             </Eyebrow>
           ) : (
-            <Skeleton className="h-[30px] w-52 bg-card" />
+            <Skeleton className="h-[30px] w-44 bg-card" />
           )}
 
           <h1 className="font-display-expanded text-hero font-black">
-            El under
+            Subí el beat.
             <br />
-            <span className="relative inline-block text-primary">
-              suena
-              <span className="absolute inset-x-0 -bottom-1 h-[3px] bg-primary/60" aria-hidden />
-            </span>{" "}
-            acá
+            Encontrá la <span className="text-primary">voz.</span>
           </h1>
 
           <p className="max-w-xl text-lead text-muted-foreground">
-            Subí tus beats, encontrá la voz que buscabas y recibí{" "}
-            <strong className="font-semibold text-foreground">feedback real</strong> de la escena: mezcla, melodía y
-            drums. <strong className="font-semibold text-foreground">Gratis</strong>, sin vueltas.
+            Productores y cantantes subiendo lo que hacen en su casa, dándose devoluciones de mezcla, melodía y drums,
+            y armando temas juntos. Sin pagar nada.
           </p>
 
-          <div className="flex flex-col gap-4 rounded-lg border border-border bg-card p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
-            <span className="section-label">¿Tenés un beat guardado?</span>
-            <div className="flex flex-col gap-2 sm:flex-row">
-              <Button className="w-full sm:w-auto" onClick={() => requireAccount("subir")}>
-                <Plus strokeWidth={2} /> Subí tu beat
-              </Button>
-              <Button variant="outline" className="w-full sm:w-auto" asChild>
-                <a href="#novedades">
-                  <Headphones strokeWidth={1.5} /> Escuchar sin cuenta
-                </a>
-              </Button>
-            </div>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <Button size="lg" className="w-full sm:w-auto" onClick={() => requireAccount("subir")}>
+              <Plus strokeWidth={2} /> Subí tu beat
+            </Button>
+            <Button size="lg" variant="outline" className="w-full sm:w-auto" asChild>
+              <a href="#feed">
+                <Headphones strokeWidth={1.5} /> Escuchar lo último
+              </a>
+            </Button>
           </div>
+        </section>
 
+        <PianoRoll className="mt-12 mb-10 md:mt-16" />
+
+        {/* ---------- Géneros (quedan fijos arriba al bajar) ---------- */}
+        <div
+          id="feed"
+          className="sticky z-20 -mx-gutter scroll-mt-16 border-b border-border bg-background/90 px-gutter py-3 backdrop-blur-md"
+          style={{ top: "calc(4rem + env(safe-area-inset-top))" }}
+        >
           <div className="-mx-gutter flex gap-2 overflow-x-auto px-gutter scrollbar-none" role="group" aria-label="Filtrar por género">
             <ChipButton active={genre === null} onClick={() => setGenre(null)}>
-              Todos
+              Todo
             </ChipButton>
             {genres.map((g) => (
               <ChipButton key={g} active={genre === g} onClick={() => setGenre(genre === g ? null : g)}>
@@ -117,137 +323,11 @@ export default function HomePage() {
               </ChipButton>
             ))}
           </div>
-        </section>
+        </div>
 
-        {/* ---------- 01 · Lo más escuchado ---------- */}
-        <section className="flex flex-col gap-8">
-          <SectionHeader
-            index="01"
-            label={genre ? genre : "Ahora"}
-            title={
-              <>
-                Lo más <span className="text-primary">escuchado</span>
-              </>
-            }
-          />
-          {latest.loading ? (
-            <Skeleton className="h-72 rounded-lg bg-card" />
-          ) : latest.error ? (
-            <ErrorState message={latest.error} onRetry={latest.reload} />
-          ) : featured ? (
-            <FeaturedTrack track={featured} queue={queue} />
-          ) : (
-            <EmptyState title={`Todavía no hay temas de ${genre ?? "este género"}.`}>
-              Podés ser el primero en subir uno.
-            </EmptyState>
-          )}
-        </section>
 
-        {/* ---------- 02 · Ranking de la semana ---------- */}
-        <section className="flex flex-col gap-8">
-          <SectionHeader
-            index="02"
-            label="Likes + plays · 7 días"
-            title="Ranking"
-            lead={
-              <>
-                Los temas que más se movieron esta semana.{" "}
-                <strong className="font-semibold text-foreground">Escuchá, dale like</strong> y empujá a los tuyos.
-              </>
-            }
-          />
-          {ranking.loading ? (
-            <div className="flex flex-col gap-3">
-              {[0, 1, 2].map((i) => (
-                <Skeleton key={i} className="h-16 bg-card" />
-              ))}
-            </div>
-          ) : ranking.error ? (
-            <ErrorState message={ranking.error} onRetry={ranking.reload} />
-          ) : ranking.data && ranking.data.length > 0 ? (
-            <ol className="flex flex-col border-t border-border">
-              {ranking.data.map(({ track, weekLikes }, i) => {
-                const pt = toPlayerTrack(track);
-                const rankQueue = ranking.data!.map((r) => toPlayerTrack(r.track));
-                const playing = current?.id === track.id && isPlaying;
-                return (
-                  <li key={track.id} className="relative flex items-center gap-4 border-b border-border py-4">
-                    <span
-                      className={`font-display-expanded w-14 shrink-0 text-[2.5rem] leading-none ${i === 0 ? "text-primary" : "text-outline"}`}
-                    >
-                      {String(i + 1).padStart(2, "0")}
-                    </span>
-                    <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-                      <Link href={`/tema/${track.id}`} className="truncate font-semibold after:absolute after:inset-0">
-                        {track.title}
-                      </Link>
-                      <span className="truncate text-sm text-muted-foreground">
-                        @{pt.username}
-                        {track.style ? ` · ${track.style}` : ""}
-                      </span>
-                    </div>
-                    <div className="data flex shrink-0 flex-col items-end gap-0.5 text-xs text-muted-foreground">
-                      <span className="flex items-center gap-1 text-chip">
-                        <Headphones className="size-3" strokeWidth={1.5} /> {formatNumber(track.plays)}
-                      </span>
-                      <span className="flex items-center gap-1">
-                        <Heart className="size-3" strokeWidth={1.5} /> +{weekLikes}
-                      </span>
-                    </div>
-                    <PlayButton
-                      size="sm"
-                      playing={playing}
-                      label={playing ? `Pausar ${track.title}` : `Reproducir ${track.title}`}
-                      onClick={() => playOrToggle(pt, rankQueue)}
-                    />
-                  </li>
-                );
-              })}
-            </ol>
-          ) : (
-            <EmptyState title="El ranking arranca con el primer like de la semana.">
-              Escuchá algo y dale like a lo que te pegue.
-            </EmptyState>
-          )}
-        </section>
-
-        {/* ---------- 03 · Novedades ---------- */}
-        <section id="novedades" className="flex scroll-mt-20 flex-col gap-8">
-          <SectionHeader
-            index="03"
-            label="Temas y tablón"
-            title="Novedades"
-            action={
-              <Link
-                href="/tablon"
-                className="section-label inline-flex items-center gap-1.5 text-chip underline-offset-4 hover:text-primary hover:underline"
-              >
-                Ver el tablón <ArrowUpRight className="size-3.5" strokeWidth={1.5} />
-              </Link>
-            }
-          />
-          {latest.loading ? (
-            <div className="flex flex-col gap-3">
-              {[0, 1, 2].map((i) => (
-                <TrackCardSkeleton key={i} />
-              ))}
-            </div>
-          ) : latest.error ? (
-            <ErrorState message={latest.error} onRetry={latest.reload} />
-          ) : feed.length > 0 ? (
-            <div className="flex flex-col gap-3">
-              {feed.map((f, i) =>
-                f.type === "track" ? (
-                  <TrackCard key={f.item.id} track={f.item} queue={queue} index={i} />
-                ) : (
-                  <PostCard key={f.item.id} post={f.item} />
-                ),
-              )}
-            </div>
-          ) : (
-            <EmptyState title="Nada por acá todavía." />
-          )}
-        </section>
+        {/* ---------- Feed (se arma de nuevo al cambiar de género) ---------- */}
+        <HomeFeed key={genre ?? ""} genre={genre} ranking={ranking.data} posts={posts.data} />
       </main>
     </>
   );

@@ -271,7 +271,7 @@ export function TrackScreen() {
             </section>
 
             {/* ---------- Comentarios ---------- */}
-            <section className="flex flex-col gap-8">
+            <section id="comentarios" className="flex scroll-mt-20 flex-col gap-8">
               <SectionHeader label="Feedback" title="Comentarios" />
               <Comments trackId={track.id} />
             </section>
