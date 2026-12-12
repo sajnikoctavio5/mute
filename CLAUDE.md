@@ -34,7 +34,7 @@ Nombre: **MUTE** (antes "Mismo Palo", ya no se usa). Logo: palabra **MUTE** + un
 - **Títulos y logo**: *Archivo* (variable), **ancho expandido** (`font-stretch: 125%`), peso 800–900, mayúsculas, letter-spacing negativo (≈ -0.02em).
 - **Texto**: *Instrument Sans* (variable).
 - **Datos** (BPM, tonalidad, tiempos, contadores): *JetBrains Mono*.
-- En el proyecto actual se cargan con `@fontsource-variable/archivo`, `@fontsource-variable/instrument-sans`, `@fontsource/jetbrains-mono` (con Next.js usar `next/font`).
+- Se cargan con `next/font/google` en `src/app/layout.tsx`.
 
 ### Estilo (lo que el usuario pidió explícitamente)
 - **Que NO parezca hecho por IA**: nada de degradados violetas, glows, emojis como íconos ni bordes súper redondeados.
@@ -45,12 +45,20 @@ Nombre: **MUTE** (antes "Mismo Palo", ya no se usa). Logo: palabra **MUTE** + un
 - Portada en la página del tema: ~80% del ancho (máx. ~340 px), centrada; al tocarla se ve a pantalla completa.
 - Reproductor mini fijo abajo (encima de la barra de navegación): portada, título, @usuario, play, siguiente; debajo una barra **arrastrable con el dedo** con tiempo a cada lado (la bolita crece y se pone naranja al arrastrar).
 - Barra de navegación inferior: Inicio · Buscar · [+ Subir, botón naranja] · Postear · Perfil.
+- Decoración de estudio que se mueve con el scroll (estilo páginas de producto de Apple): piano roll (`src/components/decor/piano-roll.tsx`) y sinte "MUTE FB-1" (`synth-panel.tsx`), hechos con framer-motion. **Diseño propio**: no usar logos ni copiar la interfaz de FL Studio u otros DAWs (son marcas registradas). Respetan "reducir movimiento".
+- Nada de numerar secciones ("01", "02"…): Octa lo pidió explícitamente. El inicio es un feed continuo.
+- Copy del inicio (aprobado por Octa): título "Subí el beat. Encontrá la voz." y bajada "Hecha desde el under, para el under. Subir, escuchar y conectar es gratis." Evitar frases cliché y no prometer "gratis para siempre" (la fase 2 trae planes pagos).
 
 ## 3. Estado actual (lo que YA existe y funciona)
 
 - **Web en producción**: https://mismo-palo.vercel.app (proyecto Vercel `mismo-palo`, equipo `octa-d7d8`).
-- **Código**: GitHub `sajnikoctavio5/mute`, rama `main`. Cada push a `main` se publica solo en Vercel.
-- **Stack actual**: React 18 + Vite 5 (SPA) + react-router-dom 6 + @supabase/supabase-js 2 + vite-plugin-pwa (funciona sin conexión).
+- **Código**: GitHub `sajnikoctavio5/mute`. Rama `main` = producción (cada push se publica solo en Vercel). Rama `next` = pruebas: cada push arma una vista previa en https://mismo-palo-git-next-octa-d7d8.vercel.app. Flujo: cambios a `next` → Octa prueba → fast-forward de `next` a `main`.
+- **Stack actual** (desde el 12/12/2026; antes era React + Vite): Next.js 16 (App Router, Turbopack, `cacheComponents`) + React 19 + TypeScript + Tailwind 4 + shadcn/ui (tema oscuro propio) + framer-motion + wavesurfer.js + vaul (hojas inferiores) + sonner (avisos) + @supabase/supabase-js 2.
+  - Las pantallas son componentes cliente; los hooks que leen la URL (`useParams`, `useSearchParams`, `usePathname`) van dentro de `<Suspense>`.
+  - Lecturas en `src/lib/queries.ts`, escrituras en `src/lib/actions.ts`, errores en castellano con `friendlyError()` (`src/lib/format.ts`).
+  - PWA a mano: `src/app/manifest.ts` + `public/sw.js` (solo se registra en producción) + guardado offline en `src/lib/offline.ts`.
+  - `vercel.json` fuerza `framework: nextjs` (el proyecto de Vercel figura como Vite).
+- **git en la compu de Octa**: instalado en `C:\Program Files\Git\cmd\git.exe` (puede no estar en el PATH de la terminal de Claude). Para entrar a GitHub usar `git -c credential.gitHubAuthModes=device push` (el login por navegador se colgó).
 - **Base de datos / auth / archivos**: Supabase, proyecto `mismo-palo` (ref `imemjivrmpmxslopqdux`, región São Paulo).
 - Login: mail + contraseña (con confirmación por mail) y **Google** (ya configurado).
 - ⚠️ Los mails de Supabase por defecto solo llegan a miembros del equipo: hace falta **dominio propio + Resend (SMTP)** antes del lanzamiento.
@@ -60,7 +68,9 @@ Nombre: **MUTE** (antes "Mismo Palo", ya no se usa). Logo: palabra **MUTE** + un
 NEXT_PUBLIC_SUPABASE_URL=https://imemjivrmpmxslopqdux.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=<publishable key: Supabase → Project Settings → API>
 ```
-(En la versión Vite se llaman `VITE_SUPABASE_URL` y `VITE_SUPABASE_KEY`; en Vercel hay que cargar las nuevas si cambia el nombre.)
+En Vercel siguen cargadas con los nombres viejos (`VITE_SUPABASE_URL` y `VITE_SUPABASE_KEY`): `next.config.ts` las copia a los nombres `NEXT_PUBLIC_` si estos no existen, así que no hace falta tocar Vercel.
+
+En Supabase → Authentication → URL Configuration → Redirect URLs tiene que estar `https://mismo-palo-*-octa-d7d8.vercel.app/**` (para el login en las vistas previas). Al conectar el dominio propio, sumarlo ahí y cambiar el Site URL.
 
 ## 4. Base de datos (Supabase) — YA CREADA, no recrear
 
@@ -105,9 +115,9 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=<publishable key: Supabase → Project Settings �
 - `profiles!comments_user_id_fkey(username)`, `profiles!post_replies_user_id_fkey(username)`
 - `actor:profiles!notifications_actor_id_fkey(...)`, `track:tracks!notifications_track_id_fkey(title)`
 
-## 5. Pantallas y funciones actuales (a mantener en la versión nueva)
+## 5. Pantallas y funciones actuales
 
-- `/` Inicio: chips de género, "Lo más escuchado" (hero con onda), **Ranking de la semana** (likes + plays, 7 días), link al Tablón, feed mezclado de temas y posteos, campanita de notificaciones con contador.
+- `/` Inicio: portada con la frase y el piano roll; chips de género fijos arriba al bajar; **feed continuo tipo red social** (posteos de temas con autor, portada grande o "tapa" tipográfica si no hay portada, play con onda liviana, like, comentar y compartir) que carga de a 8 al llegar al final; intercalados: posteos abiertos del tablón, **Ranking de la semana** (tira horizontal; puntaje = likes de 7 días × 3 + plays) y el sinte con llamada a subir; campanita de notificaciones con contador.
 - `/tema/[id]`: portada (zoom), título, tags (estilo, mood, BPM, tonalidad), reproductor con onda arrastrable, like ♥, calificación 0–5, Compartir, Guardar sin conexión, Descargar (si el dueño lo permite), Contactar, Denunciar, comentarios con respuestas y puntaje. Si es tuyo: Editar (título, BPM, tono, estilo, mood, portada, permitir descarga) y Borrar.
 - `/u/[username]`: perfil (sin ciudad), seguidores/seguidos/temas, Seguir, Contactar (muestra IG/WhatsApp/Spotify), Compartir, Denunciar, Bloquear; si es tuyo: Editar perfil, Salir, Guardados, Panel de denuncias (admin).
 - `/buscar`: texto (temas y personas), género (incluye los creados por usuarios), BPM por rangos, tonalidad, ciudad (vía RPC), moods.
@@ -115,7 +125,8 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=<publishable key: Supabase → Project Settings �
 - `/postear` y `/tablon`: tipo de posteo, estilo, tema adjunto; filtros por tipo y "solo abiertos"; responder/postularse; marcar resuelto.
 - `/entrar`: Google + mail/contraseña, reenvío de confirmación, recuperar contraseña. `/clave`: nueva contraseña.
 - `/perfil/completar`: onboarding y editar perfil (rol, foto con recorte circular y zoom, nombre, usuario, ciudad privada, estilos, bio, redes), borrar cuenta.
-- `/notificaciones`, `/guardados` (offline), `/beta` (feedback), `/admin` (denuncias + feedback), `/legal` (términos borrador).
+- `/notificaciones`, `/guardados` (offline), `/beta` (feedback), `/admin` (denuncias: descartar o borrar el contenido, con sus archivos; feedback: leer y archivar), `/legal` (términos y privacidad, borrador; sin mail de contacto todavía: manda a `/beta`).
+- Probado con cuenta real en producción: entrar, like, comentar, subir. **Falta probar**: calificar, seguir, postear en el tablón.
 - Reproductor global con cola (sigue con el siguiente tema), controles en pantalla bloqueada (Media Session), cuenta plays una vez por sesión.
 - PWA: instalable, abre sin internet, muestra lo último visto, temas guardados offline.
 - Textos en castellano con voseo ("Subí tu beat", "Necesitás una cuenta"), tono cercano, del under.
@@ -137,7 +148,7 @@ Pendiente / en curso:
 - **T030** Comprar dominio y conectarlo a Vercel → **T031** SMTP con Resend → **T058** resumen de notificaciones por mail.
 - **T036** Datos de ejemplo para la beta. **T037** Backups.
 - **T043** Cambiar mail desde la cuenta.
-- **T074** Activar Vercel Analytics (ya está en el código).
+- **T074** Vercel Analytics: estaba en la versión Vite pero **no en la versión Next.js**; hay que agregar `@vercel/analytics` y activarlo en el panel.
 - **T076** Accesibilidad (seguir revisando).
 - **T078 / T079 / T080 / T085 / T086** Lanzamiento: cuentas de IG/TikTok, DMs a 30 "fundadores", beta cerrada, métricas. Plan en el Google Doc "MUTE — Plan de lanzamiento y beta".
 - **T092** Retos semanales (el ranking ya está).
@@ -152,3 +163,5 @@ Pendiente / en curso:
 5. No poner claves privadas (service_role, API keys de Resend, etc.) en el código ni en git.
 6. Mensajes de error amigables en castellano (ej.: rate_limit → "Vas muy rápido, esperá un ratito").
 7. Antes de dar algo por terminado: que compile (`npm run build`) sin errores.
+8. Los cambios van primero a la rama `next` (vista previa); a `main` solo cuando Octa lo aprueba.
+9. Archivos con tildes: escribirlos con la herramienta Write/Edit. En Windows PowerShell 5.1, `Get-Content`/`Set-Content` sin encoding rompen los acentos.
