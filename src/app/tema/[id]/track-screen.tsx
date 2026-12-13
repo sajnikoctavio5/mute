@@ -147,7 +147,7 @@ export function TrackScreen() {
         }
       />
 
-      <main className="mx-auto flex w-full max-w-3xl flex-col gap-section px-gutter pt-4">
+      <main className="mx-auto flex w-full max-w-3xl flex-col gap-section px-gutter pt-4 lg:max-w-6xl lg:px-8 lg:pt-8">
         {loading ? (
           <div className="flex flex-col items-center gap-6">
             <Skeleton className="aspect-square w-[80%] max-w-[340px] rounded-lg bg-card" />
@@ -167,111 +167,113 @@ export function TrackScreen() {
           />
         ) : (
           <>
-            {/* ---------- Portada + datos ---------- */}
-            <section className="flex flex-col gap-7">
+            {/* ---------- Portada + datos (en compu: portada fija a la izquierda, datos a la derecha) ---------- */}
+            <section className="flex flex-col gap-7 lg:grid lg:grid-cols-[minmax(0,360px)_minmax(0,1fr)] lg:items-start lg:gap-12">
               <motion.button
                 type="button"
                 onClick={() => pt.coverUrl && setZoom(true)}
                 initial={{ opacity: 0, scale: 0.97 }}
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-                className="mx-auto w-[80%] max-w-[340px]"
+                className="mx-auto w-[80%] max-w-[340px] lg:sticky lg:top-24 lg:mx-0 lg:w-full lg:max-w-none"
                 aria-label={pt.coverUrl ? "Ver portada en pantalla completa" : "Sin portada"}
               >
                 <Cover src={pt.coverUrl} alt={`Portada de ${track.title}`} className="w-full rounded-lg" iconSize="size-16" />
               </motion.button>
 
-              <div className="flex flex-col gap-3">
-                <h1 className="font-display-expanded text-title break-words">{track.title}</h1>
-                <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <Link href={`/u/${pt.username}`} className="font-medium text-chip hover:underline">
-                    @{pt.username}
-                  </Link>
-                  <span className="text-wave">·</span>
-                  <span className="data text-xs">{timeAgo(track.created_at)}</span>
-                </div>
-                <div className="flex flex-wrap gap-1.5 pt-1">
-                  {track.style && <Tag>{track.style}</Tag>}
-                  {track.mood && <Tag>{track.mood}</Tag>}
-                  {track.bpm && <Tag mono>{track.bpm} BPM</Tag>}
-                  {track.musical_key && <Tag mono>{track.musical_key}</Tag>}
-                </div>
-              </div>
-
-              {/* ---------- Reproductor con onda real ---------- */}
-              <div className="flex flex-col gap-4 rounded-lg border border-border bg-card p-4 sm:p-5">
-                <RealWaveform track={pt} height={84} />
-                <div className="flex items-center gap-4">
-                  <PlayButton size="lg" playing={isCurrent && isPlaying} onClick={() => playOrToggle(pt)} />
-                  <div className="data flex flex-1 justify-between text-xs text-muted-foreground">
-                    <span className={isCurrent ? "text-chip" : undefined}>{isCurrent ? formatTime(time) : "00:00"}</span>
-                    <span>{isCurrent && duration ? formatTime(duration) : "—"}</span>
+              <div className="flex min-w-0 flex-col gap-7">
+                <div className="flex flex-col gap-3">
+                  <h1 className="font-display-expanded text-title break-words">{track.title}</h1>
+                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                    <Link href={`/u/${pt.username}`} className="font-medium text-chip hover:underline">
+                      @{pt.username}
+                    </Link>
+                    <span className="text-wave">·</span>
+                    <span className="data text-xs">{timeAgo(track.created_at)}</span>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5 pt-1">
+                    {track.style && <Tag>{track.style}</Tag>}
+                    {track.mood && <Tag>{track.mood}</Tag>}
+                    {track.bpm && <Tag mono>{track.bpm} BPM</Tag>}
+                    {track.musical_key && <Tag mono>{track.musical_key}</Tag>}
                   </div>
                 </div>
-              </div>
 
-              {/* ---------- Acciones ---------- */}
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                <Button
-                  variant="outline"
-                  aria-pressed={liked}
-                  aria-label={liked ? "Sacar like" : "Dar like"}
-                  className={cn(liked && "border-primary/60 text-primary hover:text-primary")}
-                  onClick={() => requireAccount("like", toggleLike)}
-                >
-                  <motion.span key={String(liked)} initial={{ scale: liked ? 0.6 : 1 }} animate={{ scale: 1 }} transition={{ type: "spring", stiffness: 500, damping: 15 }}>
-                    <Heart strokeWidth={1.5} className={cn("size-4", liked && "fill-primary")} />
-                  </motion.span>
-                  <span className="data">{formatNumber(track.likes_count)}</span>
-                </Button>
-                <Button variant="outline" onClick={() => shareLink(track.title, `/tema/${track.id}`)}>
-                  <Share2 strokeWidth={1.5} /> Compartir
-                </Button>
-                {isOwner ? (
-                  <Button variant="outline" onClick={() => router.push(`/tema/${track.id}/editar`)}>
-                    <Pencil strokeWidth={1.5} /> Editar
-                  </Button>
-                ) : (
-                  <Button variant="outline" onClick={() => requireAccount("contactar", () => setContactOpen(true))}>
-                    <MessageCircle strokeWidth={1.5} /> Contactar
-                  </Button>
-                )}
-                {track.allow_download ? (
-                  <Button variant="outline" asChild>
-                    <a href={`${pt.audioUrl}?download=${encodeURIComponent(`${track.title}.mp3`)}`}>
-                      <Download strokeWidth={1.5} /> Descargar
-                    </a>
-                  </Button>
-                ) : (
-                  <Button variant="outline" disabled title="El productor no habilitó la descarga">
-                    <Download strokeWidth={1.5} /> Sin descarga
-                  </Button>
-                )}
-                <SaveOfflineButton track={track} className="col-span-2 sm:col-span-4" />
-              </div>
-
-              {/* ---------- Calificación ---------- */}
-              <div className="flex items-center justify-between gap-4 border-y border-border py-4">
-                <div className="flex flex-col gap-1.5">
-                  <span className="section-label">Puntaje</span>
-                  <span className="data text-lg font-medium">
-                    {formatStars(track.avg_stars)}
-                    <span className="text-xs text-muted-foreground"> / 5 · {formatNumber(track.ratings_count)} votos</span>
-                  </span>
-                </div>
-                {isOwner ? (
-                  <span className="text-right text-xs text-muted-foreground">Tu tema: lo califican los demás</span>
-                ) : (
-                  <div className="flex flex-col items-end gap-1">
-                    <StarsInput value={myStars ?? 0} onSelect={(n) => requireAccount("calificar", () => void rate(n))} />
-                    {myStars != null && <span className="data text-[11px] text-muted-foreground">Tu voto: {myStars}</span>}
+                {/* ---------- Reproductor con onda real ---------- */}
+                <div className="flex flex-col gap-4 rounded-lg border border-border bg-card p-4 sm:p-5">
+                  <RealWaveform track={pt} height={84} />
+                  <div className="flex items-center gap-4">
+                    <PlayButton size="lg" playing={isCurrent && isPlaying} onClick={() => playOrToggle(pt)} />
+                    <div className="data flex flex-1 justify-between text-xs text-muted-foreground">
+                      <span className={isCurrent ? "text-chip" : undefined}>{isCurrent ? formatTime(time) : "00:00"}</span>
+                      <span>{isCurrent && duration ? formatTime(duration) : "—"}</span>
+                    </div>
                   </div>
-                )}
+                </div>
+
+                {/* ---------- Acciones ---------- */}
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                  <Button
+                    variant="outline"
+                    aria-pressed={liked}
+                    aria-label={liked ? "Sacar like" : "Dar like"}
+                    className={cn(liked && "border-primary/60 text-primary hover:text-primary")}
+                    onClick={() => requireAccount("like", toggleLike)}
+                  >
+                    <motion.span key={String(liked)} initial={{ scale: liked ? 0.6 : 1 }} animate={{ scale: 1 }} transition={{ type: "spring", stiffness: 500, damping: 15 }}>
+                      <Heart strokeWidth={1.5} className={cn("size-4", liked && "fill-primary")} />
+                    </motion.span>
+                    <span className="data">{formatNumber(track.likes_count)}</span>
+                  </Button>
+                  <Button variant="outline" onClick={() => shareLink(track.title, `/tema/${track.id}`)}>
+                    <Share2 strokeWidth={1.5} /> Compartir
+                  </Button>
+                  {isOwner ? (
+                    <Button variant="outline" onClick={() => router.push(`/tema/${track.id}/editar`)}>
+                      <Pencil strokeWidth={1.5} /> Editar
+                    </Button>
+                  ) : (
+                    <Button variant="outline" onClick={() => requireAccount("contactar", () => setContactOpen(true))}>
+                      <MessageCircle strokeWidth={1.5} /> Contactar
+                    </Button>
+                  )}
+                  {track.allow_download ? (
+                    <Button variant="outline" asChild>
+                      <a href={`${pt.audioUrl}?download=${encodeURIComponent(`${track.title}.mp3`)}`}>
+                        <Download strokeWidth={1.5} /> Descargar
+                      </a>
+                    </Button>
+                  ) : (
+                    <Button variant="outline" disabled title="El productor no habilitó la descarga">
+                      <Download strokeWidth={1.5} /> Sin descarga
+                    </Button>
+                  )}
+                  <SaveOfflineButton track={track} className="col-span-2 sm:col-span-4" />
+                </div>
+
+                {/* ---------- Calificación ---------- */}
+                <div className="flex items-center justify-between gap-4 border-y border-border py-4">
+                  <div className="flex flex-col gap-1.5">
+                    <span className="section-label">Puntaje</span>
+                    <span className="data text-lg font-medium">
+                      {formatStars(track.avg_stars)}
+                      <span className="text-xs text-muted-foreground"> / 5 · {formatNumber(track.ratings_count)} votos</span>
+                    </span>
+                  </div>
+                  {isOwner ? (
+                    <span className="text-right text-xs text-muted-foreground">Tu tema: lo califican los demás</span>
+                  ) : (
+                    <div className="flex flex-col items-end gap-1">
+                      <StarsInput value={myStars ?? 0} onSelect={(n) => requireAccount("calificar", () => void rate(n))} />
+                      {myStars != null && <span className="data text-[11px] text-muted-foreground">Tu voto: {myStars}</span>}
+                    </div>
+                  )}
+                </div>
               </div>
             </section>
 
-            {/* ---------- Comentarios ---------- */}
-            <section id="comentarios" className="flex scroll-mt-20 flex-col gap-8">
+            {/* ---------- Comentarios (en compu, alineados con la columna de datos) ---------- */}
+            <section id="comentarios" className="flex scroll-mt-20 flex-col gap-8 lg:pl-[calc(360px+3rem)]">
               <SectionHeader label="Feedback" title="Comentarios" />
               <Comments trackId={track.id} />
             </section>

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Bell } from "lucide-react";
+import { ArrowLeft, Bell, Search } from "lucide-react";
 
 import { useAccountGate } from "@/components/auth/account-gate";
 import { Logo } from "@/components/mute/logo";
@@ -13,7 +13,10 @@ import { cn } from "@/lib/utils";
 const iconButton =
   "relative flex size-10 items-center justify-center rounded-md border border-border text-chip transition-colors hover:border-wave hover:bg-card";
 
-/** Barra superior. En Inicio muestra el logo; en las demás, flecha para volver. */
+/**
+ * Barra superior. En Inicio muestra el logo; en las demás, flecha para volver.
+ * En compu el logo y las notificaciones ya están en la barra lateral: en Inicio aparece un buscador.
+ */
 export function TopBar({ back, title, right }: { back?: boolean; title?: string; right?: React.ReactNode }) {
   const router = useRouter();
   const { requireAccount, session } = useAccountGate();
@@ -26,7 +29,7 @@ export function TopBar({ back, title, right }: { back?: boolean; title?: string;
       className="sticky top-0 z-30 border-b border-transparent bg-background/90 backdrop-blur-md"
       style={{ paddingTop: "env(safe-area-inset-top)" }}
     >
-      <div className="mx-auto flex h-16 max-w-3xl items-center justify-between gap-3 px-gutter">
+      <div className="mx-auto flex h-16 max-w-3xl items-center justify-between gap-3 px-gutter lg:max-w-none lg:px-8">
         {back ? (
           <button
             type="button"
@@ -37,16 +40,25 @@ export function TopBar({ back, title, right }: { back?: boolean; title?: string;
             <ArrowLeft className="size-[18px]" strokeWidth={1.5} />
           </button>
         ) : (
-          <Link href="/" aria-label="MUTE, ir al inicio">
-            <Logo />
-          </Link>
+          <>
+            <Link href="/" aria-label="MUTE, ir al inicio" className="lg:hidden">
+              <Logo />
+            </Link>
+            <Link
+              href="/buscar"
+              className="hidden h-10 w-full max-w-md items-center gap-2.5 rounded-md border border-border bg-card px-3 text-sm text-muted-foreground transition-colors hover:border-wave lg:flex"
+            >
+              <Search className="size-4" strokeWidth={1.5} />
+              Buscar temas, gente, géneros o BPM
+            </Link>
+          </>
         )}
         {title && <span className="section-label truncate">{title}</span>}
         {right ?? (
           <button
             type="button"
             aria-label={count ? `Notificaciones, ${count} sin leer` : "Notificaciones"}
-            className={cn(iconButton)}
+            className={cn(iconButton, "lg:hidden")}
             onClick={() => requireAccount("notificaciones", () => router.push("/notificaciones"))}
           >
             <Bell className="size-[18px]" strokeWidth={1.5} />

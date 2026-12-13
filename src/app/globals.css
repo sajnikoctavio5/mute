@@ -49,12 +49,27 @@
   --section: 4.5rem;
   --nav-h: 64px;
   --mini-player-h: 76px;
+  /* Barra lateral de compu: en el celu no existe */
+  --sidebar-w: 0px;
 }
 
 @media (min-width: 768px) {
   :root {
     --gutter: 2rem;
     --section: 7rem;
+  }
+}
+
+/*
+  Compu (desde 1024 px): barra lateral a la izquierda, sin barra de navegación abajo
+  y reproductor completo de ancho entero. En el celu no cambia nada.
+*/
+@media (min-width: 1024px) {
+  :root {
+    --nav-h: 0px;
+    --mini-player-h: 84px;
+    --sidebar-w: 248px;
+    --section: 5.5rem;
   }
 }
 
@@ -105,6 +120,7 @@
   --spacing-section: var(--section);
   --spacing-nav: var(--nav-h);
   --spacing-mini-player: var(--mini-player-h);
+  --spacing-sidebar: var(--sidebar-w);
 }
 
 @theme {

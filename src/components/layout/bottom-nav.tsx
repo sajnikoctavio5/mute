@@ -18,7 +18,7 @@ const items: Item[] = [
   { label: "Perfil", href: "/perfil", icon: User, gate: "perfil" },
 ];
 
-/** Barra de navegación inferior: Inicio · Buscar · [+ Subir] · Postear · Perfil. */
+/** Barra de navegación inferior (solo celu y tablet): Inicio · Buscar · [+ Subir] · Postear · Perfil. */
 export function BottomNav() {
   // La ruta actual solo se conoce en el navegador: mientras tanto se dibuja la barra sin ítem activo.
   return (
@@ -40,7 +40,7 @@ function NavFrame({ pathname }: { pathname: string | null }) {
   return (
     <nav
       aria-label="Navegación principal"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 backdrop-blur-md"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 backdrop-blur-md lg:hidden"
       style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
     >
       <ul className="mx-auto grid h-nav max-w-3xl grid-cols-5">

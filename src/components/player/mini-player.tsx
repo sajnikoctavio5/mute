@@ -2,16 +2,20 @@
 
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
-import { SkipForward } from "lucide-react";
+import { ArrowUpRight, MessageCircle, SkipBack, SkipForward } from "lucide-react";
 
 import { Cover } from "@/components/tracks/cover";
 import { PlayButton } from "@/components/player/play-button";
 import { SeekBar } from "@/components/player/seek-bar";
 import { usePlayer, usePlayerTime } from "@/components/player/player-provider";
 
-/** Reproductor mini fijo abajo, encima de la barra de navegación. */
+/**
+ * Reproductor fijo abajo.
+ * Celu: mini, encima de la barra de navegación.
+ * Compu: barra de transporte de ancho entero (tipo DAW), con anterior/play/siguiente y la barra de tiempo al centro.
+ */
 export function MiniPlayer() {
-  const { current, isPlaying, toggle, next, hasNext, seek } = usePlayer();
+  const { current, isPlaying, toggle, next, prev, hasNext, seek } = usePlayer();
   const { time, duration } = usePlayerTime();
 
   return (
@@ -26,7 +30,8 @@ export function MiniPlayer() {
           className="fixed inset-x-0 z-40 border-t border-border bg-card/95 backdrop-blur-md"
           style={{ bottom: "calc(var(--nav-h) + env(safe-area-inset-bottom))" }}
         >
-          <div className="mx-auto flex max-w-3xl flex-col gap-0.5 px-3 pt-2.5 pb-1">
+          {/* ---------- Celu ---------- */}
+          <div className="mx-auto flex max-w-3xl flex-col gap-0.5 px-3 pt-2.5 pb-1 lg:hidden">
             <div className="flex items-center gap-3">
               <Link href={`/tema/${current.id}`} className="flex min-w-0 flex-1 items-center gap-3">
                 <Cover src={current.coverUrl} alt="" className="size-10 rounded-xs" iconSize="size-4" />
@@ -47,6 +52,57 @@ export function MiniPlayer() {
               </button>
             </div>
             <SeekBar time={time} duration={duration} onSeek={seek} />
+          </div>
+
+          {/* ---------- Compu ---------- */}
+          <div className="hidden h-mini-player grid-cols-[minmax(0,1fr)_minmax(0,640px)_minmax(0,1fr)] items-center gap-6 px-6 lg:grid">
+            <Link href={`/tema/${current.id}`} className="group flex min-w-0 items-center gap-3">
+              <Cover src={current.coverUrl} alt="" className="size-14 shrink-0 rounded-sm" iconSize="size-5" />
+              <div className="flex min-w-0 flex-col gap-0.5">
+                <span className="truncate text-sm font-semibold group-hover:underline">{current.title}</span>
+                <span className="truncate text-xs text-muted-foreground">@{current.username}</span>
+              </div>
+            </Link>
+
+            <div className="flex flex-col items-center gap-0.5">
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={prev}
+                  aria-label="Tema anterior"
+                  className="flex size-9 items-center justify-center rounded-sm text-chip transition-colors hover:bg-elevated"
+                >
+                  <SkipBack className="size-[18px]" strokeWidth={1.5} />
+                </button>
+                <PlayButton size="sm" playing={isPlaying} onClick={toggle} />
+                <button
+                  type="button"
+                  onClick={next}
+                  disabled={!hasNext}
+                  aria-label="Siguiente tema"
+                  className="flex size-9 items-center justify-center rounded-sm text-chip transition-colors hover:bg-elevated disabled:opacity-30"
+                >
+                  <SkipForward className="size-[18px]" strokeWidth={1.5} />
+                </button>
+              </div>
+              <SeekBar time={time} duration={duration} onSeek={seek} className="w-full" />
+            </div>
+
+            <div className="flex items-center justify-end gap-2">
+              <Link
+                href={`/tema/${current.id}#comentarios`}
+                className="inline-flex h-9 items-center gap-1.5 rounded-sm border border-border px-3 text-[13px] text-chip transition-colors hover:border-wave hover:bg-elevated"
+              >
+                <MessageCircle className="size-3.5" strokeWidth={1.5} /> Dar feedback
+              </Link>
+              <Link
+                href={`/tema/${current.id}`}
+                aria-label="Abrir el tema"
+                className="flex size-9 items-center justify-center rounded-sm border border-border text-chip transition-colors hover:border-wave hover:bg-elevated"
+              >
+                <ArrowUpRight className="size-4" strokeWidth={1.5} />
+              </Link>
+            </div>
           </div>
         </motion.div>
       )}

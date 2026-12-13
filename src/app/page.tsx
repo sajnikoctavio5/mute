@@ -15,15 +15,16 @@ import { PlayButton } from "@/components/player/play-button";
 import { toPlayerTrack, usePlayer } from "@/components/player/player-provider";
 import { Cover } from "@/components/tracks/cover";
 import { FeedPost } from "@/components/tracks/feed-post";
-import { PostCard } from "@/components/tracks/post-card";
+import { kindLabel, PostCard } from "@/components/tracks/post-card";
 import { EmptyState, ErrorState } from "@/components/tracks/states";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getMyLikes, setLike } from "@/lib/actions";
-import { formatNumber, friendlyError, GENRES, mergeOptions } from "@/lib/format";
+import { formatNumber, friendlyError, GENRES, mergeOptions, timeAgo } from "@/lib/format";
 import { getCounts, getOpenPosts, getLatestTracks, getUsedStylesAndMoods, getWeeklyRanking } from "@/lib/queries";
 import type { Post, Track } from "@/lib/types";
 import { useAsync } from "@/lib/use-async";
+import { cn } from "@/lib/utils";
 
 const PAGE = 8;
 
@@ -149,7 +150,7 @@ function HomeFeed({ genre, ranking, posts }: { genre: string | null; ranking: Ra
   }, [hasMore, loading, error, loadMore]);
 
   return (
-    <section className="mx-auto flex w-full max-w-xl flex-col gap-5 pt-5 pb-10">
+    <section className="mx-auto flex w-full max-w-xl flex-col gap-5 pt-5 pb-10 lg:max-w-[600px]">
           {feed.tracks.length === 0 && feed.loading ? (
             [0, 1].map((i) => <Skeleton key={i} className="aspect-[4/5] w-full rounded-lg bg-card" />)
           ) : feed.tracks.length === 0 && feed.error ? (
@@ -170,7 +171,13 @@ function HomeFeed({ genre, ranking, posts }: { genre: string | null; ranking: Ra
                     onLike={() => toggleLike(f.item)}
                   />
                 );
-              if (f.type === "post") return <PostCard key={`p-${f.item.id}`} post={f.item} />;
+              if (f.type === "post")
+                // En compu los posteos del tablón van en la columna de la derecha.
+                return (
+                  <div key={`p-${f.item.id}`} className="lg:hidden">
+                    <PostCard post={f.item} />
+                  </div>
+                );
               if (f.type === "synth")
                 return (
                   <SynthPanel key="synth" className="my-4">
@@ -188,11 +195,11 @@ function HomeFeed({ genre, ranking, posts }: { genre: string | null; ranking: Ra
                     </div>
                   </SynthPanel>
                 );
-              // Ranking de la semana
+              // Ranking de la semana (en compu va en la columna de la derecha)
               if (!ranking?.length) return null;
               const rankQueue = ranking.map((r) => toPlayerTrack(r.track));
               return (
-                <section key={`ranking-${i}`} className="my-3 flex flex-col gap-3">
+                <section key={`ranking-${i}`} className="my-3 flex flex-col gap-3 lg:hidden">
                   <div className="flex items-baseline justify-between">
                     <h2 className="font-display-expanded text-lg">Ranking de la semana</h2>
                     <span className="section-label hidden sm:inline">Likes + plays</span>
@@ -253,6 +260,95 @@ function HomeFeed({ genre, ranking, posts }: { genre: string | null; ranking: Ra
   );
 }
 
+/** Columna derecha de Inicio, solo en compu: ranking de la semana y lo último del tablón. Queda fija al bajar. */
+function SideColumn({ ranking, posts }: { ranking: RankRow[] | null; posts: Post[] | null }) {
+  const { current, isPlaying, playOrToggle } = usePlayer();
+  const rankQueue = useMemo(() => (ranking ?? []).map((r) => toPlayerTrack(r.track)), [ranking]);
+
+  return (
+    <aside
+      className="sticky hidden flex-col gap-8 pt-5 lg:flex"
+      style={{ top: "calc(4rem + env(safe-area-inset-top) + 1rem)" }}
+      aria-label="Ranking y tablón"
+    >
+      {/* ---------- Ranking ---------- */}
+      <section className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4">
+        <div className="flex items-baseline justify-between gap-3">
+          <h2 className="font-display-expanded text-base">Ranking de la semana</h2>
+          <span className="section-label">Likes + plays</span>
+        </div>
+        {ranking === null ? (
+          <div className="flex flex-col gap-2">
+            {[0, 1, 2, 3].map((i) => (
+              <Skeleton key={i} className="h-12 w-full bg-elevated" />
+            ))}
+          </div>
+        ) : ranking.length === 0 ? (
+          <p className="text-sm text-muted-foreground">Esta semana todavía no hay movimiento. Subí algo y arrancá vos.</p>
+        ) : (
+          <ol className="-mx-2 flex flex-col">
+            {ranking.slice(0, 6).map(({ track }, pos) => {
+              const pt = rankQueue[pos];
+              const playing = current?.id === track.id && isPlaying;
+              return (
+                <li key={track.id} className="group relative flex items-center gap-3 rounded-sm px-2 py-1.5 transition-colors hover:bg-elevated">
+                  <span className={cn("data w-5 shrink-0 text-right text-xs", pos < 3 ? "text-primary" : "text-muted-foreground")}>
+                    {pos + 1}
+                  </span>
+                  <Cover src={pt.coverUrl} alt="" className="size-10 shrink-0 rounded-xs" iconSize="size-4" />
+                  <div className="flex min-w-0 flex-1 flex-col">
+                    <Link href={`/tema/${track.id}`} className="truncate text-sm font-semibold after:absolute after:inset-0">
+                      {track.title}
+                    </Link>
+                    <span className="truncate text-xs text-muted-foreground">@{pt.username}</span>
+                  </div>
+                  <PlayButton
+                    size="sm"
+                    className="relative z-10 shrink-0"
+                    playing={playing}
+                    label={playing ? `Pausar ${track.title}` : `Reproducir ${track.title}`}
+                    onClick={() => playOrToggle(pt, rankQueue)}
+                  />
+                </li>
+              );
+            })}
+          </ol>
+        )}
+      </section>
+
+      {/* ---------- Tablón ---------- */}
+      <section className="flex flex-col gap-3">
+        <div className="flex items-baseline justify-between gap-3">
+          <h2 className="font-display-expanded text-base">En el tablón</h2>
+          <Link href="/tablon" className="section-label hover:text-chip">
+            Ver todo
+          </Link>
+        </div>
+        {posts === null ? (
+          <Skeleton className="h-24 w-full bg-card" />
+        ) : posts.length === 0 ? (
+          <p className="text-sm text-muted-foreground">No hay pedidos abiertos ahora.</p>
+        ) : (
+          <ul className="flex flex-col divide-y divide-border border-y border-border">
+            {posts.slice(0, 4).map((p) => (
+              <li key={p.id} className="group relative flex flex-col gap-1.5 py-3">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="section-label text-primary">{kindLabel[p.kind]}</span>
+                  <span className="data text-[11px] text-muted-foreground">{timeAgo(p.created_at)}</span>
+                </div>
+                <Link href={`/tablon/${p.id}`} className="line-clamp-2 text-sm text-chip after:absolute after:inset-0 group-hover:text-foreground">
+                  {p.body}
+                </Link>
+                {p.author && <span className="text-xs text-muted-foreground">@{p.author.username}</span>}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </aside>
+  );
+}
+
 export default function HomePage() {
   const [genre, setGenre] = useState<string | null>(null);
   const { requireAccount } = useAccountGate();
@@ -265,7 +361,7 @@ export default function HomePage() {
   return (
     <>
       <TopBar />
-      <main className="mx-auto flex w-full max-w-3xl flex-col px-gutter pt-8 md:pt-14">
+      <main className="mx-auto flex w-full max-w-3xl flex-col px-gutter pt-8 md:pt-14 lg:max-w-6xl lg:px-8 lg:pt-10">
         {/* ---------- Portada ---------- */}
         <section className="flex flex-col gap-7">
           {counts.data ? (
@@ -307,27 +403,34 @@ export default function HomePage() {
 
         <PianoRoll className="mt-12 mb-10 md:mt-16" />
 
-        {/* ---------- Géneros (quedan fijos arriba al bajar) ---------- */}
-        <div
-          id="feed"
-          className="sticky z-20 -mx-gutter scroll-mt-16 border-b border-border bg-background/90 px-gutter py-3 backdrop-blur-md"
-          style={{ top: "calc(4rem + env(safe-area-inset-top))" }}
-        >
-          <div className="-mx-gutter flex gap-2 overflow-x-auto px-gutter scrollbar-none" role="group" aria-label="Filtrar por género">
-            <ChipButton active={genre === null} onClick={() => setGenre(null)}>
-              Todo
-            </ChipButton>
-            {genres.map((g) => (
-              <ChipButton key={g} active={genre === g} onClick={() => setGenre(genre === g ? null : g)}>
-                {g}
-              </ChipButton>
-            ))}
+        {/* En compu: feed a la izquierda y columna fija a la derecha (ranking y tablón) */}
+        <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start lg:gap-12 xl:grid-cols-[minmax(0,1fr)_360px]">
+          <div className="min-w-0">
+            {/* ---------- Géneros (quedan fijos arriba al bajar) ---------- */}
+            <div
+              id="feed"
+              className="sticky z-20 -mx-gutter scroll-mt-16 border-b border-border bg-background/90 px-gutter py-3 backdrop-blur-md"
+              style={{ top: "calc(4rem + env(safe-area-inset-top))" }}
+            >
+              <div className="-mx-gutter flex gap-2 overflow-x-auto px-gutter scrollbar-none" role="group" aria-label="Filtrar por género">
+                <ChipButton active={genre === null} onClick={() => setGenre(null)}>
+                  Todo
+                </ChipButton>
+                {genres.map((g) => (
+                  <ChipButton key={g} active={genre === g} onClick={() => setGenre(genre === g ? null : g)}>
+                    {g}
+                  </ChipButton>
+                ))}
+              </div>
+            </div>
+
+
+            {/* ---------- Feed (se arma de nuevo al cambiar de género) ---------- */}
+            <HomeFeed key={genre ?? ""} genre={genre} ranking={ranking.data} posts={posts.data} />
           </div>
+
+          <SideColumn ranking={ranking.data} posts={posts.data} />
         </div>
-
-
-        {/* ---------- Feed (se arma de nuevo al cambiar de género) ---------- */}
-        <HomeFeed key={genre ?? ""} genre={genre} ranking={ranking.data} posts={posts.data} />
       </main>
     </>
   );
