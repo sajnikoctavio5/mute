@@ -24,7 +24,7 @@ import type { Track } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 /*
-  Pestaña "Practicar" de cada tema: herramientas para que el artista escriba y practique arriba del beat.
+  Pestaña "Editar tema" de cada tema: herramientas para que el artista escriba y practique arriba del beat.
   Tono y tempo cambian solo lo que escucha esta persona (el archivo no se toca y no cuenta plays de más).
   La letra se guarda en este dispositivo; las tomas quedan hasta cerrar la página (se pueden descargar).
 */

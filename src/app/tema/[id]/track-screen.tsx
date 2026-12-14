@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
 import { motion } from "framer-motion";
-import { Download, Flag, Heart, ListPlus, Lock, MessageCircle, Mic2, MoreHorizontal, Pencil, Share2, Trash2, X } from "lucide-react";
+import { Download, Flag, Heart, ListPlus, Lock, MessageCircle, MoreHorizontal, Pencil, Share2, SlidersHorizontal, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 
 import { useAccountGate } from "@/components/auth/account-gate";
@@ -155,7 +155,7 @@ export function TrackScreen() {
                 </DropdownMenuItem>
                 {isOwner && (
                   <DropdownMenuItem onClick={() => router.push(`/tema/${track.id}/editar`)}>
-                    <Pencil strokeWidth={1.5} /> Editar
+                    <Pencil strokeWidth={1.5} /> Editar datos
                   </DropdownMenuItem>
                 )}
                 {(isOwner || isAdmin) && (
@@ -229,12 +229,12 @@ export function TrackScreen() {
                   </div>
                 </div>
 
-                {/* ---------- Pestañas: escuchar el tema o practicar arriba de él ---------- */}
+                {/* ---------- Pestañas: escuchar el tema o editarlo (tono, tempo, letra, bucle, tomas) ---------- */}
                 <div role="tablist" aria-label="Vistas del tema" className="-mb-3 flex gap-6 border-b border-border">
                   {(
                     [
                       ["escuchar", "Escuchar"],
-                      ["practicar", "Practicar"],
+                      ["practicar", "Editar tema"],
                     ] as const
                   ).map(([id, label]) => (
                     <button
@@ -250,7 +250,7 @@ export function TrackScreen() {
                         view === id ? "border-primary font-semibold text-foreground" : "border-transparent text-muted-foreground hover:text-chip",
                       )}
                     >
-                      {id === "practicar" && <Mic2 className="size-4" strokeWidth={1.5} />}
+                      {id === "practicar" && <SlidersHorizontal className="size-4" strokeWidth={1.5} />}
                       {label}
                     </button>
                   ))}
@@ -304,7 +304,7 @@ export function TrackScreen() {
                   </Button>
                   {isOwner ? (
                     <Button variant="outline" onClick={() => router.push(`/tema/${track.id}/editar`)}>
-                      <Pencil strokeWidth={1.5} /> Editar
+                      <Pencil strokeWidth={1.5} /> Editar datos
                     </Button>
                   ) : (
                     <Button variant="outline" onClick={() => requireAccount("contactar", () => setContactOpen(true))}>

@@ -40,7 +40,7 @@ export default function MiPerfilPage() {
           <div className="flex min-w-0 flex-col gap-2">
             <h1 className="font-display-expanded text-[1.75rem] leading-none text-muted-foreground lg:text-[2.25rem]">Sin perfil</h1>
             <p className="text-sm text-muted-foreground">
-              Todavía no tenés cuenta. Igual podés escuchar todo, practicar arriba de los beats y cargar tus temas.
+              Todavía no tenés cuenta. Igual podés escuchar todo, editar los temas para practicar arriba y cargar tus temas.
             </p>
           </div>
         </header>
