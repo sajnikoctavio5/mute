@@ -217,21 +217,59 @@ export function getPractice(): Readonly<Practice> {
   return snapshot;
 }
 
-function applyTempo() {
-  const el = audioEl;
-  if (!el) return;
-  const rate = practice.trackId && el.dataset.trackId === practice.trackId ? practice.tempo : 1;
-  // preservesPitch: más rápido o más lento sin que cambie el tono (lo trae todo navegador actual).
-  el.preservesPitch = true;
-  el.defaultPlaybackRate = rate;
-  el.playbackRate = rate;
+/*
+  Motor de tono y tempo.
+  - Principal: Signalsmith Stretch (librería profesional, WASM). El tempo lo cambia el propio <audio>
+    como un disco más rápido o más lento (sin procesar, así no ensucia nada) y Signalsmith corrige el tono:
+    sube o baja lo que pediste y descuenta lo que movió el cambio de velocidad.
+  - Si el navegador no puede cargarla: el tempo lo hace el navegador y el tono el pitch shifter simple.
+  Cuando no se practica nada, el audio no pasa por ningún procesador: suena igual que siempre.
+*/
+type StretchNode = AudioNode & { schedule: (o: Record<string, number | boolean>) => void };
+let engine: "stretch" | "basic" | null = null;
+let routedThrough = false;
+
+function practiceOn() {
+  return !!practice.trackId && audioEl?.dataset.trackId === practice.trackId;
 }
 
-function applyPitch() {
-  if (!graph?.pitch) return;
-  const on = practice.trackId && audioEl?.dataset.trackId === practice.trackId;
-  const ratio = on ? Math.pow(2, practice.semitones / 12) : 1;
-  graph.pitch.parameters.get("ratio")?.setValueAtTime(ratio, graph.ctx.currentTime);
+function needsProcessing() {
+  return practiceOn() && (practice.semitones !== 0 || practice.tempo !== 1);
+}
+
+/** Pasa el audio por el procesador o lo deja directo. */
+function route(through: boolean) {
+  if (!graph?.pitch || routedThrough === through) return;
+  graph.source.disconnect();
+  if (through) graph.source.connect(graph.pitch);
+  else graph.source.connect(graph.input);
+  routedThrough = through;
+}
+
+function applyAudio() {
+  const el = audioEl;
+  if (!el) return;
+  const on = practiceOn();
+  const rate = on ? practice.tempo : 1;
+  const semis = on ? practice.semitones : 0;
+  const active = needsProcessing();
+
+  if (engine === "stretch" && graph?.pitch) {
+    // El <audio> cambia de velocidad como un vinilo (también cambia el tono); Signalsmith lo corrige.
+    el.preservesPitch = !active;
+    const shift = active ? semis - 12 * Math.log2(rate) : 0;
+    (graph.pitch as unknown as StretchNode).schedule({ semitones: shift });
+    route(active);
+  } else {
+    el.preservesPitch = true;
+    if (engine === "basic" && graph?.pitch) {
+      const ratio = Math.pow(2, semis / 12);
+      (graph.pitch as AudioWorkletNode).parameters.get("ratio")?.setValueAtTime(ratio, graph.ctx.currentTime);
+      route(semis !== 0);
+    }
+  }
+  el.defaultPlaybackRate = rate;
+  el.playbackRate = rate;
 }
 
 function loopTick() {
@@ -256,42 +294,54 @@ export function practiceOnLoad(trackId: string) {
     Object.assign(practice, { trackId: null, semitones: 0, tempo: 1, loop: null });
     emitPractice();
   }
-  applyTempo();
-  applyPitch();
+  applyAudio();
   applyLoop();
 }
 
-let pitchReady: Promise<boolean> | null = null;
+let engineReady: Promise<boolean> | null = null;
 
-/** Una sola vez, aunque toquen el botón varias veces seguidas. Si falla, se puede volver a intentar. */
-function ensurePitchNode() {
-  pitchReady ??= buildPitchNode().then((ok) => {
-    if (!ok) pitchReady = null;
+/** Arma el motor una sola vez, aunque toquen los botones varias veces seguidas. Si falla, se puede reintentar. */
+function ensureEngine() {
+  engineReady ??= buildEngine().then((ok) => {
+    if (!ok) engineReady = null;
     return ok;
   });
-  return pitchReady;
+  return engineReady;
 }
 
-async function buildPitchNode() {
+async function buildEngine() {
   const ok = await enableFx();
   if (!ok || !graph) return false;
   if (graph.pitch) return true;
   const g = graph;
-  workletLoaded ??= g.ctx.audioWorklet
-    .addModule("/worklets/pitch-shifter.js")
-    .then(() => true)
-    .catch(() => {
-      workletLoaded = null;
+  try {
+    const { default: SignalsmithStretch } = await import("signalsmith-stretch");
+    const node = (await SignalsmithStretch(g.ctx, { outputChannelCount: [2] })) as unknown as StretchNode;
+    node.connect(g.input);
+    node.schedule({ active: true, semitones: 0 });
+    g.pitch = node as unknown as AudioWorkletNode;
+    engine = "stretch";
+    return true;
+  } catch {
+    // Plan B: el pitch shifter simple de MUTE.
+    try {
+      workletLoaded ??= g.ctx.audioWorklet.addModule("/worklets/pitch-shifter.js").then(
+        () => true,
+        () => {
+          workletLoaded = null;
+          return false;
+        },
+      );
+      if (!(await workletLoaded)) return false;
+      const node = new AudioWorkletNode(g.ctx, "mute-pitch-shifter", { outputChannelCount: [2] });
+      node.connect(g.input);
+      g.pitch = node;
+      engine = "basic";
+      return true;
+    } catch {
       return false;
-    });
-  if (!(await workletLoaded)) return false;
-  if (g.pitch) return true;
-  const node = new AudioWorkletNode(g.ctx, "mute-pitch-shifter", { outputChannelCount: [2] });
-  g.source.disconnect(g.input);
-  g.source.connect(node);
-  node.connect(g.input);
-  g.pitch = node;
-  return true;
+    }
+  }
 }
 
 /** Sube o baja el tono (en semitonos) del tema que se practica. Devuelve false si el navegador no deja. */
@@ -299,18 +349,19 @@ export async function setPracticePitch(trackId: string, semitones: number) {
   practice.trackId = trackId;
   practice.semitones = semitones;
   emitPractice();
-  if (semitones === 0 && !graph?.pitch) return true;
-  const ok = await ensurePitchNode();
-  applyPitch();
-  return ok;
+  let ok = true;
+  if (needsProcessing() || (semitones !== 0 && !practiceOn())) ok = await ensureEngine();
+  applyAudio();
+  return ok || semitones === 0;
 }
 
-/** Tempo del tema que se practica: 1 = original, 0.8 = 20 % más lento. */
+/** Tempo del tema que se practica: 1 = original, 0.8 = 20 % más lento. Nunca cambia el tono. */
 export function setPracticeTempo(trackId: string, tempo: number) {
   practice.trackId = trackId;
   practice.tempo = tempo;
   emitPractice();
-  applyTempo();
+  applyAudio(); // mientras arranca el motor, el navegador ya cambia la velocidad sin tocar el tono
+  if (needsProcessing()) void ensureEngine().then(() => applyAudio());
 }
 
 /** Repite un tramo (en segundos del tema). null lo apaga. */
@@ -325,7 +376,6 @@ export function setPracticeLoop(trackId: string, loop: { start: number; end: num
 export function resetPractice() {
   Object.assign(practice, { semitones: 0, tempo: 1, loop: null });
   emitPractice();
-  applyTempo();
-  applyPitch();
+  applyAudio();
   applyLoop();
 }
