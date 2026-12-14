@@ -46,9 +46,38 @@ type TrackDraft = {
   mood: string | null;
   allowDownload: boolean;
   isPrivate: boolean;
-  audio: File | null;
-  cover: File | null;
+  audio: StoredFile | File | null;
+  cover: StoredFile | File | null;
 };
+
+/*
+  En el iPhone, un File guardado en IndexedDB es solo una referencia al archivo que elegiste: después de
+  entrar a la cuenta (la página se recarga) Safari ya no deja leerlo y se subía vacío ("No content
+  provided"). Por eso el borrador guarda los bytes del archivo, no la referencia.
+*/
+type StoredFile = { name: string; type: string; data: ArrayBuffer };
+
+async function toStored(f: File | null): Promise<StoredFile | null> {
+  if (!f) return null;
+  return { name: f.name, type: f.type, data: await f.arrayBuffer() };
+}
+
+/** Recupera un archivo del borrador. Si no se puede leer o está vacío, devuelve null. */
+async function fromStored(s: StoredFile | File | null): Promise<File | null> {
+  if (!s) return null;
+  try {
+    if (s instanceof Blob) {
+      // Borradores viejos (guardaban la referencia): sirven solo si todavía se pueden leer.
+      const data = await s.arrayBuffer();
+      return data.byteLength ? new File([data], s.name, { type: s.type }) : null;
+    }
+    return s.data?.byteLength ? new File([s.data], s.name, { type: s.type }) : null;
+  } catch {
+    return null;
+  }
+}
+
+const LOST_AUDIO = "El mp3 que habías elegido se perdió al entrar a tu cuenta. Elegilo de nuevo y tocá Publicar.";
 
 /** Formulario para subir un tema nuevo o editar uno propio (en edición no se cambia el mp3). */
 export function TrackForm({ track }: { track?: Track }) {
@@ -122,8 +151,10 @@ export function TrackForm({ track }: { track?: Track }) {
   useEffect(() => {
     if (editing) return;
     let cancelled = false;
-    void loadDraft<TrackDraft>(DRAFT_KEY).then((d) => {
+    void loadDraft<TrackDraft>(DRAFT_KEY).then(async (d) => {
       if (!d || cancelled) return;
+      const [draftAudio, draftCover] = await Promise.all([fromStored(d.audio), fromStored(d.cover)]);
+      if (cancelled) return;
       setTitle(d.title);
       setBpm(d.bpm);
       setMusicalKey(d.musicalKey);
@@ -131,13 +162,18 @@ export function TrackForm({ track }: { track?: Track }) {
       setMood(d.mood);
       setAllowDownload(d.allowDownload);
       setIsPrivate(d.isPrivate);
-      if (d.audio) {
-        setAudio(d.audio);
-        loudness.current = measureLoudness(d.audio);
+      if (draftAudio) {
+        setAudio(draftAudio);
+        loudness.current = measureLoudness(draftAudio);
       }
-      if (d.cover) {
-        setCoverFile(d.cover);
-        setCoverPreview(URL.createObjectURL(d.cover));
+      if (draftCover) {
+        setCoverFile(draftCover);
+        setCoverPreview(URL.createObjectURL(draftCover));
+      }
+      if (d.audio && !draftAudio) {
+        setErrors((e) => ({ ...e, audio: LOST_AUDIO }));
+        toast.error(LOST_AUDIO);
+        return;
       }
       toast.success(me ? "Recuperamos el tema que dejaste cargado. Revisalo y tocá Publicar." : "Recuperamos el tema que dejaste cargado.");
     });
@@ -154,6 +190,12 @@ export function TrackForm({ track }: { track?: Track }) {
     // Sin cuenta: lo que cargaste queda guardado en el dispositivo y recién ahí se pide la cuenta.
     if (!uid || !me) {
       if (!editing) {
+        let stored: Pick<TrackDraft, "audio" | "cover"> = { audio: null, cover: null };
+        try {
+          stored = { audio: await toStored(audio), cover: await toStored(coverFile) };
+        } catch {
+          /* si no se puede leer, se guarda el resto y el mp3 se vuelve a elegir */
+        }
         await saveDraft<TrackDraft>(DRAFT_KEY, {
           title,
           bpm,
@@ -162,8 +204,7 @@ export function TrackForm({ track }: { track?: Track }) {
           mood,
           allowDownload,
           isPrivate,
-          audio,
-          cover: coverFile,
+          ...stored,
         });
       }
       requireAccount("subir", undefined, "/subir");
@@ -201,7 +242,21 @@ export function TrackForm({ track }: { track?: Track }) {
         router.replace(`/tema/${track.id}`);
       } else if (audio) {
         setStep("audio");
-        const audioPath = await uploadOwnFile("audio", uid, audio, { ext: "mp3", contentType: "audio/mpeg" });
+        // Se lee el archivo antes de subirlo: si quedó vacío o ilegible, se avisa en vez de mandar 0 bytes.
+        let bytes: ArrayBuffer | null = null;
+        try {
+          bytes = await audio.arrayBuffer();
+        } catch {
+          bytes = null;
+        }
+        if (!bytes?.byteLength) {
+          setAudio(null);
+          setErrors((e) => ({ ...e, audio: LOST_AUDIO }));
+          throw new Error(LOST_AUDIO);
+        }
+        // Con el tipo explícito: Storage solo acepta audio/mpeg y toma el tipo del archivo, no la opción.
+        const mp3 = new Blob([bytes], { type: "audio/mpeg" });
+        const audioPath = await uploadOwnFile("audio", uid, mp3, { ext: "mp3", contentType: "audio/mpeg" });
         uploaded.push({ bucket: "audio", path: audioPath });
         setStep("save");
         // Si la medición tarda mucho (archivo largo, celu lento), se sube igual sin ella.
@@ -222,7 +277,7 @@ export function TrackForm({ track }: { track?: Track }) {
     } catch (err) {
       // Si algo falló a mitad de camino, se borran los archivos que ya se habían subido.
       for (const f of uploaded) await removeOwnFile(f.bucket, f.path, uid);
-      toast.error(friendlyError(err));
+      toast.error(err instanceof Error && err.message === LOST_AUDIO ? LOST_AUDIO : friendlyError(err));
       setStep(null);
     }
   }
