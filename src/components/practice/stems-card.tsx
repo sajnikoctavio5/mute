@@ -63,6 +63,19 @@ export function StemsCard({ trackId, title, pt, canDownload }: { trackId: string
   const isCurrent = current?.id === trackId;
   // En el celu, versión liviana (voz + instrumental); en la compu, los 4 stems con la mejor calidad.
   const [phone] = useState(() => isMobile());
+  // En el celu todavía cierra Safari: por ahora solo en la compu. Para seguir probando la versión liviana
+  // en el celu, abrir cualquier página con ?stems=celu (queda guardado en ese celu; ?stems=no lo apaga).
+  const [phoneTest] = useState(() => {
+    if (typeof window === "undefined") return false;
+    try {
+      const q = new URLSearchParams(window.location.search).get("stems");
+      if (q === "celu") localStorage.setItem("mute:stems-celu", "1");
+      if (q === "no") localStorage.removeItem("mute:stems-celu");
+      return localStorage.getItem("mute:stems-celu") === "1";
+    } catch {
+      return false;
+    }
+  });
   const lite = mine && ready ? s.lite : phone;
   const list = lite ? STEMS_LITE : STEMS_FULL;
   const presets = lite ? PRESETS_LITE : PRESETS_FULL;
@@ -106,6 +119,20 @@ export function StemsCard({ trackId, title, pt, canDownload }: { trackId: string
     });
 
   const pct = Math.round(Math.max(0.03, mine ? s.progress : 0) * 100);
+
+  if (phone && !phoneTest) {
+    return (
+      <section className={cardClass} aria-labelledby="p-stems">
+        <h3 id="p-stems" className="flex items-center gap-2 font-semibold">
+          <AudioLines className="size-4" strokeWidth={1.5} /> Separar stems
+        </h3>
+        <p className="text-sm text-muted-foreground">
+          Por ahora separar en voz, batería, bajo y resto funciona solo en la compu: abrí este tema desde una compu con Chrome y
+          lo vas a ver acá.
+        </p>
+      </section>
+    );
+  }
 
   return (
     <section className={cardClass} aria-labelledby="p-stems">
