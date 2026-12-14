@@ -55,7 +55,11 @@ function countPlayOnce(id: string) {
   } catch {
     /* sessionStorage no disponible: igual contamos */
   }
-  void supabase.rpc("increment_play", { p_track: id });
+  // Ojo: las consultas de supabase-js no salen hasta que se les hace .then() (o await).
+  // Con un simple `void` el pedido nunca se mandaba y los plays quedaban en 0.
+  supabase.rpc("increment_play", { p_track: id }).then(({ error }) => {
+    if (error) console.warn("No se pudo contar el play", error.message);
+  });
 }
 
 export function PlayerProvider({ children }: { children: ReactNode }) {

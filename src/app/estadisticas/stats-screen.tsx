@@ -261,8 +261,7 @@ export function StatsScreen() {
               )}
               {metric === "plays" && (
                 <p className="text-xs text-muted-foreground">
-                  Las escuchas por día se cuentan desde que se activaron las estadísticas; el total incluye las de
-                  antes. No contamos tus propias escuchas, likes ni comentarios.
+                  Las escuchas por día se cuentan desde el 14 de diciembre; el total incluye las de antes.
                 </p>
               )}
             </section>
