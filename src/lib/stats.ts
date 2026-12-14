@@ -3,7 +3,8 @@ import { supabase } from "@/lib/supabase";
 /*
   Estadísticas de tus propios temas. Las series por día salen de dos funciones de la base
   (my_stats_daily y my_stats_by_track, ver supabase/migrations/20261214_estadisticas.sql),
-  que solo devuelven datos de los temas del usuario logueado y no cuentan lo que hizo él mismo.
+  que solo devuelven datos de los temas del usuario logueado. Cuentan a todos (también al dueño),
+  igual que los contadores que se ven en cada tema.
 */
 
 export type StatsMetric = "plays" | "likes" | "comments" | "ratings";
@@ -69,21 +70,20 @@ export async function getStatsByTrack(from: string, to: string) {
   return (data ?? []) as TrackStat[];
 }
 
-/** Total de comentarios de otros en tus temas (de siempre), por tema. */
+/** Total de comentarios en tus temas (de siempre), por tema. */
 export async function getCommentCounts(uid: string, trackIds: string[]) {
   if (trackIds.length === 0) return new Map<string, number>();
   const { data, error } = await supabase
     .from("comments")
     .select("track_id")
-    .in("track_id", trackIds)
-    .neq("user_id", uid);
+    .in("track_id", trackIds);
   fail(error);
   const counts = new Map<string, number>();
   for (const c of data ?? []) counts.set(c.track_id, (counts.get(c.track_id) ?? 0) + 1);
   return counts;
 }
 
-/** Últimos comentarios que te dejaron (en todos tus temas o en uno). */
+/** Últimos comentarios en tus temas (en todos o en uno). */
 export async function getRecentCommentsOnMine(uid: string, trackIds: string[], limit = 6) {
   if (trackIds.length === 0) return [];
   const { data, error } = await supabase
@@ -92,7 +92,6 @@ export async function getRecentCommentsOnMine(uid: string, trackIds: string[], l
       "id,track_id,body,created_at,profile:profiles!comments_user_id_fkey(username),track:tracks!comments_track_id_fkey(title)",
     )
     .in("track_id", trackIds)
-    .neq("user_id", uid)
     .order("created_at", { ascending: false })
     .limit(limit);
   fail(error);
