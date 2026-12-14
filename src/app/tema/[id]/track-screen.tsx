@@ -4,11 +4,12 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
 import { motion } from "framer-motion";
-import { Download, Flag, Heart, ListPlus, Lock, MessageCircle, MoreHorizontal, Pencil, Share2, Trash2, X } from "lucide-react";
+import { Download, Flag, Heart, ListPlus, Lock, MessageCircle, Mic2, MoreHorizontal, Pencil, Share2, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 
 import { useAccountGate } from "@/components/auth/account-gate";
 import { ConfirmDialog } from "@/components/forms/confirm-dialog";
+import { PracticePanel } from "@/components/practice/practice-panel";
 import { ContactSheet } from "@/components/social/contact-sheet";
 import { ReportDialog } from "@/components/social/report-dialog";
 import { deleteTrack, getMyLike, getMyRating, getTrackStats, rateTrack, setLike } from "@/lib/actions";
@@ -54,6 +55,7 @@ export function TrackScreen() {
   const [highlightId, setHighlightId] = useState<string | null>(null);
   const { time, duration } = usePlayerTime();
   const [zoom, setZoom] = useState(false);
+  const [view, setView] = useState<"escuchar" | "practicar">("escuchar");
   const [contactOpen, setContactOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -227,6 +229,33 @@ export function TrackScreen() {
                   </div>
                 </div>
 
+                {/* ---------- Pestañas: escuchar el tema o practicar arriba de él ---------- */}
+                <div role="tablist" aria-label="Vistas del tema" className="-mb-3 flex gap-6 border-b border-border">
+                  {(
+                    [
+                      ["escuchar", "Escuchar"],
+                      ["practicar", "Practicar"],
+                    ] as const
+                  ).map(([id, label]) => (
+                    <button
+                      key={id}
+                      type="button"
+                      role="tab"
+                      id={`tab-${id}`}
+                      aria-selected={view === id}
+                      aria-controls={`panel-${id}`}
+                      onClick={() => setView(id)}
+                      className={cn(
+                        "-mb-px flex h-11 items-center gap-2 border-b-2 text-[15px] transition-colors",
+                        view === id ? "border-primary font-semibold text-foreground" : "border-transparent text-muted-foreground hover:text-chip",
+                      )}
+                    >
+                      {id === "practicar" && <Mic2 className="size-4" strokeWidth={1.5} />}
+                      {label}
+                    </button>
+                  ))}
+                </div>
+
                 {/* ---------- Reproductor con onda real ---------- */}
                 <div className="flex flex-col gap-4 rounded-lg border border-border bg-card p-4 sm:p-5">
                   <div className="relative" style={{ paddingTop: marked.length ? MARKS_ROW + 6 : 0 }}>
@@ -250,6 +279,12 @@ export function TrackScreen() {
                   </div>
                 </div>
 
+                {view === "practicar" ? (
+                  <div role="tabpanel" id="panel-practicar" aria-labelledby="tab-practicar">
+                    <PracticePanel track={track} pt={pt} />
+                  </div>
+                ) : (
+                <div role="tabpanel" id="panel-escuchar" aria-labelledby="tab-escuchar" className="flex flex-col gap-7">
                 {/* ---------- Acciones ---------- */}
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                   <Button
@@ -311,6 +346,8 @@ export function TrackScreen() {
                     </div>
                   )}
                 </div>
+                </div>
+                )}
               </div>
             </section>
 

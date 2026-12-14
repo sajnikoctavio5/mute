@@ -11,6 +11,10 @@
 
 type Graph = {
   ctx: AudioContext;
+  source: MediaElementAudioSourceNode;
+  /** Entrada de la cadena: acá se enchufa el cambio de tono cuando hace falta. */
+  input: GainNode;
+  pitch: AudioWorkletNode | null;
   filter: BiquadFilterNode;
   dry: GainNode;
   wet: GainNode;
@@ -101,6 +105,7 @@ export function enableFx(): Promise<boolean> {
     const ok = await reloadWithCors(el);
     if (!ok) return false;
     const source = ac.createMediaElementSource(el);
+    const input = ac.createGain();
     const filter = ac.createBiquadFilter();
     filter.type = "lowpass";
     const dry = ac.createGain();
@@ -112,7 +117,8 @@ export function enableFx(): Promise<boolean> {
     const analyser = ac.createAnalyser();
     analyser.fftSize = 256;
 
-    source.connect(filter);
+    source.connect(input);
+    input.connect(filter);
     filter.connect(dry);
     filter.connect(delay);
     delay.connect(feedback);
@@ -123,7 +129,7 @@ export function enableFx(): Promise<boolean> {
     master.connect(analyser);
     analyser.connect(ac.destination);
 
-    graph = { ctx: ac, filter, dry, wet, delay, feedback, master, analyser };
+    graph = { ctx: ac, source, input, pitch: null, filter, dry, wet, delay, feedback, master, analyser };
     apply();
     return true;
   })().finally(() => {
@@ -185,4 +191,141 @@ export function playNote(semitone: number) {
   sub.start(t);
   osc.stop(t + 0.75);
   sub.stop(t + 0.75);
+}
+
+/* ---------- Practicar: tono, tempo y loop (solo para el tema que se está practicando) ---------- */
+
+type Practice = { trackId: string | null; semitones: number; tempo: number; loop: { start: number; end: number } | null };
+const practice: Practice = { trackId: null, semitones: 0, tempo: 1, loop: null };
+const practiceListeners = new Set<() => void>();
+let loopFrame: number | null = null;
+let workletLoaded: Promise<boolean> | null = null;
+
+let snapshot: Readonly<Practice> = { ...practice };
+
+function emitPractice() {
+  snapshot = { ...practice };
+  practiceListeners.forEach((l) => l());
+}
+
+export function subscribePractice(cb: () => void) {
+  practiceListeners.add(cb);
+  return () => void practiceListeners.delete(cb);
+}
+
+export function getPractice(): Readonly<Practice> {
+  return snapshot;
+}
+
+function applyTempo() {
+  const el = audioEl;
+  if (!el) return;
+  const rate = practice.trackId && el.dataset.trackId === practice.trackId ? practice.tempo : 1;
+  // preservesPitch: más rápido o más lento sin que cambie el tono (lo trae todo navegador actual).
+  el.preservesPitch = true;
+  el.defaultPlaybackRate = rate;
+  el.playbackRate = rate;
+}
+
+function applyPitch() {
+  if (!graph?.pitch) return;
+  const on = practice.trackId && audioEl?.dataset.trackId === practice.trackId;
+  const ratio = on ? Math.pow(2, practice.semitones / 12) : 1;
+  graph.pitch.parameters.get("ratio")?.setValueAtTime(ratio, graph.ctx.currentTime);
+}
+
+function loopTick() {
+  loopFrame = null;
+  const el = audioEl;
+  const l = practice.loop;
+  if (!el || !l || el.dataset.trackId !== practice.trackId) return;
+  if (el.currentTime >= l.end || el.currentTime < l.start - 0.5) el.currentTime = l.start;
+  loopFrame = requestAnimationFrame(loopTick);
+}
+
+function applyLoop() {
+  if (loopFrame != null) cancelAnimationFrame(loopFrame);
+  loopFrame = null;
+  if (practice.loop) loopFrame = requestAnimationFrame(loopTick);
+}
+
+/** Lo llama el reproductor cada vez que carga un tema: si es otro, la práctica se apaga sola. */
+export function practiceOnLoad(trackId: string) {
+  if (audioEl) audioEl.dataset.trackId = trackId;
+  if (practice.trackId && practice.trackId !== trackId) {
+    Object.assign(practice, { trackId: null, semitones: 0, tempo: 1, loop: null });
+    emitPractice();
+  }
+  applyTempo();
+  applyPitch();
+  applyLoop();
+}
+
+let pitchReady: Promise<boolean> | null = null;
+
+/** Una sola vez, aunque toquen el botón varias veces seguidas. Si falla, se puede volver a intentar. */
+function ensurePitchNode() {
+  pitchReady ??= buildPitchNode().then((ok) => {
+    if (!ok) pitchReady = null;
+    return ok;
+  });
+  return pitchReady;
+}
+
+async function buildPitchNode() {
+  const ok = await enableFx();
+  if (!ok || !graph) return false;
+  if (graph.pitch) return true;
+  const g = graph;
+  workletLoaded ??= g.ctx.audioWorklet
+    .addModule("/worklets/pitch-shifter.js")
+    .then(() => true)
+    .catch(() => {
+      workletLoaded = null;
+      return false;
+    });
+  if (!(await workletLoaded)) return false;
+  if (g.pitch) return true;
+  const node = new AudioWorkletNode(g.ctx, "mute-pitch-shifter", { outputChannelCount: [2] });
+  g.source.disconnect(g.input);
+  g.source.connect(node);
+  node.connect(g.input);
+  g.pitch = node;
+  return true;
+}
+
+/** Sube o baja el tono (en semitonos) del tema que se practica. Devuelve false si el navegador no deja. */
+export async function setPracticePitch(trackId: string, semitones: number) {
+  practice.trackId = trackId;
+  practice.semitones = semitones;
+  emitPractice();
+  if (semitones === 0 && !graph?.pitch) return true;
+  const ok = await ensurePitchNode();
+  applyPitch();
+  return ok;
+}
+
+/** Tempo del tema que se practica: 1 = original, 0.8 = 20 % más lento. */
+export function setPracticeTempo(trackId: string, tempo: number) {
+  practice.trackId = trackId;
+  practice.tempo = tempo;
+  emitPractice();
+  applyTempo();
+}
+
+/** Repite un tramo (en segundos del tema). null lo apaga. */
+export function setPracticeLoop(trackId: string, loop: { start: number; end: number } | null) {
+  practice.trackId = trackId;
+  practice.loop = loop;
+  emitPractice();
+  applyLoop();
+}
+
+/** Todo como el original. */
+export function resetPractice() {
+  Object.assign(practice, { semitones: 0, tempo: 1, loop: null });
+  emitPractice();
+  applyTempo();
+  applyPitch();
+  applyLoop();
 }
