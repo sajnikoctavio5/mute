@@ -6,7 +6,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Loader2, Mail } from "lucide-react";
 import { toast } from "sonner";
 
-import { useAccountGate } from "@/components/auth/account-gate";
+import { readNext, useAccountGate } from "@/components/auth/account-gate";
 import { Field, inputClass } from "@/components/forms/field";
 import { TopBar } from "@/components/layout/top-bar";
 import { Button } from "@/components/ui/button";
@@ -20,7 +20,10 @@ type Mode = "entrar" | "crear" | "recuperar";
 export default function EntrarPage() {
   const router = useRouter();
   const { session, me, ready } = useAccountGate();
-  const [mode, setMode] = useState<Mode>("entrar");
+  // /entrar?modo=crear abre directo en "Crear cuenta".
+  const [mode, setMode] = useState<Mode>(() =>
+    typeof window !== "undefined" && new URLSearchParams(window.location.search).get("modo") === "crear" ? "crear" : "entrar",
+  );
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState<null | "google" | "form" | "resend">(null);
@@ -29,19 +32,26 @@ export default function EntrarPage() {
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [needsConfirm, setNeedsConfirm] = useState(false);
 
-  // Si ya entraste, no tiene sentido estar acá.
+  // Si ya entraste, no tiene sentido estar acá: volvés adonde estabas (ej. a publicar tu tema).
   useEffect(() => {
-    if (ready && session) router.replace(me ? `/u/${me.username}` : "/perfil/completar");
+    if (!ready || !session) return;
+    const next = readNext();
+    if (me) router.replace(next ?? `/u/${me.username}`);
+    else router.replace(next ? `/perfil/completar?next=${encodeURIComponent(next)}` : "/perfil/completar");
   }, [ready, session, me, router]);
 
   const origin = typeof window === "undefined" ? "" : window.location.origin;
+  const nextParam = () => {
+    const next = readNext();
+    return next ? `?next=${encodeURIComponent(next)}` : "";
+  };
 
   async function google() {
     setError(null);
     setBusy("google");
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
-      options: { redirectTo: `${origin}/` },
+      options: { redirectTo: `${origin}${readNext() ?? "/"}` },
     });
     if (error) {
       setError(friendlyError(error));
@@ -66,7 +76,7 @@ export default function EntrarPage() {
         const { data, error } = await supabase.auth.signUp({
           email: mail,
           password,
-          options: { emailRedirectTo: `${origin}/perfil/completar` },
+          options: { emailRedirectTo: `${origin}/perfil/completar${nextParam()}` },
         });
         if (error) throw error;
         // Supabase no avisa si el mail ya existía: en ese caso devuelve un usuario sin identidades.
@@ -94,7 +104,7 @@ export default function EntrarPage() {
     const { error } = await supabase.auth.resend({
       type: "signup",
       email: mail,
-      options: { emailRedirectTo: `${origin}/perfil/completar` },
+      options: { emailRedirectTo: `${origin}/perfil/completar${nextParam()}` },
     });
     setBusy(null);
     if (error) toast.error(friendlyError(error));

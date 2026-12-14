@@ -313,7 +313,13 @@ export function TrackScreen() {
                   )}
                   {track.allow_download ? (
                     <Button variant="outline" asChild>
-                      <a href={`${pt.audioUrl}?download=${encodeURIComponent(`${track.title}.mp3`)}`}>
+                      <a
+                        href={`${pt.audioUrl}?download=${encodeURIComponent(`${track.title}.mp3`)}`}
+                        // Sin cuenta no se descarga: se pide la cuenta.
+                        onClick={(e) => {
+                          if (!requireAccount("descargar")) e.preventDefault();
+                        }}
+                      >
                         <Download strokeWidth={1.5} /> Descargar
                       </a>
                     </Button>

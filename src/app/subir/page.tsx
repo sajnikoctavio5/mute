@@ -1,22 +1,15 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useEffect } from "react";
-
 import { useAccountGate } from "@/components/auth/account-gate";
 import { TopBar } from "@/components/layout/top-bar";
 import { ScreenSkeleton } from "@/components/tracks/screen-skeleton";
 import { TrackForm } from "@/components/tracks/track-form";
 
 export default function SubirPage() {
-  const router = useRouter();
   const { ready, me } = useAccountGate();
 
-  useEffect(() => {
-    if (ready && !me) router.replace("/entrar");
-  }, [ready, me, router]);
-
-  if (!ready || !me) return <ScreenSkeleton />;
+  // Sin cuenta también se carga todo: la cuenta se pide recién al tocar Publicar.
+  if (!ready) return <ScreenSkeleton />;
 
   return (
     <>
@@ -27,6 +20,11 @@ export default function SubirPage() {
             Subí tu <span className="text-primary">beat</span>
           </h1>
           <p className="text-lead text-muted-foreground">Beat o tema terminado. Cuantos más datos, más fácil te encuentran.</p>
+          {!me && (
+            <p className="text-sm text-muted-foreground">
+              Podés cargar todo sin cuenta. Al publicar te pedimos crear una, gratis, y no se pierde nada de lo que cargaste.
+            </p>
+          )}
         </header>
         <TrackForm />
       </main>

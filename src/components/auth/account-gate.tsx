@@ -43,11 +43,12 @@ export type GateReason =
   | "denunciar"
   | "responder"
   | "notificaciones"
-  | "playlist";
+  | "playlist"
+  | "descargar";
 
 const copy: Record<GateReason, string> = {
-  subir: "Para subir tu beat necesitás una cuenta. Es gratis y tardás un minuto.",
-  postear: "Para postear en el tablón necesitás una cuenta.",
+  subir: "Para publicar tu tema necesitás una cuenta. Es gratis y tardás un minuto. Lo que cargaste queda guardado: cuando entres, lo publicás con un toque.",
+  postear: "Para publicar en el tablón necesitás una cuenta. Tu posteo queda guardado: cuando entres, lo publicás con un toque.",
   perfil: "Creá tu perfil para que te encuentren productores y cantantes.",
   comentar: "Para dejar feedback necesitás una cuenta.",
   calificar: "Para calificar temas necesitás una cuenta.",
@@ -58,7 +59,19 @@ const copy: Record<GateReason, string> = {
   responder: "Para postularte necesitás una cuenta.",
   notificaciones: "Con una cuenta te avisamos cuando alguien escucha, comenta o te sigue.",
   playlist: "Para armar tus playlists necesitás una cuenta.",
+  descargar: "Para descargar temas necesitás una cuenta.",
 };
+
+/** Solo rutas internas ("/subir"), nunca otra página. */
+export function safeNext(next: string | null | undefined) {
+  return next && next.startsWith("/") && !next.startsWith("//") && !next.includes("\\") ? next : null;
+}
+
+/** El ?next= de la dirección actual (adónde volver después de entrar). */
+export function readNext() {
+  if (typeof window === "undefined") return null;
+  return safeNext(new URLSearchParams(window.location.search).get("next"));
+}
 
 type GateState = {
   session: Session | null;
@@ -71,9 +84,9 @@ type GateState = {
   signOut: () => Promise<void>;
   /**
    * Corre `action` si hay sesión con perfil; si no, abre la hoja "Necesitás una cuenta".
-   * Devuelve true si la acción corrió.
+   * Devuelve true si la acción corrió. `next`: adónde volver después de entrar (ej. "/subir").
    */
-  requireAccount: (reason: GateReason, action?: () => void) => boolean;
+  requireAccount: (reason: GateReason, action?: () => void, next?: string) => boolean;
 };
 
 const GateContext = createContext<GateState | null>(null);
@@ -85,6 +98,7 @@ export function AccountGateProvider({ children }: { children: ReactNode }) {
   const [meLoaded, setMeLoaded] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
   const [reason, setReason] = useState<GateReason | null>(null);
+  const [next, setNext] = useState<string | null>(null);
 
   useEffect(() => {
     void supabase.auth.getSession().then(({ data }) => {
@@ -129,12 +143,13 @@ export function AccountGateProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const requireAccount = useCallback(
-    (r: GateReason, action?: () => void) => {
+    (r: GateReason, action?: () => void, after?: string) => {
       if (session && me) {
         action?.();
         return true;
       }
       setReason(r);
+      setNext(safeNext(after));
       return false;
     },
     [session, me],
@@ -178,7 +193,10 @@ export function AccountGateProvider({ children }: { children: ReactNode }) {
           </DrawerHeader>
           <DrawerFooter className="gap-2 px-gutter pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
             <Button asChild size="lg">
-              <Link href={loggedInWithoutProfile ? "/perfil/completar" : "/entrar"} onClick={() => setReason(null)}>
+              <Link
+                href={`${loggedInWithoutProfile ? "/perfil/completar" : "/entrar"}${next ? `?next=${encodeURIComponent(next)}` : ""}`}
+                onClick={() => setReason(null)}
+              >
                 {loggedInWithoutProfile ? "Completar perfil" : "Entrar o crear cuenta"}
               </Link>
             </Button>
@@ -202,7 +220,8 @@ function ProfileGuard({ active }: { active: boolean }) {
   const router = useRouter();
   useEffect(() => {
     if (active && !PROFILE_FREE_PATHS.some((p) => pathname.startsWith(p))) {
-      router.replace("/perfil/completar");
+      // Después de completar el perfil, vuelve adonde estabas (ej. a publicar el tema que dejaste cargado).
+      router.replace(pathname === "/" ? "/perfil/completar" : `/perfil/completar?next=${encodeURIComponent(pathname)}`);
     }
   }, [active, pathname, router]);
   return null;

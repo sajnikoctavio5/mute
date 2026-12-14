@@ -5,7 +5,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Camera, Loader2, LogOut, MapPin, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
-import { useAccountGate } from "@/components/auth/account-gate";
+import { useAccountGate, readNext } from "@/components/auth/account-gate";
 import { AvatarCropper } from "@/components/forms/avatar-cropper";
 import { ConfirmDialog } from "@/components/forms/confirm-dialog";
 import { Field, inputClass, textareaClass } from "@/components/forms/field";
@@ -151,7 +151,8 @@ export default function CompletarPerfilPage() {
       if (newAvatar && me?.avatar_url && me.avatar_url !== nextAvatar) await removeOwnFile("covers", me.avatar_url, uid);
       await refreshMe();
       toast.success(me ? "Perfil actualizado." : "¡Listo! Ya sos parte de MUTE.");
-      router.replace(`/u/${username}`);
+      // Si venías de publicar algo (un tema, un posteo), volvés ahí.
+      router.replace(readNext() ?? `/u/${username}`);
     } catch (err) {
       const msg = friendlyError(err);
       if (msg.includes("usuario")) setErrors({ username: msg });

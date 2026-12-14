@@ -15,6 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { createTrack, updateTrack } from "@/lib/actions";
+import { clearDraft, loadDraft, saveDraft } from "@/lib/drafts";
 import { measureLoudness } from "@/lib/loudness";
 import { friendlyError, GENRES, MOODS, mergeOptions } from "@/lib/format";
 import { compressImage } from "@/lib/images";
@@ -36,10 +37,23 @@ function mb(bytes: number) {
 
 type Step = "audio" | "cover" | "save" | null;
 
+const DRAFT_KEY = "tema";
+type TrackDraft = {
+  title: string;
+  bpm: string;
+  musicalKey: string | null;
+  style: string | null;
+  mood: string | null;
+  allowDownload: boolean;
+  isPrivate: boolean;
+  audio: File | null;
+  cover: File | null;
+};
+
 /** Formulario para subir un tema nuevo o editar uno propio (en edición no se cambia el mp3). */
 export function TrackForm({ track }: { track?: Track }) {
   const router = useRouter();
-  const { session } = useAccountGate();
+  const { session, me, requireAccount } = useAccountGate();
   const uid = session?.user.id;
   const editing = !!track;
 
@@ -104,9 +118,57 @@ export function TrackForm({ track }: { track?: Track }) {
     return Object.keys(e).length === 0;
   }
 
+  // Si cargaste un tema sin cuenta y después entraste, se recupera tal cual lo dejaste.
+  useEffect(() => {
+    if (editing) return;
+    let cancelled = false;
+    void loadDraft<TrackDraft>(DRAFT_KEY).then((d) => {
+      if (!d || cancelled) return;
+      setTitle(d.title);
+      setBpm(d.bpm);
+      setMusicalKey(d.musicalKey);
+      setStyle(d.style);
+      setMood(d.mood);
+      setAllowDownload(d.allowDownload);
+      setIsPrivate(d.isPrivate);
+      if (d.audio) {
+        setAudio(d.audio);
+        loudness.current = measureLoudness(d.audio);
+      }
+      if (d.cover) {
+        setCoverFile(d.cover);
+        setCoverPreview(URL.createObjectURL(d.cover));
+      }
+      toast.success(me ? "Recuperamos el tema que dejaste cargado. Revisalo y tocá Publicar." : "Recuperamos el tema que dejaste cargado.");
+    });
+    return () => {
+      cancelled = true;
+    };
+    // Solo al abrir el formulario (y cuando ya se sabe si hay cuenta).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editing, !!me]);
+
   async function submit(ev: FormEvent) {
     ev.preventDefault();
-    if (!uid || !validate()) return;
+    if (!validate()) return;
+    // Sin cuenta: lo que cargaste queda guardado en el dispositivo y recién ahí se pide la cuenta.
+    if (!uid || !me) {
+      if (!editing) {
+        await saveDraft<TrackDraft>(DRAFT_KEY, {
+          title,
+          bpm,
+          musicalKey,
+          style,
+          mood,
+          allowDownload,
+          isPrivate,
+          audio,
+          cover: coverFile,
+        });
+      }
+      requireAccount("subir", undefined, "/subir");
+      return;
+    }
     const uploaded: { bucket: "audio" | "covers"; path: string }[] = [];
     try {
       let coverPath: string | null | undefined = undefined;
@@ -153,6 +215,7 @@ export function TrackForm({ track }: { track?: Track }) {
           audio_path: audioPath,
           ...(lufs != null ? { loudness_lufs: lufs } : {}),
         });
+        await clearDraft(DRAFT_KEY);
         toast.success(isPrivate ? "Subido en privado: solo lo escuchás vos." : "¡Tu tema ya está sonando en MUTE!");
         router.replace(`/tema/${id}`);
       }

@@ -192,8 +192,10 @@ function HomeFeed({ genre, ranking, posts }: { genre: string | null; ranking: Ra
                           Cada comentario puede puntuar la mezcla, la melodía y los drums del 1 al 5.
                         </p>
                       </div>
-                      <Button className="shrink-0" onClick={() => requireAccount("subir")}>
-                        <Plus strokeWidth={2} /> Subí tu beat
+                      <Button className="shrink-0" asChild>
+                        <Link href="/subir">
+                          <Plus strokeWidth={2} /> Subí tu beat
+                        </Link>
                       </Button>
                     </div>
                   </SynthPanel>
@@ -415,7 +417,6 @@ function SideColumn({ ranking, posts }: { ranking: RankRow[] | null; posts: Post
 
 export default function HomePage() {
   const [genre, setGenre] = useState<string | null>(null);
-  const { requireAccount } = useAccountGate();
   const counts = useAsync(getCounts, []);
   const used = useAsync(getUsedStylesAndMoods, []);
   const ranking = useAsync(() => getWeeklyRanking(8), []);
@@ -454,8 +455,10 @@ export default function HomePage() {
           </p>
 
           <div className="flex flex-col gap-2 sm:flex-row">
-            <Button size="lg" className="w-full sm:w-auto" onClick={() => requireAccount("subir")}>
-              <Plus strokeWidth={2} /> Subí tu beat
+            <Button size="lg" className="w-full sm:w-auto" asChild>
+              <Link href="/subir">
+                <Plus strokeWidth={2} /> Subí tu beat
+              </Link>
             </Button>
             <Button size="lg" variant="outline" className="w-full sm:w-auto" asChild>
               <a href="#feed">

@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { Plus } from "lucide-react";
 
-import { useAccountGate } from "@/components/auth/account-gate";
 import { TopBar } from "@/components/layout/top-bar";
 import { ChipButton } from "@/components/mute/tag";
 import { kindIcon } from "@/components/mute/studio-icons";
@@ -21,7 +20,6 @@ const KINDS = Object.keys(kindLabel) as Post["kind"][];
 
 export default function TablonPage() {
   const router = useRouter();
-  const { requireAccount } = useAccountGate();
   const [kind, setKind] = useState<Post["kind"] | null>(null);
   const [onlyOpen, setOnlyOpen] = useState(true);
   const { data, loading, error, reload } = useAsync(() => getPosts({ kind, onlyOpen }), [kind, onlyOpen]);
@@ -35,7 +33,7 @@ export default function TablonPage() {
             El <span className="text-primary">tablón</span>
           </h1>
           <p className="text-lead text-muted-foreground">Buscá voz, beat o gente para armar algo. Postulate con un tema.</p>
-          <Button className="self-start" onClick={() => requireAccount("postear", () => router.push("/postear"))}>
+          <Button className="self-start" onClick={() => router.push("/postear")}>
             <Plus strokeWidth={2} /> Postear
           </Button>
         </header>
@@ -73,7 +71,7 @@ export default function TablonPage() {
           <EmptyState
             title={kind || onlyOpen ? "No hay posteos con esos filtros." : "El tablón está vacío."}
             action={
-              <Button variant="outline" onClick={() => requireAccount("postear", () => router.push("/postear"))}>
+              <Button variant="outline" onClick={() => router.push("/postear")}>
                 Sé el primero en postear
               </Button>
             }

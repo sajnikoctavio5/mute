@@ -13,9 +13,10 @@ type Item = { label: string; href: string; icon: typeof House; gate?: GateReason
 const items: Item[] = [
   { label: "Inicio", href: "/", icon: House },
   { label: "Buscar", href: "/buscar", icon: Search },
-  { label: "Subir", href: "/subir", icon: Plus, gate: "subir" },
-  { label: "Postear", href: "/postear", icon: Megaphone, gate: "postear" },
-  { label: "Perfil", href: "/perfil", icon: User, gate: "perfil" },
+  // Sin cuenta también se entra: la cuenta se pide recién al publicar.
+  { label: "Subir", href: "/subir", icon: Plus },
+  { label: "Postear", href: "/postear", icon: Megaphone },
+  { label: "Perfil", href: "/perfil", icon: User },
 ];
 
 /** Barra de navegación inferior (solo celu y tablet): Inicio · Buscar · [+ Subir] · Postear · Perfil. */
