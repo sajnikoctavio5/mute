@@ -3,22 +3,23 @@
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Flag, Loader2, MessageSquare, Reply, SlidersHorizontal, Trash2 } from "lucide-react";
+import { Flag, Loader2, MapPin, MessageSquare, Reply, SlidersHorizontal, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 
 import { useAccountGate } from "@/components/auth/account-gate";
 import { textareaClass } from "@/components/forms/field";
 import { ReportDialog } from "@/components/social/report-dialog";
+import { usePlayerTime } from "@/components/player/player-provider";
 import { EmptyState, ErrorState } from "@/components/tracks/states";
+import { TimeChip } from "@/components/tracks/wave-marks";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { addComment, deleteComment } from "@/lib/actions";
-import { friendlyError, timeAgo } from "@/lib/format";
-import { getComments } from "@/lib/queries";
+import { formatTime, friendlyError, timeAgo } from "@/lib/format";
+import { commentMarksAvailable } from "@/lib/queries";
 import type { Comment } from "@/lib/types";
-import { useAsync } from "@/lib/use-async";
 import { cn } from "@/lib/utils";
 
 const FB = [
@@ -71,21 +72,53 @@ function MeterInput({ label, value, onChange }: { label: string; value: number |
   );
 }
 
+/** Botón para atar el comentario al segundo que está sonando ("en 0:42…"). */
+function MarkPicker({ value, onChange, isCurrent }: { value: number | null; onChange: (v: number | null) => void; isCurrent: boolean }) {
+  const { time } = usePlayerTime();
+  if (value != null) {
+    return (
+      <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+        <MapPin className="size-3.5 text-primary" strokeWidth={1.5} /> Marcado en
+        <span className="data rounded-xs border border-primary/70 px-1.5 py-0.5 text-[11px] text-primary">{formatTime(value)}</span>
+        <button type="button" onClick={() => onChange(null)} aria-label="Sacar la marca" className="text-muted-foreground hover:text-foreground">
+          <X className="size-3.5" strokeWidth={1.5} />
+        </button>
+      </span>
+    );
+  }
+  return (
+    <Button
+      type="button"
+      variant="ghost"
+      size="sm"
+      disabled={!isCurrent}
+      onClick={() => onChange(Math.round(time * 100) / 100)}
+      title={isCurrent ? undefined : "Dale play al tema y marcá el segundo que querés comentar"}
+    >
+      <MapPin strokeWidth={1.5} /> {isCurrent ? `Marcar en ${formatTime(time)}` : "Dale play para marcar un segundo"}
+    </Button>
+  );
+}
+
 function Composer({
   trackId,
   parentId,
   autoFocus,
+  isCurrent = false,
   onDone,
   onCancel,
 }: {
   trackId: string;
   parentId?: string;
   autoFocus?: boolean;
+  /** true si este tema es el que está sonando (para poder marcar el segundo). */
+  isCurrent?: boolean;
   onDone: () => void;
   onCancel?: () => void;
 }) {
   const { session } = useAccountGate();
   const [body, setBody] = useState("");
+  const [mark, setMark] = useState<number | null>(null);
   const [showFb, setShowFb] = useState(false);
   const [fb, setFb] = useState<Record<FbKey, number | null>>({ fb_mix: null, fb_melody: null, fb_drums: null });
   const [busy, setBusy] = useState(false);
@@ -100,9 +133,10 @@ function Composer({
         user_id: session.user.id,
         body: body.trim(),
         parent_id: parentId ?? null,
-        ...(parentId ? {} : fb),
+        ...(parentId ? {} : { ...fb, at_seconds: mark }),
       });
       setBody("");
+      setMark(null);
       setFb({ fb_mix: null, fb_melody: null, fb_drums: null });
       setShowFb(false);
       onDone();
@@ -124,6 +158,7 @@ function Composer({
         className={cn(textareaClass, parentId && "min-h-20")}
         aria-label={parentId ? "Respuesta" : "Comentario"}
       />
+      {!parentId && commentMarksAvailable() && <MarkPicker value={mark} onChange={setMark} isCurrent={isCurrent} />}
       <AnimatePresence initial={false}>
         {showFb && !parentId && (
           <motion.div
@@ -165,16 +200,20 @@ function CommentItem({
   c,
   reply,
   canDelete,
+  highlight,
   onReply,
   onDelete,
   onReport,
+  onSeek,
 }: {
   c: Comment;
   reply?: boolean;
   canDelete: boolean;
+  highlight?: boolean;
   onReply?: () => void;
   onDelete: () => void;
   onReport: () => void;
+  onSeek?: (seconds: number) => void;
 }) {
   const name = c.author?.display_name || c.author?.username || "anónimo";
   const action = "inline-flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground";
@@ -183,7 +222,12 @@ function CommentItem({
       layout
       initial={{ opacity: 0, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
-      className={cn("flex gap-3", reply && "ml-11")}
+      id={`c-${c.id}`}
+      className={cn(
+        "flex scroll-mt-28 gap-3 rounded-md transition-colors duration-700",
+        reply && "ml-11",
+        highlight && "bg-elevated outline outline-8 outline-elevated",
+      )}
     >
       <Avatar className="size-8 rounded-sm">
         {c.author?.avatar_url && <AvatarImage src={c.author.avatar_url} alt="" className="rounded-sm object-cover" />}
@@ -198,6 +242,7 @@ function CommentItem({
           ) : (
             <span className="text-sm font-semibold">{name}</span>
           )}
+          {c.at_seconds != null && <TimeChip seconds={c.at_seconds} onClick={() => onSeek?.(c.at_seconds as number)} />}
           <span className="data text-[11px] text-muted-foreground">{timeAgo(c.created_at)}</span>
         </div>
         <p className="text-[15px] leading-relaxed break-words whitespace-pre-line text-chip">{c.body}</p>
@@ -223,10 +268,33 @@ function CommentItem({
   );
 }
 
-/** Comentarios del tema, con respuestas (1 nivel) y puntaje de feedback. */
-export function Comments({ trackId }: { trackId: string }) {
+export type CommentsState = {
+  data: Comment[] | null;
+  loading: boolean;
+  error: string | null;
+  reload: () => void;
+  setData: (update: (prev: Comment[] | null) => Comment[] | null) => void;
+};
+
+/**
+ * Comentarios del tema, con respuestas (1 nivel), puntaje de feedback y el segundo marcado en la onda.
+ * La lista la carga la pantalla del tema (así la comparte con las marcas de la onda).
+ */
+export function Comments({
+  trackId,
+  list,
+  isCurrent,
+  highlightId,
+  onSeek,
+}: {
+  trackId: string;
+  list: CommentsState;
+  isCurrent: boolean;
+  highlightId?: string | null;
+  onSeek: (seconds: number) => void;
+}) {
   const { requireAccount, session, me, isAdmin } = useAccountGate();
-  const { data, loading, error, reload, setData } = useAsync(() => getComments(trackId), [trackId]);
+  const { data, loading, error, reload, setData } = list;
   const [composing, setComposing] = useState(false);
   const [replyTo, setReplyTo] = useState<string | null>(null);
   const [reportId, setReportId] = useState<string | null>(null);
@@ -248,6 +316,8 @@ export function Comments({ trackId }: { trackId: string }) {
   }
 
   const itemProps = (c: Comment) => ({
+    highlight: highlightId === c.id,
+    onSeek,
     canDelete: !!uid && (c.user_id === uid || isAdmin),
     onDelete: () => void remove(c.id),
     onReport: () => requireAccount("denunciar", () => setReportId(c.id)),
@@ -256,7 +326,7 @@ export function Comments({ trackId }: { trackId: string }) {
   return (
     <div className="flex flex-col gap-6">
       {composing && me ? (
-        <Composer trackId={trackId} autoFocus onDone={reload} />
+        <Composer trackId={trackId} autoFocus isCurrent={isCurrent} onDone={reload} />
       ) : (
         <button
           type="button"

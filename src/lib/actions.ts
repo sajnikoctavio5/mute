@@ -65,8 +65,12 @@ export async function addComment(c: {
   fb_mix?: number | null;
   fb_melody?: number | null;
   fb_drums?: number | null;
+  /** Segundo marcado en la onda. Solo se manda si hay marca (así anda aunque la base no tenga la columna). */
+  at_seconds?: number | null;
 }) {
-  check(await supabase.from("comments").insert(c));
+  const { at_seconds, ...rest } = c;
+  const row: typeof rest & { at_seconds?: number } = at_seconds == null ? rest : { ...rest, at_seconds };
+  check(await supabase.from("comments").insert(row));
 }
 
 export async function deleteComment(id: string) {

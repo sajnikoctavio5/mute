@@ -42,6 +42,8 @@ export type Comment = {
   fb_mix: number | null;
   fb_melody: number | null;
   fb_drums: number | null;
+  /** Segundo del tema al que apunta el comentario ("en 0:42…"). Solo comentarios principales. */
+  at_seconds?: number | null;
   created_at: string;
   user_id: string;
   author: ProfileLite | null;

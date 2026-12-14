@@ -67,3 +67,8 @@ export function friendlyError(err: unknown) {
   if (/fetch|network/i.test(msg)) return "No hay conexión. Revisá tu internet y probá de nuevo.";
   return "Algo salió mal. Probá de nuevo en un momento.";
 }
+
+/** Tema "nuevo": subido hace menos de 48 horas (se marca con el verde señal). */
+export function isNew(iso: string) {
+  return Date.now() - new Date(iso).getTime() < 48 * 3600 * 1000;
+}

@@ -155,16 +155,29 @@ export async function getTrack(id: string) {
   return data as unknown as Track | null;
 }
 
-export async function getComments(trackId: string) {
-  const { data, error } = await supabase
-    .from("comments")
-    .select(
-      `id,body,parent_id,fb_mix,fb_melody,fb_drums,created_at,user_id,author:profiles!comments_user_id_fkey(${PROFILE_LITE})`,
-    )
-    .eq("track_id", trackId)
-    .order("created_at", { ascending: true });
+const COMMENT_COLUMNS = `id,body,parent_id,fb_mix,fb_melody,fb_drums,created_at,user_id,author:profiles!comments_user_id_fkey(${PROFILE_LITE})`;
+
+/**
+ * Comentarios de un tema, con el segundo marcado en la onda (at_seconds).
+ * Si la base todavía no tiene esa columna (migración 20261214_comentarios_en_la_onda.sql sin correr),
+ * los trae igual, sin marcas.
+ */
+export async function getComments(trackId: string): Promise<Comment[]> {
+  const query = (cols: string) =>
+    supabase.from("comments").select(cols).eq("track_id", trackId).order("created_at", { ascending: true });
+  let { data, error } = await query(`${COMMENT_COLUMNS},at_seconds`);
+  if (error && /at_seconds/.test(error.message)) {
+    ({ data, error } = await query(COMMENT_COLUMNS));
+    if (!error) marksAvailable = false;
+  } else if (!error) marksAvailable = true;
   fail(error);
-  return (data ?? []) as unknown as Comment[];
+  return ((data ?? []) as unknown as Comment[]).map((c) => ({ ...c, at_seconds: c.at_seconds == null ? null : Number(c.at_seconds) }));
+}
+
+let marksAvailable = true;
+/** false cuando la base todavía no guarda el segundo de los comentarios. */
+export function commentMarksAvailable() {
+  return marksAvailable;
 }
 
 export async function getProfileByUsername(username: string) {

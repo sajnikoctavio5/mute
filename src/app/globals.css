@@ -17,6 +17,7 @@
     elevado       #242427 → elevated / muted / accent (fondos al pasar el mouse)
     chips claros  #E5E5EA → chip / secondary
     onda inactiva #3A3A3F → wave
+    verde señal   #3DDC84 → signal       (SOLO "nuevo" o "en vivo", identidad B)
 */
 
 :root {
@@ -42,6 +43,7 @@
   --elevated: #242427;
   --chip: #e5e5ea;
   --wave: #3a3a3f;
+  --signal: #3ddc84;
   --radius: 0.5rem;
 
   /* Layout */
@@ -98,6 +100,7 @@
   --color-elevated: var(--elevated);
   --color-chip: var(--chip);
   --color-wave: var(--wave);
+  --color-signal: var(--signal);
 
   /* ---------- Tipografías (variables de next/font en layout.tsx) ---------- */
   --font-display: var(--font-archivo), "Arial Narrow", sans-serif;

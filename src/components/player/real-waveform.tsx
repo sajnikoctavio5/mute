@@ -16,11 +16,14 @@ export function RealWaveform({
   queue,
   height = 72,
   className,
+  onDuration,
 }: {
   track: PlayerTrack;
   queue?: PlayerTrack[];
   height?: number;
   className?: string;
+  /** Avisa la duración del tema apenas se dibuja la onda (sin reproducirlo). */
+  onDuration?: (seconds: number) => void;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const wsRef = useRef<WaveSurfer | null>(null);
@@ -35,6 +38,10 @@ export function RealWaveform({
     if (isCurrent) seek(t);
     else play(track, queue, t);
   };
+  const onDurationRef = useRef(onDuration);
+  useEffect(() => {
+    onDurationRef.current = onDuration;
+  }, [onDuration]);
 
   useEffect(() => {
     if (!containerRef.current) return;
@@ -56,7 +63,10 @@ export function RealWaveform({
     });
     // Nunca reproduce por su cuenta
     ws.setVolume(0);
-    ws.on("ready", () => setStatus("ready"));
+    ws.on("ready", (d) => {
+      setStatus("ready");
+      onDurationRef.current?.(d);
+    });
     ws.on("error", () => setStatus("error"));
     ws.on("interaction", (t) => onTapRef.current(t));
     wsRef.current = ws;

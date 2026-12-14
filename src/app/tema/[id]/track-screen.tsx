@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import { Download, Flag, Heart, MessageCircle, MoreHorizontal, Pencil, Share2, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
@@ -22,6 +22,7 @@ import { PlayButton } from "@/components/player/play-button";
 import { RealWaveform } from "@/components/player/real-waveform";
 import { toPlayerTrack, usePlayer, usePlayerTime } from "@/components/player/player-provider";
 import { Comments } from "@/components/tracks/comments";
+import { MARKS_ROW, WaveMarkLines, WaveMarks } from "@/components/tracks/wave-marks";
 import { Cover } from "@/components/tracks/cover";
 import { StarsInput } from "@/components/tracks/stars";
 import { EmptyState, ErrorState } from "@/components/tracks/states";
@@ -35,7 +36,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatNumber, formatStars, formatTime, friendlyError, timeAgo } from "@/lib/format";
-import { getTrack } from "@/lib/queries";
+import { getComments, getTrack } from "@/lib/queries";
+import type { Comment } from "@/lib/types";
 import { shareLink } from "@/lib/share";
 import { useAsync } from "@/lib/use-async";
 
@@ -44,7 +46,10 @@ export function TrackScreen() {
   const router = useRouter();
   const { data: track, loading, error, reload, setData } = useAsync(() => getTrack(id), [id]);
   const { requireAccount, session, isAdmin } = useAccountGate();
-  const { current, isPlaying, playOrToggle } = usePlayer();
+  const { current, isPlaying, playOrToggle, play, seek } = usePlayer();
+  const comments = useAsync(() => getComments(id), [id]);
+  const [waveDuration, setWaveDuration] = useState(0);
+  const [highlightId, setHighlightId] = useState<string | null>(null);
   const { time, duration } = usePlayerTime();
   const [zoom, setZoom] = useState(false);
   const [contactOpen, setContactOpen] = useState(false);
@@ -62,6 +67,26 @@ export function TrackScreen() {
   const pt = useMemo(() => (track ? toPlayerTrack(track) : null), [track]);
   const isCurrent = !!pt && current?.id === pt.id;
   const isOwner = !!uid && track?.user_id === uid;
+  const marked = (comments.data ?? []).filter((c) => c.at_seconds != null && !c.parent_id);
+  const total = (isCurrent && duration) || waveDuration;
+
+  /** Escuchar desde un segundo: si ya suena, salta; si no, arranca desde ahí. */
+  const seekTo = useCallback(
+    (t: number) => {
+      if (!pt) return;
+      if (isCurrent) seek(t);
+      else play(pt, undefined, t);
+    },
+    [pt, isCurrent, seek, play],
+  );
+
+  /** Al tocar un puntito de la onda: salta a ese segundo y baja al comentario. */
+  function pickMark(c: Comment) {
+    if (c.at_seconds != null) seekTo(c.at_seconds);
+    setHighlightId(c.id);
+    document.getElementById(`c-${c.id}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+    window.setTimeout(() => setHighlightId((h) => (h === c.id ? null : h)), 2200);
+  }
 
   async function toggleLike() {
     if (!uid || !track) return;
@@ -201,13 +226,24 @@ export function TrackScreen() {
 
                 {/* ---------- Reproductor con onda real ---------- */}
                 <div className="flex flex-col gap-4 rounded-lg border border-border bg-card p-4 sm:p-5">
-                  <RealWaveform track={pt} height={84} />
+                  <div className="relative" style={{ paddingTop: marked.length ? MARKS_ROW + 6 : 0 }}>
+                    <WaveMarks comments={marked} duration={total} isCurrent={isCurrent} onPick={pickMark} />
+                    <div className="relative">
+                      <RealWaveform track={pt} height={84} onDuration={setWaveDuration} />
+                      <WaveMarkLines comments={marked} duration={total} />
+                    </div>
+                  </div>
                   <div className="flex items-center gap-4">
                     <PlayButton size="lg" playing={isCurrent && isPlaying} onClick={() => playOrToggle(pt)} />
                     <div className="data flex flex-1 justify-between text-xs text-muted-foreground">
                       <span className={isCurrent ? "text-chip" : undefined}>{isCurrent ? formatTime(time) : "00:00"}</span>
-                      <span>{isCurrent && duration ? formatTime(duration) : "—"}</span>
+                      <span>{isCurrent && duration ? formatTime(duration) : waveDuration ? formatTime(waveDuration) : "—"}</span>
                     </div>
+                    {marked.length > 0 && (
+                      <span className="data hidden text-[11px] text-muted-foreground sm:inline">
+                        {marked.length} {marked.length === 1 ? "marca" : "marcas"}
+                      </span>
+                    )}
                   </div>
                 </div>
 
@@ -275,7 +311,16 @@ export function TrackScreen() {
             {/* ---------- Comentarios (en compu, alineados con la columna de datos) ---------- */}
             <section id="comentarios" className="flex scroll-mt-20 flex-col gap-8 lg:pl-[calc(360px+3rem)]">
               <SectionHeader label="Feedback" title="Comentarios" />
-              <Comments trackId={track.id} />
+              <Comments
+                trackId={track.id}
+                list={comments}
+                isCurrent={isCurrent}
+                highlightId={highlightId}
+                onSeek={(t) => {
+                  seekTo(t);
+                  window.scrollTo({ top: 0, behavior: "smooth" });
+                }}
+              />
             </section>
 
             {/* Portada a pantalla completa */}

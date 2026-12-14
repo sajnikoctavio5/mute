@@ -10,7 +10,7 @@ import { PlayButton } from "@/components/player/play-button";
 import { toPlayerTrack, usePlayer, usePlayerTime, type PlayerTrack } from "@/components/player/player-provider";
 import { Cover } from "@/components/tracks/cover";
 import { Equalizer } from "@/components/tracks/equalizer";
-import { formatNumber, formatStars, formatTime, timeAgo } from "@/lib/format";
+import { formatNumber, formatStars, formatTime, isNew, timeAgo } from "@/lib/format";
 import { shareLink } from "@/lib/share";
 import type { Track } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -132,7 +132,10 @@ export function FeedPost({
             </span>
           </span>
         </Link>
-        {track.style && <Tag>{track.style}</Tag>}
+        <span className="flex shrink-0 items-center gap-1.5">
+          {isNew(track.created_at) && <Tag className="border-signal/60 text-signal">Nuevo</Tag>}
+          {track.style && <Tag>{track.style}</Tag>}
+        </span>
       </header>
 
       {/* Portada */}
