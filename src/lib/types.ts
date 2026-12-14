@@ -83,3 +83,19 @@ export type Notification = {
   actor: ProfileLite | null;
   track: { title: string } | null;
 };
+
+export type Playlist = {
+  id: string;
+  user_id: string;
+  name: string;
+  description: string | null;
+  cover_path: string | null;
+  is_public: boolean;
+  created_at: string;
+  updated_at: string;
+  owner: ProfileLite | null;
+  /** Cantidad de temas (viene de playlist_tracks(count)). */
+  items?: { count: number }[];
+  /** Tapas de los primeros temas, para el mosaico automático. */
+  preview?: { track: { cover_path: string | null } | null }[];
+};

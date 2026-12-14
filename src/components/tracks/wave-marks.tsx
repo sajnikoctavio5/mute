@@ -28,18 +28,32 @@ export function WaveMarks({
 }) {
   const { time } = usePlayerTime();
   const reduce = useReducedMotion();
-  const marks = comments.filter((c) => c.at_seconds != null && !c.parent_id && duration > 0 && c.at_seconds <= duration);
+  const marks = comments.filter(
+    (c) =>
+      c.at_seconds != null &&
+      !c.parent_id &&
+      duration > 0 &&
+      c.at_seconds <= duration,
+  );
   if (!marks.length) return null;
 
   return (
-    <div className="pointer-events-none absolute inset-x-0 top-0" style={{ height: MARKS_ROW }} aria-label="Comentarios marcados en la onda">
+    <div
+      className="pointer-events-none absolute inset-x-0 top-0"
+      style={{ height: MARKS_ROW }}
+      aria-label="Comentarios marcados en la onda"
+    >
       {marks.map((c) => {
         const at = c.at_seconds as number;
         const left = Math.min(100, Math.max(0, (at / duration) * 100));
         const live = isCurrent && Math.abs(time - at) < 2;
         const who = c.author?.display_name || c.author?.username || "?";
         return (
-          <div key={c.id} className="absolute top-0 flex -translate-x-1/2 flex-col items-center" style={{ left: `${left}%` }}>
+          <div
+            key={c.id}
+            className="absolute top-0 flex -translate-x-1/2 flex-col items-center"
+            style={{ left: `${left}%` }}
+          >
             <motion.button
               type="button"
               onClick={() => onPick(c)}
@@ -49,7 +63,9 @@ export function WaveMarks({
               transition={{ duration: 0.6 }}
               className={cn(
                 "data pointer-events-auto flex size-[18px] items-center justify-center rounded-full border bg-card text-[9px] leading-none uppercase transition-colors",
-                live ? "border-primary text-primary" : "border-muted-foreground/60 text-muted-foreground hover:border-chip hover:text-chip",
+                live
+                  ? "border-primary text-primary"
+                  : "border-muted-foreground/60 text-muted-foreground hover:border-chip hover:text-chip",
               )}
             >
               {who.charAt(0)}
@@ -62,12 +78,23 @@ export function WaveMarks({
 }
 
 /** Línea punteada que baja del puntito hasta la onda (se dibuja encima de la onda). */
-export function WaveMarkLines({ comments, duration }: { comments: Comment[]; duration: number }) {
+export function WaveMarkLines({
+  comments,
+  duration,
+}: {
+  comments: Comment[];
+  duration: number;
+}) {
   if (duration <= 0) return null;
   return (
     <div className="pointer-events-none absolute inset-0" aria-hidden>
       {comments
-        .filter((c) => c.at_seconds != null && !c.parent_id && (c.at_seconds as number) <= duration)
+        .filter(
+          (c) =>
+            c.at_seconds != null &&
+            !c.parent_id &&
+            (c.at_seconds as number) <= duration,
+        )
         .map((c) => (
           <span
             key={c.id}
@@ -80,7 +107,13 @@ export function WaveMarkLines({ comments, duration }: { comments: Comment[]; dur
 }
 
 /** Chip naranja con el segundo marcado ("0:42"): al tocarlo, el tema salta ahí. */
-export function TimeChip({ seconds, onClick }: { seconds: number; onClick?: () => void }) {
+export function TimeChip({
+  seconds,
+  onClick,
+}: {
+  seconds: number;
+  onClick?: () => void;
+}) {
   return (
     <button
       type="button"

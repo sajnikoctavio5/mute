@@ -8,6 +8,7 @@ import { BottomNav } from "@/components/layout/bottom-nav";
 import { SideNav } from "@/components/layout/side-nav";
 import { ServiceWorkerRegister } from "@/components/layout/service-worker";
 import { MiniPlayer } from "@/components/player/mini-player";
+import { PlaylistPickerProvider } from "@/components/playlists/playlist-picker";
 import { PlayerProvider, usePlayer } from "@/components/player/player-provider";
 import { Toaster } from "@/components/ui/sonner";
 
@@ -39,12 +40,14 @@ export function AppShell({ children }: { children: ReactNode }) {
     <MotionConfig reducedMotion="user">
       <PlayerProvider>
         <AccountGateProvider>
-          <Content>{children}</Content>
-          <SideNav />
-          <MiniPlayer />
-          <BottomNav />
-          <Toaster position="top-center" />
-          <ServiceWorkerRegister />
+          <PlaylistPickerProvider>
+            <Content>{children}</Content>
+            <SideNav />
+            <MiniPlayer />
+            <BottomNav />
+            <Toaster position="top-center" />
+            <ServiceWorkerRegister />
+          </PlaylistPickerProvider>
         </AccountGateProvider>
       </PlayerProvider>
     </MotionConfig>

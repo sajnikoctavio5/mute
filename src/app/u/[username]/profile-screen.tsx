@@ -23,8 +23,7 @@ import {
   ShoppingCart,
   ShieldCheck,
   UserCheck,
-  UserPlus,
-} from "lucide-react";
+  UserPlus, ListMusic } from "lucide-react";
 import { toast } from "sonner";
 
 import { useAccountGate } from "@/components/auth/account-gate";
@@ -330,6 +329,7 @@ export function ProfileScreen() {
                 <div className="-mx-gutter flex gap-5 overflow-x-auto px-gutter pt-2 pb-1 scrollbar-none">
                   {[
                     { label: "Subir", icon: Plus, href: "/subir" },
+                    { label: "Playlists", icon: ListMusic, href: "/playlists" },
                     { label: "Estadísticas", icon: ChartColumn, href: "/estadisticas" },
                     { label: "Carrito", icon: ShoppingCart, href: "/carrito" },
                     { label: "Guardados", icon: CloudDownload, href: "/guardados" },

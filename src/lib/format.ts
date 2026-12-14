@@ -48,6 +48,10 @@ export function friendlyError(err: unknown) {
   const msg = (err instanceof Error ? err.message : e?.message) ?? String(err);
   const code = e?.code ?? "";
   if (msg.includes("rate_limit")) return "Vas muy rápido, esperá un ratito.";
+  if (msg.includes("playlist_limit")) return msg.split("playlist_limit: ")[1] ?? "Llegaste al máximo de playlists.";
+  if (msg.includes("playlist_tracks_pkey")) return "Ese tema ya está en la playlist.";
+  if (/playlist/.test(msg) && (/PGRST205|does not exist|Could not find the table/.test(msg + code)))
+    return "Las playlists todavía no están activadas en la base.";
   if (/Invalid login credentials/i.test(msg)) return "Mail o contraseña incorrectos.";
   if (/Email not confirmed/i.test(msg)) return "Todavía no confirmaste tu mail. Revisá tu casilla (y el spam).";
   if (/already registered|already been registered/i.test(msg)) return "Ya hay una cuenta con ese mail. Probá entrar.";

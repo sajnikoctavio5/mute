@@ -1,5 +1,5 @@
 import { supabase } from "@/lib/supabase";
-import type { Comment, Notification, Post, PostReply, Profile, ProfileLite, Track } from "@/lib/types";
+import type { Comment, Notification, Playlist, Post, PostReply, Profile, ProfileLite, Track } from "@/lib/types";
 
 /*
   Ojo con PostgREST: tracks y profiles están unidas por varios caminos,
@@ -269,4 +269,50 @@ export async function getUsedStylesAndMoods() {
     if (row.musical_key) keys.add(row.musical_key);
   }
   return { styles: [...styles], moods: [...moods], keys: [...keys].sort() };
+}
+
+/* ---------- Playlists ---------- */
+
+const PLAYLIST_COLUMNS =
+  `id,user_id,name,description,cover_path,is_public,created_at,updated_at,owner:profiles!playlists_user_id_fkey(${PROFILE_LITE}),` +
+  "items:playlist_tracks(count)";
+
+/** Las playlists de una persona (las privadas solo las ve su dueño: lo decide la base). */
+export async function getUserPlaylists(userId: string) {
+  const { data, error } = await supabase
+    .from("playlists")
+    .select(`${PLAYLIST_COLUMNS},preview:playlist_tracks(track:tracks(cover_path))`)
+    .eq("user_id", userId)
+    .order("updated_at", { ascending: false })
+    .order("position", { referencedTable: "preview", ascending: true })
+    .limit(4, { referencedTable: "preview" });
+  fail(error);
+  return (data ?? []) as unknown as Playlist[];
+}
+
+/** Una playlist con sus temas en orden. */
+export async function getPlaylist(id: string) {
+  const { data, error } = await supabase.from("playlists").select(PLAYLIST_COLUMNS).eq("id", id).maybeSingle();
+  fail(error);
+  if (!data) return null;
+  const { data: rows, error: rowsError } = await supabase
+    .from("playlist_tracks")
+    .select(`position,added_at,track:tracks(${TRACK_COLUMNS})`)
+    .eq("playlist_id", id)
+    .order("position", { ascending: true })
+    .order("added_at", { ascending: true });
+  fail(rowsError);
+  const tracks = ((rows ?? []) as unknown as { track: Track | null }[]).map((r) => r.track).filter((t): t is Track => !!t);
+  return { playlist: data as unknown as Playlist, tracks };
+}
+
+/** En cuáles de mis playlists está un tema (para tildarlas en "Agregar a playlist"). */
+export async function getPlaylistsWithTrack(userId: string, trackId: string) {
+  const { data, error } = await supabase
+    .from("playlist_tracks")
+    .select("playlist_id,playlists!inner(user_id)")
+    .eq("track_id", trackId)
+    .eq("playlists.user_id", userId);
+  fail(error);
+  return new Set((data ?? []).map((r) => r.playlist_id as string));
 }

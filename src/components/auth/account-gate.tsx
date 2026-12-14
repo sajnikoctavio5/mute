@@ -42,7 +42,8 @@ export type GateReason =
   | "contactar"
   | "denunciar"
   | "responder"
-  | "notificaciones";
+  | "notificaciones"
+  | "playlist";
 
 const copy: Record<GateReason, string> = {
   subir: "Para subir tu beat necesitás una cuenta. Es gratis y tardás un minuto.",
@@ -56,6 +57,7 @@ const copy: Record<GateReason, string> = {
   denunciar: "Para denunciar contenido necesitás una cuenta.",
   responder: "Para postularte necesitás una cuenta.",
   notificaciones: "Con una cuenta te avisamos cuando alguien escucha, comenta o te sigue.",
+  playlist: "Para armar tus playlists necesitás una cuenta.",
 };
 
 type GateState = {

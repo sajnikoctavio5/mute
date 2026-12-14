@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
 import { motion } from "framer-motion";
-import { Download, Flag, Heart, MessageCircle, MoreHorizontal, Pencil, Share2, Trash2, X } from "lucide-react";
+import { Download, Flag, Heart, ListPlus, MessageCircle, MoreHorizontal, Pencil, Share2, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 
 import { useAccountGate } from "@/components/auth/account-gate";
@@ -22,6 +22,7 @@ import { PlayButton } from "@/components/player/play-button";
 import { RealWaveform } from "@/components/player/real-waveform";
 import { toPlayerTrack, usePlayer, usePlayerTime } from "@/components/player/player-provider";
 import { Comments } from "@/components/tracks/comments";
+import { useAddToPlaylist } from "@/components/playlists/playlist-picker";
 import { MARKS_ROW, WaveMarkLines, WaveMarks } from "@/components/tracks/wave-marks";
 import { Cover } from "@/components/tracks/cover";
 import { StarsInput } from "@/components/tracks/stars";
@@ -48,6 +49,7 @@ export function TrackScreen() {
   const { requireAccount, session, isAdmin } = useAccountGate();
   const { current, isPlaying, playOrToggle, play, seek } = usePlayer();
   const comments = useAsync(() => getComments(id), [id]);
+  const addToPlaylist = useAddToPlaylist();
   const [waveDuration, setWaveDuration] = useState(0);
   const [highlightId, setHighlightId] = useState<string | null>(null);
   const { time, duration } = usePlayerTime();
@@ -284,7 +286,10 @@ export function TrackScreen() {
                       <Download strokeWidth={1.5} /> Sin descarga
                     </Button>
                   )}
-                  <SaveOfflineButton track={track} className="col-span-2 sm:col-span-4" />
+                  <Button variant="outline" className="sm:col-span-2" onClick={() => addToPlaylist({ id: track.id, title: track.title })}>
+                    <ListPlus strokeWidth={1.5} /> A playlist
+                  </Button>
+                  <SaveOfflineButton track={track} className="sm:col-span-2" />
                 </div>
 
                 {/* ---------- Calificación ---------- */}

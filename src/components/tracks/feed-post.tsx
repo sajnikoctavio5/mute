@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { Headphones, Heart, MessageCircle, Send, Star } from "lucide-react";
+import { Headphones, Heart, MessageCircle, Send, Star, ListPlus } from "lucide-react";
 import { useMemo } from "react";
 
+import { useAddToPlaylist } from "@/components/playlists/playlist-picker";
 import { Tag } from "@/components/mute/tag";
 import { PlayButton } from "@/components/player/play-button";
 import { toPlayerTrack, usePlayer, usePlayerTime, type PlayerTrack } from "@/components/player/player-provider";
@@ -98,6 +99,7 @@ export function FeedPost({
 }) {
   const { current, isPlaying, playOrToggle } = usePlayer();
   const { time } = usePlayerTime();
+  const addToPlaylist = useAddToPlaylist();
   const pt = toPlayerTrack(track);
   const isCurrent = current?.id === track.id;
   const name = track.profile?.display_name || pt.username;
@@ -189,6 +191,14 @@ export function FeedPost({
           className="flex h-10 items-center rounded-md px-2 hover:bg-elevated"
         >
           <Send className="size-5" strokeWidth={1.5} />
+        </button>
+        <button
+          type="button"
+          aria-label="Agregar a playlist"
+          onClick={() => addToPlaylist({ id: track.id, title: track.title })}
+          className="flex h-10 items-center rounded-md px-2 hover:bg-elevated"
+        >
+          <ListPlus className="size-5" strokeWidth={1.5} />
         </button>
         <div className="data ml-auto flex items-center gap-3 pr-2 text-[11px] text-muted-foreground">
           <span className="flex items-center gap-1">

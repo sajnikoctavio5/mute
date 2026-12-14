@@ -196,3 +196,49 @@ export async function deletePostReply(id: string) {
 export async function markNotificationsRead(uid: string) {
   check(await supabase.from("notifications").update({ read: true }).eq("user_id", uid).eq("read", false));
 }
+
+/* ---------- Playlists ---------- */
+
+export type PlaylistInput = { name: string; description: string | null; cover_path: string | null; is_public: boolean };
+
+export async function createPlaylist(uid: string, p: PlaylistInput) {
+  const { data } = check(await supabase.from("playlists").insert({ ...p, user_id: uid }).select("id").single());
+  return (data as { id: string }).id;
+}
+
+export async function updatePlaylist(id: string, p: Partial<PlaylistInput>) {
+  check(await supabase.from("playlists").update({ ...p, updated_at: new Date().toISOString() }).eq("id", id));
+}
+
+export async function deletePlaylist(id: string) {
+  check(await supabase.from("playlists").delete().eq("id", id));
+}
+
+/** Suma un tema al final de la playlist. */
+export async function addToPlaylist(playlistId: string, trackId: string) {
+  const { data: last } = await supabase
+    .from("playlist_tracks")
+    .select("position")
+    .eq("playlist_id", playlistId)
+    .order("position", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  check(
+    await supabase
+      .from("playlist_tracks")
+      .insert({ playlist_id: playlistId, track_id: trackId, position: ((last?.position as number | undefined) ?? -1) + 1 }),
+  );
+}
+
+export async function removeFromPlaylist(playlistId: string, trackId: string) {
+  check(await supabase.from("playlist_tracks").delete().eq("playlist_id", playlistId).eq("track_id", trackId));
+}
+
+/** Guarda el orden nuevo (posición = lugar en la lista). */
+export async function reorderPlaylist(playlistId: string, trackIds: string[]) {
+  await Promise.all(
+    trackIds.map((trackId, position) =>
+      supabase.from("playlist_tracks").update({ position }).eq("playlist_id", playlistId).eq("track_id", trackId).then(check),
+    ),
+  );
+}

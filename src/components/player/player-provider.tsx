@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
+import { registerAudioElement } from "@/lib/audio-fx";
 import { isSaved, savedAudioUrl } from "@/lib/offline";
 import { publicUrl, supabase } from "@/lib/supabase";
 import type { Track } from "@/lib/types";
@@ -144,6 +145,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     const audio = new Audio();
     audio.preload = "metadata";
     audioRef.current = audio;
+    // El sinte 3D puede pasar este audio por sus efectos (filtro, eco, volumen).
+    registerAudioElement(audio);
 
     const onTime = () => setTime({ time: audio.currentTime, duration: audio.duration || 0 });
     const onPlay = () => setIsPlaying(true);
@@ -171,6 +174,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       audio.removeEventListener("pause", onPause);
       audio.removeEventListener("playing", onPlaying);
       audio.removeEventListener("ended", onEnded);
+      registerAudioElement(null);
       audioRef.current = null;
     };
   }, [next]);
