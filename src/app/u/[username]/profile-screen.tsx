@@ -5,8 +5,10 @@ import { useParams, useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
 import {
+  ArrowUpRight,
   Ban,
   Bell,
+  ChartColumn,
   Headphones,
   CloudDownload,
   Flag,
@@ -18,6 +20,7 @@ import {
   Pencil,
   Plus,
   Share2,
+  ShoppingCart,
   ShieldCheck,
   UserCheck,
   UserPlus,
@@ -31,7 +34,8 @@ import { ReportDialog } from "@/components/social/report-dialog";
 import { getIsBlocked, getIsFollowing, setBlock, setFollow } from "@/lib/actions";
 import { TopBar } from "@/components/layout/top-bar";
 import { Tag } from "@/components/mute/tag";
-import { toPlayerTrack, usePlayer } from "@/components/player/player-provider";
+import { PlayButton } from "@/components/player/play-button";
+import { toPlayerTrack, usePlayer, type PlayerTrack } from "@/components/player/player-provider";
 import { Cover } from "@/components/tracks/cover";
 import { Equalizer } from "@/components/tracks/equalizer";
 import { EmptyState, ErrorState } from "@/components/tracks/states";
@@ -87,6 +91,11 @@ export function ProfileScreen() {
 
   const p = profile.data;
   const name = p?.display_name || p?.username || "";
+  // Links públicos del perfil. WhatsApp no va acá: se ve solo con "Contactar" (pide cuenta).
+  const links = [
+    p?.instagram && { label: "Instagram", href: `https://instagram.com/${encodeURIComponent(p.instagram)}` },
+    p?.spotify && { label: "Spotify", href: /^https?:\/\//.test(p.spotify) ? p.spotify : `https://${p.spotify}` },
+  ].filter(Boolean) as { label: string; href: string }[];
   // Anillo naranja en la foto mientras suena un tema de esta persona (como una historia en vivo).
   const playingTheirs = isPlaying && !!current && (tracks.data ?? []).some((t) => t.id === current.id);
 
@@ -238,7 +247,23 @@ export function ProfileScreen() {
                   <h1 className="text-[17px] leading-tight font-semibold break-words">{name}</h1>
                   {p.role && <span className="section-label text-primary">{roleLabel[p.role]}</span>}
                 </div>
-                {p.bio && <p className="max-w-xl text-sm leading-relaxed whitespace-pre-line text-chip">{p.bio}</p>}
+                {/* En lugar de la bio: los links que la persona cargó (solo la palabra) */}
+                {links.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                    {links.map(({ label, href }) => (
+                      <a
+                        key={label}
+                        href={href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 text-sm font-semibold text-chip underline-offset-4 transition-colors hover:text-primary hover:underline"
+                      >
+                        {label}
+                        <ArrowUpRight className="size-3.5" strokeWidth={1.5} />
+                      </a>
+                    ))}
+                  </div>
+                )}
                 {p.styles && p.styles.length > 0 && (
                   <div className="mt-1.5 flex flex-wrap gap-1.5">
                     {p.styles.map((s) => (
@@ -305,6 +330,8 @@ export function ProfileScreen() {
                 <div className="-mx-gutter flex gap-5 overflow-x-auto px-gutter pt-2 pb-1 scrollbar-none">
                   {[
                     { label: "Subir", icon: Plus, href: "/subir" },
+                    { label: "Estadísticas", icon: ChartColumn, href: "/estadisticas" },
+                    { label: "Carrito", icon: ShoppingCart, href: "/carrito" },
                     { label: "Guardados", icon: CloudDownload, href: "/guardados" },
                     { label: "Avisos", icon: Bell, href: "/notificaciones" },
                     { label: "Feedback", icon: MessageSquareText, href: "/beta" },
@@ -362,7 +389,7 @@ export function ProfileScreen() {
                 view === "grid" ? (
                   <div className="grid grid-cols-3 gap-[2px] sm:gap-1">
                     {tracks.data.map((t, i) => (
-                      <GridTile key={t.id} track={t} index={i} />
+                      <GridTile key={t.id} track={t} index={i} queue={queue} />
                     ))}
                   </div>
                 ) : (
@@ -406,18 +433,20 @@ export function ProfileScreen() {
   );
 }
 
-/** Cuadro de la grilla: portada (o "tapa" con el título si no tiene), con los plays abajo. */
-function GridTile({ track, index }: { track: Track; index: number }) {
-  const { current, isPlaying } = usePlayer();
+/** Cuadro de la grilla: portada (o "tapa" con el título si no tiene), plays abajo a la izquierda y un play chiquito abajo a la derecha. */
+function GridTile({ track, index, queue }: { track: Track; index: number; queue: PlayerTrack[] }) {
+  const { current, isPlaying, playOrToggle } = usePlayer();
   const pt = toPlayerTrack(track);
   const isCurrent = current?.id === track.id;
+  const playing = isCurrent && isPlaying;
   return (
     <motion.div
       initial={{ opacity: 0, scale: 0.97 }}
       animate={{ opacity: 1, scale: 1 }}
       transition={{ duration: 0.3, delay: Math.min(index, 9) * 0.03 }}
+      className="group relative aspect-square overflow-hidden bg-elevated"
     >
-      <Link href={`/tema/${track.id}`} className="group relative block aspect-square overflow-hidden bg-elevated" aria-label={track.title}>
+      <Link href={`/tema/${track.id}`} className="block size-full" aria-label={track.title}>
         {pt.coverUrl ? (
           <Cover src={pt.coverUrl} alt="" className="size-full rounded-none border-0 transition-transform duration-300 group-hover:scale-[1.03]" />
         ) : (
@@ -429,12 +458,20 @@ function GridTile({ track, index }: { track: Track; index: number }) {
           </div>
         )}
         <span className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/60 to-transparent" />
-        <span className="data absolute bottom-1.5 left-2 flex items-center gap-1 text-[11px] text-white">
+        <span className="data pointer-events-none absolute bottom-2 left-2 flex items-center gap-1 text-[11px] text-white">
           {isCurrent ? <Equalizer playing={isPlaying} /> : <Headphones className="size-3" strokeWidth={1.5} />}
           {formatNumber(track.plays)}
         </span>
-        {isCurrent && <span className="absolute inset-0 border-2 border-primary" aria-hidden />}
+        {isCurrent && <span className="pointer-events-none absolute inset-0 border-2 border-primary" aria-hidden />}
       </Link>
+      {/* Se escucha sin entrar al tema */}
+      <PlayButton
+        size="sm"
+        className="absolute right-1.5 bottom-1.5 size-7 sm:right-2 sm:bottom-2 sm:size-9 [&_svg]:size-3 sm:[&_svg]:size-3.5"
+        playing={playing}
+        label={playing ? `Pausar ${track.title}` : `Reproducir ${track.title}`}
+        onClick={() => playOrToggle(pt, queue)}
+      />
     </motion.div>
   );
 }
