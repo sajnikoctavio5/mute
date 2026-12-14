@@ -44,21 +44,35 @@ const PlayerContext = createContext<PlayerState | null>(null);
 // El tiempo va en un contexto aparte: cambia 4 veces por segundo y así no re-dibuja toda la app.
 const TimeContext = createContext<TimeState>({ time: 0, duration: 0 });
 
-const PLAYED_KEY = "mute:played";
+// "v2": la versión vieja anotaba el tema como escuchado aunque el pedido nunca salía,
+// así que con la clave vieja esos temas no se volvían a contar en esa pestaña.
+const PLAYED_KEY = "mute:played:v2";
 
-/** Cuenta un play por tema y por sesión del navegador. */
-function countPlayOnce(id: string) {
+function readPlayed(): string[] {
   try {
-    const played: string[] = JSON.parse(sessionStorage.getItem(PLAYED_KEY) ?? "[]");
-    if (played.includes(id)) return;
-    sessionStorage.setItem(PLAYED_KEY, JSON.stringify([...played, id]));
+    return JSON.parse(sessionStorage.getItem(PLAYED_KEY) ?? "[]");
   } catch {
-    /* sessionStorage no disponible: igual contamos */
+    return [];
   }
-  // Ojo: las consultas de supabase-js no salen hasta que se les hace .then() (o await).
-  // Con un simple `void` el pedido nunca se mandaba y los plays quedaban en 0.
+}
+
+const pending = new Set<string>();
+
+/** Cuenta un play por tema y por sesión del navegador. Se anota recién cuando la base confirma. */
+function countPlayOnce(id: string) {
+  if (pending.has(id) || readPlayed().includes(id)) return;
+  pending.add(id);
   supabase.rpc("increment_play", { p_track: id }).then(({ error }) => {
-    if (error) console.warn("No se pudo contar el play", error.message);
+    pending.delete(id);
+    if (error) {
+      console.warn("No se pudo contar el play", error.message);
+      return;
+    }
+    try {
+      sessionStorage.setItem(PLAYED_KEY, JSON.stringify([...readPlayed(), id]));
+    } catch {
+      /* sessionStorage no disponible: no pasa nada */
+    }
   });
 }
 
