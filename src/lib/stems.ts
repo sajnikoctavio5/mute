@@ -97,6 +97,18 @@ export function forgetCrash() {
 
 let worker: Worker | null = null;
 let busy = false;
+
+/* Diagnóstico temporal: cada paso queda en los logs del servidor (para ver dónde se cierra Safari). */
+let runId = "";
+let runStart = 0;
+export function diag(step: string, extra: Record<string, unknown> = {}) {
+  try {
+    const body = JSON.stringify({ run: runId, ms: Math.round(performance.now() - runStart), step, ...extra });
+    if (!navigator.sendBeacon?.("/api/diag", body)) void fetch("/api/diag", { method: "POST", body, keepalive: true });
+  } catch {
+    /* sin diagnóstico: no pasa nada */
+  }
+}
 let mixUrl: string | null = null;
 let originalSrc: string | null = null;
 let mixId = 0;
@@ -161,11 +173,13 @@ async function decode(audioUrl: string) {
   const res = await fetch(audioUrl);
   if (!res.ok) throw new Error("No se pudo bajar el tema.");
   const data = await res.arrayBuffer();
+  diag("mp3-bajado", { bytes: data.byteLength });
   const Offline =
     window.OfflineAudioContext ?? (window as unknown as { webkitOfflineAudioContext: typeof OfflineAudioContext }).webkitOfflineAudioContext;
   const ctx = new Offline(2, 44100, 44100);
   const buffer = await ctx.decodeAudioData(data);
   if (buffer.duration > MAX_SECONDS) throw new Error("El tema dura más de 8 minutos: es demasiado largo para separarlo acá.");
+  diag("decodificado", { seconds: Math.round(buffer.duration), rate: buffer.sampleRate, ch: buffer.numberOfChannels });
   const left = buffer.getChannelData(0).slice();
   const right = buffer.numberOfChannels > 1 ? buffer.getChannelData(1).slice() : left.slice();
   return { left, right };
@@ -178,13 +192,28 @@ export async function separateStems(trackId: string, audioUrl: string) {
   restoreOriginal();
   const lite = isMobile();
   if (lite && crashedLite()) safeMode = true;
+  runId = Math.random().toString(36).slice(2, 8);
+  runStart = performance.now();
+  diag("inicio", {
+    lite,
+    safe: safeMode,
+    ua: navigator.userAgent.slice(0, 160),
+    cores: navigator.hardwareConcurrency,
+    gpu: "gpu" in navigator,
+    coi: self.crossOriginIsolated,
+  });
   set({ trackId, stage: "decodificando", progress: 0, error: null, gains: FULL, lite, usingMix: false, took: null });
   note("decodificando");
   try {
     const { left, right } = await decode(audioUrl);
     if (state.trackId !== trackId) return false;
-    const done = await ask("job", { type: "separate", left, right, mobile: lite, lite, safe: safeMode }, [left.buffer, right.buffer]);
-    if (done.type === "error") throw new Error(done.message);
+    diag("enviado-al-worker", { samples: left.length });
+    const done = await ask("job", { type: "separate", left, right, mobile: lite, lite, safe: safeMode, runId, runStart: Date.now() - Math.round(performance.now() - runStart) }, [left.buffer, right.buffer]);
+    if (done.type === "error") {
+      diag("error", { message: done.message });
+      throw new Error(done.message);
+    }
+    diag("listo", { seconds: done.type === "done" ? Math.round(done.seconds) : null });
     if (done.type !== "done") throw new Error("Respuesta inesperada del separador.");
     if (state.trackId !== trackId) {
       worker?.postMessage({ type: "clear" }); // cambiaron de tema mientras tanto: se libera la memoria

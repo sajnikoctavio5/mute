@@ -39,14 +39,38 @@ let stems = null;
 let frames = 0;
 
 const post = (msg, transfer) => self.postMessage(msg, transfer ?? []);
-const stage = (name, progress = 0) => post({ type: "stage", stage: name, progress });
+
+/* Diagnóstico temporal: cada paso va directo al servidor (si Safari cierra la página, igual queda). */
+let diagRun = "";
+let diagStart = Date.now();
+function diag(step, extra = {}) {
+  try {
+    const body = JSON.stringify({ run: diagRun, ms: Date.now() - diagStart, where: "worker", step, ...extra });
+    fetch("/api/diag", { method: "POST", body, keepalive: true }).catch(() => {});
+  } catch {
+    /* nada */
+  }
+}
+let lastDiagStage = "";
+let lastDiagPct = -1;
+const stage = (name, progress = 0) => {
+  post({ type: "stage", stage: name, progress });
+  const pct = Math.floor(progress * 4) * 25; // cada 25 %
+  if (name !== lastDiagStage || pct !== lastDiagPct) {
+    lastDiagStage = name;
+    lastDiagPct = pct;
+    diag(`etapa:${name}`, { pct });
+  }
+};
 
 async function loadOrt() {
   if (ort) return ort;
   let lastError;
   for (const base of ORT_SOURCES) {
     try {
+      diag("ort-importando", { base });
       const mod = await import(`${base}ort.webgpu.bundle.min.mjs`);
+      diag("ort-ok");
       mod.env.wasm.wasmPaths = base;
       // Sin aislamiento entre orígenes el navegador no deja usar varios hilos: uno solo, sin avisos.
       if (!self.crossOriginIsolated) mod.env.wasm.numThreads = 1;
@@ -91,7 +115,9 @@ async function loadModelBuffer(url, approx) {
     const hit = await cache.match(url);
     if (hit) {
       stage("descargando", 1);
-      return await hit.arrayBuffer();
+      const buf = await hit.arrayBuffer();
+      diag("modelo-de-cache", { bytes: buf.byteLength });
+      return buf;
     }
   } catch {
     cache = null; // sin Cache Storage (modo privado, etc.): se baja igual, sin guardar
@@ -108,9 +134,12 @@ async function loadModelBuffer(url, approx) {
       const saved = await cache.match(url);
       if (saved) {
         stage("descargando", 1);
-        return await saved.arrayBuffer();
+        const buf = await saved.arrayBuffer();
+        diag("modelo-guardado-y-leido", { bytes: buf.byteLength });
+        return buf;
       }
-    } catch {
+    } catch (e) {
+      diag("cache-put-fallo", { message: String(e?.message ?? e) });
       // Sin lugar para guardarlo: se baja de nuevo directo a memoria (pasa solo esta vez).
       const again = await fetch(url);
       if (!again.ok || !again.body) throw new Error(`No se pudo bajar el modelo (${again.status})`);
@@ -145,8 +174,10 @@ async function getProcessor(mobile) {
       onProgress: ({ progress }) => stage("separando", progress),
     });
   let p = make(hasGpu ? ["webgpu", "wasm"] : ["wasm"]);
+  diag("sesion-creando", { gpu: hasGpu, bytes: model.byteLength, full: true });
   try {
     await p.loadModel(model);
+    diag("sesion-ok", { full: true });
   } catch (e) {
     if (!hasGpu) throw e;
     // La placa de video no pudo con el modelo: se usa el procesador.
@@ -213,23 +244,29 @@ async function getLite(safe) {
   });
   let session;
   let gpu = hasGpu;
+  diag("sesion-creando", { gpu: hasGpu, bytes: model.byteLength });
   try {
     session = await ortMod.InferenceSession.create(model, options(hasGpu ? ["webgpu", "wasm"] : ["wasm"]));
   } catch (e) {
+    diag("sesion-fallo", { message: String(e?.message ?? e) });
     if (!hasGpu) throw e;
     session = await ortMod.InferenceSession.create(model, options(["wasm"]));
     gpu = false;
   }
+  diag("sesion-ok", { inputs: session.inputNames, outputs: session.outputNames, gpu });
   lite = { session, gpu, want, mod, ort: ortMod };
   return lite;
 }
 
+let runCount = 0;
 async function separateLiteMode(left, right, safe) {
+  runCount = 0;
   let l = await getLite(safe);
   const { DIMF, DIMT } = l.mod.LITE;
   const run = async (spec) => {
     const feeds = { [l.session.inputNames[0]]: new l.ort.Tensor("float32", spec, [1, 4, DIMF, DIMT]) };
     let res;
+    diag("run", { n: ++runCount });
     try {
       res = await l.session.run(feeds);
     } catch (e) {
@@ -253,7 +290,10 @@ async function separateLiteMode(left, right, safe) {
   post({ type: "done", seconds: (performance.now() - t0) / 1000, gpu: !!l.gpu });
 }
 
-async function separate({ left, right, mobile, lite: useLite, safe }) {
+async function separate({ left, right, mobile, lite: useLite, safe, runId, runStart }) {
+  diagRun = runId ?? "";
+  diagStart = runStart ?? Date.now();
+  diag("worker-recibio", { samples: left.length, lite: !!useLite, safe: !!safe, gpuApi: !!self.navigator?.gpu });
   if (useLite) {
     // En el celu se libera el modelo grande si había quedado cargado (y se borra del disco: no se usa).
     processor = null;
@@ -291,6 +331,7 @@ self.onmessage = async (e) => {
       frames = 0;
     }
   } catch (err) {
+    diag("error", { message: String(err?.message ?? err) });
     post({ type: "error", message: err?.message ?? String(err) });
   }
 };
