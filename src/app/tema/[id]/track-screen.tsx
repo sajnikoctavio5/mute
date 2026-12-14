@@ -35,7 +35,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Skeleton } from "@/components/ui/skeleton";
+import { TrackScreenSkeleton } from "@/components/tracks/screen-skeleton";
 import { formatNumber, formatStars, formatTime, friendlyError, timeAgo } from "@/lib/format";
 import { getComments, getTrack } from "@/lib/queries";
 import type { Comment } from "@/lib/types";
@@ -174,13 +174,9 @@ export function TrackScreen() {
         }
       />
 
-      <main className="mx-auto flex w-full max-w-3xl flex-col gap-section px-gutter pt-4 lg:max-w-6xl lg:px-8 lg:pt-8">
+      <main className="mx-auto flex w-full max-w-3xl flex-col gap-12 px-gutter pt-4 sm:gap-section lg:max-w-6xl lg:px-8 lg:pt-8">
         {loading ? (
-          <div className="flex flex-col items-center gap-6">
-            <Skeleton className="aspect-square w-[80%] max-w-[340px] rounded-lg bg-card" />
-            <Skeleton className="h-10 w-2/3 bg-card" />
-            <Skeleton className="h-24 w-full bg-card" />
-          </div>
+          <TrackScreenSkeleton />
         ) : error ? (
           <ErrorState message={error} onRetry={reload} />
         ) : !track || !pt ? (
@@ -319,7 +315,7 @@ export function TrackScreen() {
             </section>
 
             {/* ---------- Comentarios (en compu, alineados con la columna de datos) ---------- */}
-            <section id="comentarios" className="flex scroll-mt-20 flex-col gap-8 lg:pl-[calc(360px+3rem)]">
+            <section id="comentarios" className="flex scroll-mt-20 flex-col gap-5 sm:gap-8 lg:pl-[calc(360px+3rem)]">
               <SectionHeader label="Feedback" title="Comentarios" />
               <Comments
                 trackId={track.id}

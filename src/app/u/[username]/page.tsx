@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
-import { ScreenSkeleton } from "@/components/tracks/screen-skeleton";
+import { ProfilePageSkeleton } from "@/components/tracks/screen-skeleton";
 import { getShareProfile, roleLabel } from "@/lib/server-data";
 
 import { ProfileScreen } from "./profile-screen";
@@ -29,7 +29,7 @@ export async function generateMetadata({ params }: PageProps<"/u/[username]">): 
 
 export default function ProfilePage() {
   return (
-    <Suspense fallback={<ScreenSkeleton />}>
+    <Suspense fallback={<ProfilePageSkeleton />}>
       <ProfileScreen />
     </Suspense>
   );

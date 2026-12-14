@@ -66,17 +66,17 @@ function MiniWave({ track, queue }: { track: PlayerTrack; queue?: PlayerTrack[] 
 function NoCoverArt({ track }: { track: Track }) {
   const bars = useMemo(() => barsFor(track.id + "art").slice(0, 40), [track.id]);
   return (
-    <div className="relative flex aspect-[16/10] w-full flex-col justify-between overflow-hidden bg-elevated p-5">
+    <div className="relative flex aspect-[16/10] w-full flex-col justify-between overflow-hidden bg-elevated p-5 lg:aspect-auto lg:size-[220px] lg:p-4">
       <div className="data flex items-center justify-between text-[10px] text-muted-foreground uppercase">
         <span>{track.style ?? "Beat"}</span>
         <span>
           {[track.bpm && `${track.bpm} BPM`, track.musical_key].filter(Boolean).join(" · ")}
         </span>
       </div>
-      <p className="font-display-expanded line-clamp-2 text-[clamp(1.75rem,9vw,2.75rem)] leading-[0.95] break-words">
+      <p className="font-display-expanded line-clamp-2 text-[clamp(1.75rem,9vw,2.75rem)] leading-[0.95] lg:line-clamp-3 lg:text-[1.375rem] break-words">
         {track.title}
       </p>
-      <div aria-hidden className="flex h-12 items-end gap-[3px]">
+      <div aria-hidden className="flex h-12 items-end gap-[3px] lg:h-8 lg:gap-[2px]">
         {bars.map((b, i) => (
           <span key={i} className={cn("flex-1 rounded-[1px]", i % 9 === 0 ? "bg-primary" : "bg-wave")} style={{ height: `${b * 100}%` }} />
         ))}
@@ -112,12 +112,12 @@ export function FeedPost({
       viewport={{ once: true, margin: "-60px" }}
       transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
       className={cn(
-        "overflow-hidden rounded-lg border bg-card transition-colors",
+        "overflow-hidden rounded-lg border bg-card transition-colors lg:grid lg:grid-cols-[220px_minmax(0,1fr)] lg:grid-rows-[auto_auto_auto_1fr]",
         isCurrent ? "border-primary/50" : "border-border",
       )}
     >
       {/* Autor */}
-      <header className="flex items-center gap-3 px-4 py-3">
+      <header className="flex items-center gap-3 px-4 py-3 lg:col-start-2 lg:row-start-1 lg:pb-1">
         <Link href={`/u/${pt.username}`} className="flex min-w-0 flex-1 items-center gap-3">
           <span className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-elevated text-sm font-semibold text-chip">
             {avatar ? (
@@ -141,16 +141,16 @@ export function FeedPost({
       </header>
 
       {/* Portada */}
-      <Link href={`/tema/${track.id}`} className="block border-y border-border" aria-label={`Abrir ${track.title}`}>
+      <Link href={`/tema/${track.id}`} className="block border-y border-border lg:col-start-1 lg:row-span-4 lg:row-start-1 lg:h-[220px] lg:border-y-0 lg:border-r" aria-label={`Abrir ${track.title}`}>
         {pt.coverUrl ? (
-          <Cover src={pt.coverUrl} alt={`Portada de ${track.title}`} className="w-full rounded-none border-0" />
+          <Cover src={pt.coverUrl} alt={`Portada de ${track.title}`} className="w-full rounded-none border-0 lg:size-[220px]" />
         ) : (
           <NoCoverArt track={track} />
         )}
       </Link>
 
       {/* Reproductor */}
-      <div className="flex items-center gap-3 px-4 pt-4">
+      <div className="flex items-center gap-3 px-4 pt-4 lg:col-start-2 lg:row-start-3 lg:pt-1">
         <PlayButton
           size="sm"
           playing={isCurrent && isPlaying}
@@ -164,7 +164,7 @@ export function FeedPost({
       </div>
 
       {/* Acciones */}
-      <div className="flex items-center gap-1 px-2 pt-2">
+      <div className="flex items-center gap-1 px-2 pt-2 lg:col-start-2 lg:row-start-4 lg:self-end lg:pt-0 lg:pb-1">
         <button
           type="button"
           onClick={onLike}
@@ -211,14 +211,14 @@ export function FeedPost({
       </div>
 
       {/* Texto */}
-      <div className="flex flex-col gap-2.5 px-4 pt-1 pb-4">
-        <h3 className="flex items-center gap-2 text-subtitle font-semibold">
+      <div className="flex flex-col gap-2.5 px-4 pt-1 pb-4 lg:col-start-2 lg:row-start-2 lg:flex-row lg:items-center lg:gap-3 lg:pt-0 lg:pb-1">
+        <h3 className="flex min-w-0 items-center gap-2 text-subtitle font-semibold">
           {isCurrent && <Equalizer playing={isPlaying} />}
           <Link href={`/tema/${track.id}`} className="truncate hover:underline underline-offset-4">
             {track.title}
           </Link>
         </h3>
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap gap-1.5 lg:shrink-0 lg:flex-nowrap">
           {track.mood && <Tag>{track.mood}</Tag>}
           {track.bpm && <Tag mono>{track.bpm} BPM</Tag>}
           {track.musical_key && <Tag mono>{track.musical_key}</Tag>}

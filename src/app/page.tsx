@@ -17,6 +17,7 @@ import { toPlayerTrack, usePlayer } from "@/components/player/player-provider";
 import { Cover } from "@/components/tracks/cover";
 import { Equalizer } from "@/components/tracks/equalizer";
 import { FeedPost } from "@/components/tracks/feed-post";
+import { kindIcon } from "@/components/mute/studio-icons";
 import { kindLabel, PostCard } from "@/components/tracks/post-card";
 import { EmptyState, ErrorState } from "@/components/tracks/states";
 import { Button } from "@/components/ui/button";
@@ -154,7 +155,7 @@ function HomeFeed({ genre, ranking, posts }: { genre: string | null; ranking: Ra
   return (
     <section className="mx-auto flex w-full max-w-xl flex-col gap-5 pt-5 pb-10 lg:max-w-[600px]">
           {feed.tracks.length === 0 && feed.loading ? (
-            [0, 1].map((i) => <Skeleton key={i} className="aspect-[4/5] w-full rounded-lg bg-card" />)
+            [0, 1, 2].map((i) => <Skeleton key={i} className={cn("aspect-[4/5] w-full rounded-lg bg-card lg:aspect-auto lg:h-[222px]", i === 2 && "hidden lg:block")} />)
           ) : feed.tracks.length === 0 && feed.error ? (
             <ErrorState message={feed.error} onRetry={() => void feed.loadMore()} />
           ) : items.length === 0 ? (
@@ -390,7 +391,13 @@ function SideColumn({ ranking, posts }: { ranking: RankRow[] | null; posts: Post
             {posts.slice(0, 4).map((p) => (
               <li key={p.id} className="group relative flex flex-col gap-1.5 py-3">
                 <div className="flex items-center justify-between gap-3">
-                  <span className="section-label text-primary">{kindLabel[p.kind]}</span>
+                  <span className="section-label flex items-center gap-1.5 text-primary">
+                    {(() => {
+                      const Icon = kindIcon[p.kind];
+                      return <Icon className="size-3.5" />;
+                    })()}
+                    {kindLabel[p.kind]}
+                  </span>
                   <span className="data text-[11px] text-muted-foreground">{timeAgo(p.created_at)}</span>
                 </div>
                 <Link href={`/tablon/${p.id}`} className="line-clamp-2 text-sm text-chip after:absolute after:inset-0 group-hover:text-foreground">

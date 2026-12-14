@@ -6,6 +6,7 @@ import { Plus } from "lucide-react";
 import { useAccountGate } from "@/components/auth/account-gate";
 import { TopBar } from "@/components/layout/top-bar";
 import { ChipButton } from "@/components/mute/tag";
+import { kindIcon } from "@/components/mute/studio-icons";
 import { kindLabel, PostCard } from "@/components/tracks/post-card";
 import { EmptyState, ErrorState } from "@/components/tracks/states";
 import { Button } from "@/components/ui/button";
@@ -45,7 +46,11 @@ export default function TablonPage() {
               Todos
             </ChipButton>
             {KINDS.map((k) => (
-              <ChipButton key={k} active={kind === k} onClick={() => setKind(kind === k ? null : k)}>
+              <ChipButton key={k} active={kind === k} onClick={() => setKind(kind === k ? null : k)} className="gap-1.5">
+                {(() => {
+                  const Icon = kindIcon[k];
+                  return <Icon className="size-3.5" />;
+                })()}
                 {kindLabel[k]}
               </ChipButton>
             ))}

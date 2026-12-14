@@ -17,6 +17,7 @@ import { createPost } from "@/lib/actions";
 import { friendlyError, GENRES } from "@/lib/format";
 import type { Post } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { kindIcon } from "@/components/mute/studio-icons";
 
 const KINDS: { value: Post["kind"]; label: string; hint: string; placeholder: string }[] = [
   { value: "cantante", label: "Busco cantante", hint: "Tengo el beat", placeholder: "Tengo un beat de drill oscuro a 142, busco alguien que le meta voz…" },
@@ -83,7 +84,13 @@ export default function PostearPage() {
                     kind === k.value ? "border-primary bg-primary/10" : "border-border bg-card hover:border-wave",
                   )}
                 >
-                  <span className="text-sm font-semibold">{k.label}</span>
+                  <span className="flex items-center gap-2 text-sm font-semibold">
+                    {(() => {
+                      const Icon = kindIcon[k.value];
+                      return <Icon className={cn("size-4", kind === k.value ? "text-primary" : "text-muted-foreground")} />;
+                    })()}
+                    {k.label}
+                  </span>
                   <span className="text-xs text-muted-foreground">{k.hint}</span>
                 </button>
               ))}

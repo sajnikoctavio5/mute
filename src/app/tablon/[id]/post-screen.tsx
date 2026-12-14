@@ -15,6 +15,7 @@ import { TopBar } from "@/components/layout/top-bar";
 import { SectionHeader } from "@/components/mute/section-header";
 import { Tag } from "@/components/mute/tag";
 import { ReportDialog } from "@/components/social/report-dialog";
+import { kindIcon } from "@/components/mute/studio-icons";
 import { kindLabel } from "@/components/tracks/post-card";
 import { EmptyState, ErrorState } from "@/components/tracks/states";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -31,6 +32,7 @@ import { addPostReply, deletePost, deletePostReply, updatePost } from "@/lib/act
 import { friendlyError, timeAgo } from "@/lib/format";
 import { getPost, getPostReplies } from "@/lib/queries";
 import { shareLink } from "@/lib/share";
+import { cn } from "@/lib/utils";
 import type { PostReply } from "@/lib/types";
 import { useAsync } from "@/lib/use-async";
 
@@ -200,7 +202,13 @@ export function PostScreen() {
               className="flex flex-col gap-5"
             >
               <div className="flex items-center justify-between gap-3">
-                <span className={p.closed ? "section-label" : "section-label text-primary"}>{kindLabel[p.kind]}</span>
+                <span className={cn("section-label flex items-center gap-2", !p.closed && "text-primary")}>
+                  {(() => {
+                    const Icon = kindIcon[p.kind];
+                    return <Icon className="size-4" />;
+                  })()}
+                  {kindLabel[p.kind]}
+                </span>
                 {p.closed && <Tag>Resuelto</Tag>}
               </div>
               <p className="text-lead break-words whitespace-pre-line text-foreground">{p.body}</p>

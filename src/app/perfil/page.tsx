@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 
 import { useAccountGate } from "@/components/auth/account-gate";
-import { ScreenSkeleton } from "@/components/tracks/screen-skeleton";
+import { ProfilePageSkeleton as ScreenSkeleton } from "@/components/tracks/screen-skeleton";
 
 /** /perfil lleva a tu perfil público (o a entrar, si no tenés cuenta). */
 export default function MiPerfilPage() {

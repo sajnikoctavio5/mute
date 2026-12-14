@@ -47,6 +47,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { ProfileScreenSkeleton } from "@/components/tracks/screen-skeleton";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatNumber, friendlyError } from "@/lib/format";
 import { getProfileByUsername, getProfileStats, getTracksByUser } from "@/lib/queries";
@@ -186,11 +187,7 @@ export function ProfileScreen() {
 
       <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-gutter pt-4 lg:max-w-[935px] lg:pt-8">
         {profile.loading ? (
-          <div className="flex flex-col gap-5">
-            <Skeleton className="size-24 rounded-lg bg-card" />
-            <Skeleton className="h-10 w-2/3 bg-card" />
-            <Skeleton className="h-20 w-full bg-card" />
-          </div>
+          <ProfileScreenSkeleton />
         ) : profile.error ? (
           <ErrorState message={profile.error} onRetry={profile.reload} />
         ) : !p ? (
