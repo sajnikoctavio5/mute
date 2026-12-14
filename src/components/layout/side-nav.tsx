@@ -10,6 +10,7 @@ import { Logo } from "@/components/mute/logo";
 import { usePlayer } from "@/components/player/player-provider";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { useCartCount } from "@/lib/cart";
 import { getUnreadCount } from "@/lib/queries";
 import { useAsync } from "@/lib/use-async";
 import { cn } from "@/lib/utils";
@@ -58,6 +59,7 @@ function SideFrame({ pathname }: { pathname: string | null }) {
   const uid = session?.user.id;
   const unread = useAsync(() => (uid ? getUnreadCount(uid) : Promise.resolve(0)), [uid, pathname]);
   const count = unread.data ?? 0;
+  const cartCount = useCartCount();
   const myProfile = me ? `/u/${me.username}` : null;
   const name = me?.display_name || me?.username || "";
 
@@ -104,6 +106,11 @@ function SideFrame({ pathname }: { pathname: string | null }) {
             <>
               <Icon className="size-[18px]" strokeWidth={active ? 2 : 1.5} />
               <span className="flex-1 text-left">{label}</span>
+              {baseHref === "/carrito" && cartCount > 0 && (
+                <span className="data flex h-[18px] min-w-[18px] items-center justify-center rounded-xs bg-chip px-1 text-[10px] font-medium text-background">
+                  {cartCount > 99 ? "99+" : cartCount}
+                </span>
+              )}
               {baseHref === "/notificaciones" && count > 0 && (
                 <span className="data flex h-[18px] min-w-[18px] items-center justify-center rounded-xs bg-primary px-1 text-[10px] font-medium text-white">
                   {count > 99 ? "99+" : count}

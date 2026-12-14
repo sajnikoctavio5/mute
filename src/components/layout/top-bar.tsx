@@ -2,13 +2,13 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Bell, Search } from "lucide-react";
+import { ArrowLeft, Bell, Search, ShoppingCart } from "lucide-react";
 
 import { useAccountGate } from "@/components/auth/account-gate";
 import { Logo } from "@/components/mute/logo";
+import { useCartCount } from "@/lib/cart";
 import { getUnreadCount } from "@/lib/queries";
 import { useAsync } from "@/lib/use-async";
-import { cn } from "@/lib/utils";
 
 const iconButton =
   "relative flex size-10 items-center justify-center rounded-md border border-border text-chip transition-colors hover:border-wave hover:bg-card";
@@ -23,6 +23,7 @@ export function TopBar({ back, title, right }: { back?: boolean; title?: string;
   const uid = session?.user.id;
   const unread = useAsync(() => (uid && right === undefined ? getUnreadCount(uid) : Promise.resolve(0)), [uid, right === undefined]);
   const count = unread.data ?? 0;
+  const cartCount = useCartCount();
 
   return (
     <header
@@ -55,10 +56,19 @@ export function TopBar({ back, title, right }: { back?: boolean; title?: string;
         )}
         {title && <span className="section-label truncate">{title}</span>}
         {right ?? (
+          <div className="flex items-center gap-2 lg:hidden">
+          {cartCount > 0 && (
+            <Link href="/carrito" aria-label={`Carrito, ${cartCount} en total`} className={iconButton}>
+              <ShoppingCart className="size-[18px]" strokeWidth={1.5} />
+              <span className="data absolute -top-1.5 -right-1.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-xs bg-chip px-1 text-[10px] font-medium text-background">
+                {cartCount > 99 ? "99+" : cartCount}
+              </span>
+            </Link>
+          )}
           <button
             type="button"
             aria-label={count ? `Notificaciones, ${count} sin leer` : "Notificaciones"}
-            className={cn(iconButton, "lg:hidden")}
+            className={iconButton}
             onClick={() => requireAccount("notificaciones", () => router.push("/notificaciones"))}
           >
             <Bell className="size-[18px]" strokeWidth={1.5} />
@@ -68,6 +78,7 @@ export function TopBar({ back, title, right }: { back?: boolean; title?: string;
               </span>
             )}
           </button>
+          </div>
         )}
       </div>
     </header>

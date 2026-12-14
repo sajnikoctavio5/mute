@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
-import { Download, Flag, Heart, MessageCircle, MoreHorizontal, Pencil, Share2, ShoppingBag, Trash2, X } from "lucide-react";
+import { Check, Download, Flag, Heart, MessageCircle, MoreHorizontal, Pencil, Plus, Share2, ShoppingBag, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 
 import { useAccountGate } from "@/components/auth/account-gate";
@@ -14,6 +14,7 @@ import { ReportDialog } from "@/components/social/report-dialog";
 import { deleteTrack, getMyLike, getMyRating, getTrackStats, rateTrack, setLike } from "@/lib/actions";
 import { SaveOfflineButton } from "@/components/tracks/save-offline-button";
 import { ownMasterUrl, removeOwnFile } from "@/lib/storage";
+import { addToCart, getCartFormats, removeFromCart, type Format } from "@/lib/cart";
 import { cn } from "@/lib/utils";
 import { TopBar } from "@/components/layout/top-bar";
 import { SectionHeader } from "@/components/mute/section-header";
@@ -89,6 +90,25 @@ export function TrackScreen() {
       toast.success(prev == null ? "¡Gracias por calificar!" : "Calificación actualizada.");
     } catch (err) {
       mine.setData((m) => ({ liked: m?.liked ?? false, stars: prev }));
+      toast.error(friendlyError(err));
+    }
+  }
+
+  const cart = useAsync(() => (uid ? getCartFormats(uid, id) : Promise.resolve([] as Format[])), [id, uid]);
+  const inCartFormats = cart.data ?? [];
+
+  async function toggleCart(format: Format) {
+    if (!uid || !track) return;
+    const inCart = inCartFormats.includes(format);
+    cart.setData((f) => (inCart ? (f ?? []).filter((x) => x !== format) : [...(f ?? []), format]));
+    try {
+      if (inCart) await removeFromCart(uid, track.id, format);
+      else {
+        await addToCart(uid, track.id, format);
+        toast.success(`${format.toUpperCase()} agregado al carrito.`);
+      }
+    } catch (err) {
+      cart.reload();
       toast.error(friendlyError(err));
     }
   }
@@ -239,17 +259,63 @@ export function TrackScreen() {
                     <span className="section-label text-muted-foreground">A la venta</span>
                     <div className="grid grid-cols-2 gap-2">
                       {([
-                        ["MP3", track.price_mp3_ars],
-                        ["WAV", track.price_wav_ars],
+                        ["mp3", track.price_mp3_ars],
+                        ["wav", track.price_wav_ars],
                       ] as const)
                         .filter(([, p]) => p != null)
-                        .map(([label, p]) => (
-                          <div key={label} className="flex items-center justify-between rounded-md border border-border bg-card px-4 py-3">
-                            <span className="data text-xs text-muted-foreground">{label}</span>
-                            <span className="data text-sm font-medium text-primary">{formatPrice(p!)}</span>
-                          </div>
-                        ))}
+                        .map(([format, p]) => {
+                          const inCart = inCartFormats.includes(format);
+                          const content = (
+                            <>
+                              <span className="flex flex-col items-start gap-0.5">
+                                <span className="data text-xs text-muted-foreground">{format.toUpperCase()}</span>
+                                <span className="data text-sm font-medium text-primary">{formatPrice(p!)}</span>
+                              </span>
+                              {!isOwner &&
+                                (inCart ? (
+                                  <Check className="size-4 text-primary" strokeWidth={2} />
+                                ) : (
+                                  <Plus className="size-4 text-chip" strokeWidth={1.5} />
+                                ))}
+                            </>
+                          );
+                          const box = "flex items-center justify-between rounded-md border bg-card px-4 py-3 text-left";
+                          return isOwner ? (
+                            <div key={format} className={cn(box, "border-border")}>
+                              {content}
+                            </div>
+                          ) : (
+                            <button
+                              key={format}
+                              type="button"
+                              aria-pressed={inCart}
+                              aria-label={`${inCart ? "Sacar del" : "Agregar al"} carrito el ${format.toUpperCase()}`}
+                              onClick={() => requireAccount("comprar", () => void toggleCart(format))}
+                              className={cn(
+                                box,
+                                "transition-colors",
+                                inCart ? "border-primary/60" : "border-border hover:border-wave",
+                              )}
+                            >
+                              {content}
+                            </button>
+                          );
+                        })}
                     </div>
+                    {!isOwner && (
+                      <p className="text-xs text-muted-foreground">
+                        {inCartFormats.length ? (
+                          <>
+                            Está en tu carrito.{" "}
+                            <Link href="/carrito" className="text-chip underline underline-offset-2">
+                              Ver carrito
+                            </Link>
+                          </>
+                        ) : (
+                          "Tocá un formato para sumarlo al carrito."
+                        )}
+                      </p>
+                    )}
                   </div>
                 )}
 
@@ -285,8 +351,10 @@ export function TrackScreen() {
                         <Download strokeWidth={1.5} /> Tu archivo
                       </Button>
                     ) : (
-                      <Button variant="outline" disabled title="Los cobros se activan muy pronto">
-                        <ShoppingBag strokeWidth={1.5} /> <span className="data">{priceLabel(track)}</span>
+                      <Button variant="outline" asChild className={cn(inCartFormats.length > 0 && "border-primary/60 text-primary hover:text-primary")}>
+                        <Link href="/carrito">
+                          <ShoppingBag strokeWidth={1.5} /> <span className="data">{inCartFormats.length ? "Carrito" : priceLabel(track)}</span>
+                        </Link>
                       </Button>
                     )
                   ) : track.allow_download ? (

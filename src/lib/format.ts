@@ -76,6 +76,9 @@ export function friendlyError(err: unknown) {
   }
   if (code === "42501" || /row-level security|permission denied/i.test(msg))
     return "No podés hacer eso (puede que esta persona te haya bloqueado).";
+  if (msg.includes("cart_own")) return "No podés comprar tu propio beat.";
+  if (msg.includes("cart_full")) return "El carrito tiene un máximo de 50 cosas.";
+  if (msg.includes("cart_invalid")) return "Ese formato ya no está a la venta.";
   if (/tracks_price_min/.test(msg)) return "El precio mínimo es $100.";
   if (/tracks_format_needs_file/.test(msg)) return "Cada formato que vendés necesita su archivo.";
   if (code === "23514" || /violates check constraint/i.test(msg)) return "Revisá los datos: algún campo no es válido.";
