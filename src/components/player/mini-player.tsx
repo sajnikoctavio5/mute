@@ -6,6 +6,7 @@ import { ArrowUpRight, MessageCircle, SkipBack, SkipForward } from "lucide-react
 
 import { Cover } from "@/components/tracks/cover";
 import { PlayButton } from "@/components/player/play-button";
+import { PlayerLikeButton } from "@/components/player/player-like-button";
 import { SeekBar } from "@/components/player/seek-bar";
 import { usePlayer, usePlayerTime } from "@/components/player/player-provider";
 
@@ -40,6 +41,7 @@ export function MiniPlayer() {
                   <span className="truncate text-xs text-muted-foreground">@{current.username}</span>
                 </div>
               </Link>
+              <PlayerLikeButton trackId={current.id} />
               <PlayButton size="sm" playing={isPlaying} onClick={toggle} />
               <button
                 type="button"
@@ -89,6 +91,7 @@ export function MiniPlayer() {
             </div>
 
             <div className="flex items-center justify-end gap-2">
+              <PlayerLikeButton trackId={current.id} className="border border-border hover:border-wave" />
               <Link
                 href={`/tema/${current.id}#comentarios`}
                 className="inline-flex h-9 items-center gap-1.5 rounded-sm border border-border px-3 text-[13px] text-chip transition-colors hover:border-wave hover:bg-elevated"

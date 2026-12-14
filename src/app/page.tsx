@@ -22,6 +22,7 @@ import { EmptyState, ErrorState } from "@/components/tracks/states";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getMyLikes, setLike } from "@/lib/actions";
+import { emitLike, useLikeEvents } from "@/lib/like-events";
 import { formatNumber, friendlyError, GENRES, mergeOptions, timeAgo } from "@/lib/format";
 import { getCounts, getOpenPosts, getLatestTracks, getUsedStylesAndMoods, getWeeklyRanking } from "@/lib/queries";
 import type { Post, Track } from "@/lib/types";
@@ -103,26 +104,35 @@ function HomeFeed({ genre, ranking, posts }: { genre: string | null; ranking: Ra
     };
   }, [uid, idsKey]);
 
+  function applyLike(trackId: string, on: boolean) {
+    setLiked((s) => {
+      const n = new Set(s);
+      if (on) n.add(trackId);
+      else n.delete(trackId);
+      return n;
+    });
+    feed.setTracks((list) =>
+      list.map((t) => (t.id === trackId ? { ...t, likes_count: Math.max(0, t.likes_count + (on ? 1 : -1)) } : t)),
+    );
+  }
+
+  // Like dado desde la barra de reproducción o la pantalla del tema: se refleja en el feed.
+  useLikeEvents("feed", (e) => {
+    if (liked.has(e.trackId) !== e.liked) applyLike(e.trackId, e.liked);
+  });
+
   function toggleLike(track: Track) {
     requireAccount("like", () => {
       if (!uid) return;
       const next = !liked.has(track.id);
-      const apply = (on: boolean) => {
-        setLiked((s) => {
-          const n = new Set(s);
-          if (on) n.add(track.id);
-          else n.delete(track.id);
-          return n;
-        });
-        feed.setTracks((list) =>
-          list.map((t) => (t.id === track.id ? { ...t, likes_count: Math.max(0, t.likes_count + (on ? 1 : -1)) } : t)),
-        );
-      };
-      apply(next);
-      setLike(track.id, uid, next).catch((err) => {
-        apply(!next);
-        toast.error(friendlyError(err));
-      });
+      applyLike(track.id, next);
+      setLike(track.id, uid, next).then(
+        () => emitLike({ trackId: track.id, liked: next, source: "feed" }),
+        (err) => {
+          applyLike(track.id, !next);
+          toast.error(friendlyError(err));
+        },
+      );
     });
   }
 

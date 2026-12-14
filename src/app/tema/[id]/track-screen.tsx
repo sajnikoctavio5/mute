@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
-import { Check, Download, Flag, Heart, MessageCircle, MoreHorizontal, Pencil, Plus, Share2, ShoppingBag, Trash2, X } from "lucide-react";
+import { ArrowRight, Check, Download, Flag, Heart, MessageCircle, MoreHorizontal, Pencil, Share2, ShoppingBag, ShoppingCart, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 
 import { useAccountGate } from "@/components/auth/account-gate";
@@ -14,6 +14,7 @@ import { ReportDialog } from "@/components/social/report-dialog";
 import { deleteTrack, getMyLike, getMyRating, getTrackStats, rateTrack, setLike } from "@/lib/actions";
 import { SaveOfflineButton } from "@/components/tracks/save-offline-button";
 import { ownMasterUrl, removeOwnFile } from "@/lib/storage";
+import { emitLike, useLikeEvents } from "@/lib/like-events";
 import { addToCart, getCartFormats, removeFromCart, type Format } from "@/lib/cart";
 import { cn } from "@/lib/utils";
 import { TopBar } from "@/components/layout/top-bar";
@@ -64,6 +65,13 @@ export function TrackScreen() {
   const isCurrent = !!pt && current?.id === pt.id;
   const isOwner = !!uid && track?.user_id === uid;
 
+  // Like dado desde la barra de reproducción o el feed: se refleja acá sin recargar.
+  useLikeEvents("track", (e) => {
+    if (e.trackId !== id) return;
+    mine.setData((m) => ({ stars: m?.stars ?? null, liked: e.liked }));
+    setData((t) => (t ? { ...t, likes_count: Math.max(0, t.likes_count + (e.liked ? 1 : -1)) } : t));
+  });
+
   async function toggleLike() {
     if (!uid || !track) return;
     const next = !liked;
@@ -71,6 +79,7 @@ export function TrackScreen() {
     setData((t) => (t ? { ...t, likes_count: Math.max(0, t.likes_count + (next ? 1 : -1)) } : t));
     try {
       await setLike(track.id, uid, next);
+      emitLike({ trackId: track.id, liked: next, source: "track" });
     } catch (err) {
       mine.setData((m) => ({ stars: m?.stars ?? null, liked: !next }));
       setData((t) => (t ? { ...t, likes_count: Math.max(0, t.likes_count + (next ? -1 : 1)) } : t));
@@ -257,7 +266,7 @@ export function TrackScreen() {
                 {track.price_ars != null && (
                   <div className="flex flex-col gap-2">
                     <span className="section-label text-muted-foreground">A la venta</span>
-                    <div className="grid grid-cols-2 gap-2">
+                    <div className="flex flex-col divide-y divide-border rounded-lg border border-border bg-card">
                       {([
                         ["mp3", track.price_mp3_ars],
                         ["wav", track.price_wav_ars],
@@ -265,56 +274,39 @@ export function TrackScreen() {
                         .filter(([, p]) => p != null)
                         .map(([format, p]) => {
                           const inCart = inCartFormats.includes(format);
-                          const content = (
-                            <>
-                              <span className="flex flex-col items-start gap-0.5">
-                                <span className="data text-xs text-muted-foreground">{format.toUpperCase()}</span>
-                                <span className="data text-sm font-medium text-primary">{formatPrice(p!)}</span>
+                          return (
+                            <div key={format} className="flex items-center gap-3 px-4 py-3">
+                              <span className="data flex h-8 w-11 shrink-0 items-center justify-center rounded-xs border border-wave text-[11px] text-chip">
+                                {format.toUpperCase()}
                               </span>
-                              {!isOwner &&
-                                (inCart ? (
-                                  <Check className="size-4 text-primary" strokeWidth={2} />
-                                ) : (
-                                  <Plus className="size-4 text-chip" strokeWidth={1.5} />
-                                ))}
-                            </>
-                          );
-                          const box = "flex items-center justify-between rounded-md border bg-card px-4 py-3 text-left";
-                          return isOwner ? (
-                            <div key={format} className={cn(box, "border-border")}>
-                              {content}
-                            </div>
-                          ) : (
-                            <button
-                              key={format}
-                              type="button"
-                              aria-pressed={inCart}
-                              aria-label={`${inCart ? "Sacar del" : "Agregar al"} carrito el ${format.toUpperCase()}`}
-                              onClick={() => requireAccount("comprar", () => void toggleCart(format))}
-                              className={cn(
-                                box,
-                                "transition-colors",
-                                inCart ? "border-primary/60" : "border-border hover:border-wave",
+                              <span className="data flex-1 text-base font-semibold">{formatPrice(p!)}</span>
+                              {isOwner ? (
+                                <span className="text-xs text-muted-foreground">Tu beat</span>
+                              ) : inCart ? (
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  aria-label={`Sacar del carrito el ${format.toUpperCase()}`}
+                                  className="border-primary/60 text-primary hover:text-primary"
+                                  onClick={() => void toggleCart(format)}
+                                >
+                                  <Check strokeWidth={2} /> En el carrito
+                                </Button>
+                              ) : (
+                                <Button size="sm" onClick={() => requireAccount("comprar", () => void toggleCart(format))}>
+                                  <ShoppingCart strokeWidth={1.75} /> Agregar al carrito
+                                </Button>
                               )}
-                            >
-                              {content}
-                            </button>
+                            </div>
                           );
                         })}
                     </div>
-                    {!isOwner && (
-                      <p className="text-xs text-muted-foreground">
-                        {inCartFormats.length ? (
-                          <>
-                            Está en tu carrito.{" "}
-                            <Link href="/carrito" className="text-chip underline underline-offset-2">
-                              Ver carrito
-                            </Link>
-                          </>
-                        ) : (
-                          "Tocá un formato para sumarlo al carrito."
-                        )}
-                      </p>
+                    {!isOwner && inCartFormats.length > 0 && (
+                      <Button asChild variant="outline" className="w-full">
+                        <Link href="/carrito">
+                          Ir al carrito <ArrowRight strokeWidth={1.5} />
+                        </Link>
+                      </Button>
                     )}
                   </div>
                 )}
