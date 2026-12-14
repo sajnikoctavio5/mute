@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowUpRight, Headphones, Loader2, Plus } from "lucide-react";
+import { ArrowUpRight, Headphones, Heart, Loader2, Plus } from "lucide-react";
 import { toast } from "sonner";
 
 import { useAccountGate } from "@/components/auth/account-gate";
@@ -10,10 +10,12 @@ import { PianoRoll } from "@/components/decor/piano-roll";
 import { SynthPanel } from "@/components/decor/synth-panel";
 import { TopBar } from "@/components/layout/top-bar";
 import { Eyebrow } from "@/components/mute/eyebrow";
+import { LogoStamp } from "@/components/mute/logo";
 import { ChipButton } from "@/components/mute/tag";
 import { PlayButton } from "@/components/player/play-button";
 import { toPlayerTrack, usePlayer } from "@/components/player/player-provider";
 import { Cover } from "@/components/tracks/cover";
+import { Equalizer } from "@/components/tracks/equalizer";
 import { FeedPost } from "@/components/tracks/feed-post";
 import { kindLabel, PostCard } from "@/components/tracks/post-card";
 import { EmptyState, ErrorState } from "@/components/tracks/states";
@@ -246,7 +248,8 @@ function HomeFeed({ genre, ranking, posts }: { genre: string | null; ranking: Ra
             <ErrorState message={feed.error} onRetry={() => void feed.loadMore()} />
           )}
           {feed.tracks.length > 0 && !feed.hasMore && (
-            <div className="flex flex-col items-center gap-3 py-6 text-center">
+            <div className="flex flex-col items-center gap-3 py-10 text-center">
+              <LogoStamp className="mb-6" />
               <span className="section-label">Llegaste al final</span>
               <Link
                 href="/tablon"
@@ -264,72 +267,126 @@ function HomeFeed({ genre, ranking, posts }: { genre: string | null; ranking: Ra
 function SideColumn({ ranking, posts }: { ranking: RankRow[] | null; posts: Post[] | null }) {
   const { current, isPlaying, playOrToggle } = usePlayer();
   const rankQueue = useMemo(() => (ranking ?? []).map((r) => toPlayerTrack(r.track)), [ranking]);
+  const rows = (ranking ?? []).slice(0, 6);
 
   return (
     <aside
-      className="sticky hidden flex-col gap-8 pt-5 lg:flex"
-      style={{ top: "calc(4rem + env(safe-area-inset-top) + 1rem)" }}
+      className="sticky hidden flex-col gap-10 lg:flex"
+      // Misma altura que la fila de géneros: los dos encabezados quedan en la misma línea al bajar.
+      style={{ top: "calc(4rem + env(safe-area-inset-top))" }}
       aria-label="Ranking y tablón"
     >
       {/* ---------- Ranking ---------- */}
-      <section className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4">
-        <div className="flex flex-col gap-1.5">
-          <span className="section-label">Likes + plays · 7 días</span>
-          <h2 className="font-display-expanded text-base">Ranking de la semana</h2>
+      <section className="flex flex-col">
+        <div className="flex items-center justify-between gap-3 border-b border-border py-3">
+          <h2 className="font-display-expanded flex h-8 items-center gap-2 text-sm">
+            <span className="size-1.5 rounded-[1px] bg-primary" aria-hidden />
+            Ranking de la semana
+          </h2>
+          <span className="section-label">7 días</span>
         </div>
+
         {ranking === null ? (
-          <div className="flex flex-col gap-2">
-            {[0, 1, 2, 3].map((i) => (
-              <Skeleton key={i} className="h-12 w-full bg-elevated" />
+          <div className="flex flex-col gap-2 pt-4">
+            <Skeleton className="h-[88px] w-full bg-card" />
+            {[0, 1, 2].map((i) => (
+              <Skeleton key={i} className="h-11 w-full bg-card" />
             ))}
           </div>
-        ) : ranking.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Esta semana todavía no hay movimiento. Subí algo y arrancá vos.</p>
+        ) : rows.length === 0 ? (
+          <p className="pt-4 text-sm text-muted-foreground">Esta semana todavía no hay movimiento. Subí algo y arrancá vos.</p>
         ) : (
-          <ol className="-mx-2 flex flex-col">
-            {ranking.slice(0, 6).map(({ track }, pos) => {
+          <ol className="flex flex-col pt-3">
+            {rows.map(({ track, weekLikes }, pos) => {
               const pt = rankQueue[pos];
-              const playing = current?.id === track.id && isPlaying;
+              const isCurrent = current?.id === track.id;
+              const playing = isCurrent && isPlaying;
+              const first = pos === 0;
               return (
-                <li key={track.id} className="group relative flex items-center gap-3 rounded-sm px-2 py-1.5 transition-colors hover:bg-elevated">
-                  <span className={cn("data w-5 shrink-0 text-right text-xs", pos < 3 ? "text-primary" : "text-muted-foreground")}>
-                    {pos + 1}
+                <li
+                  key={track.id}
+                  className={cn(
+                    "group relative flex items-center gap-3 rounded-md transition-colors",
+                    first ? "mb-2 border border-border bg-card p-3 hover:border-wave" : "px-1 py-2 hover:bg-card",
+                  )}
+                >
+                  <span
+                    className={cn(
+                      "data shrink-0 text-right tabular-nums",
+                      first ? "hidden" : "w-6 text-xs",
+                      pos < 3 ? "text-primary" : "text-muted-foreground",
+                    )}
+                  >
+                    {String(pos + 1).padStart(2, "0")}
                   </span>
-                  <Cover src={pt.coverUrl} alt="" className="size-10 shrink-0 rounded-xs" iconSize="size-4" />
-                  <div className="flex min-w-0 flex-1 flex-col">
-                    <Link href={`/tema/${track.id}`} className="truncate text-sm font-semibold after:absolute after:inset-0">
-                      {track.title}
+                  <div className="relative shrink-0">
+                    <Cover
+                      src={pt.coverUrl}
+                      alt=""
+                      className={first ? "size-16 rounded-sm" : "size-10 rounded-xs"}
+                      iconSize={first ? "size-6" : "size-4"}
+                    />
+                    <PlayButton
+                      size="sm"
+                      className={cn(
+                        "absolute inset-0 m-auto transition-opacity focus-visible:opacity-100",
+                        first ? "size-9" : "size-7 [&_svg]:size-3",
+                        playing ? "opacity-100" : "opacity-0 group-hover:opacity-100",
+                      )}
+                      playing={playing}
+                      label={playing ? `Pausar ${track.title}` : `Reproducir ${track.title}`}
+                      onClick={() => playOrToggle(pt, rankQueue)}
+                    />
+                  </div>
+                  <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                    {first && <span className="section-label text-primary">Número 1</span>}
+                    <Link
+                      href={`/tema/${track.id}`}
+                      className={cn(
+                        "flex items-center gap-2 truncate font-semibold after:absolute after:inset-0",
+                        first ? "text-[15px]" : "text-sm",
+                      )}
+                    >
+                      {isCurrent && <Equalizer playing={isPlaying} />}
+                      <span className="truncate">{track.title}</span>
                     </Link>
                     <span className="truncate text-xs text-muted-foreground">@{pt.username}</span>
                   </div>
-                  <PlayButton
-                    size="sm"
-                    className="relative z-10 shrink-0"
-                    playing={playing}
-                    label={playing ? `Pausar ${track.title}` : `Reproducir ${track.title}`}
-                    onClick={() => playOrToggle(pt, rankQueue)}
-                  />
+                  <span className="data flex shrink-0 flex-col items-end gap-1 text-[11px] text-muted-foreground">
+                    <span className="flex items-center gap-1">
+                      <Headphones className="size-3" strokeWidth={1.5} /> {formatNumber(track.plays)}
+                    </span>
+                    {weekLikes > 0 && (
+                      <span className="flex items-center gap-1">
+                        <Heart className="size-3" strokeWidth={1.5} /> {formatNumber(weekLikes)}
+                      </span>
+                    )}
+                  </span>
                 </li>
               );
             })}
           </ol>
         )}
+        <p className="section-label pt-3 text-[10px] tracking-[0.14em]">Puntaje: likes de la semana ×3 + plays</p>
       </section>
 
       {/* ---------- Tablón ---------- */}
-      <section className="flex flex-col gap-3">
-        <div className="flex items-baseline justify-between gap-3">
-          <h2 className="font-display-expanded text-base">En el tablón</h2>
+      <section className="flex flex-col">
+        <div className="flex items-center justify-between gap-3 border-b border-border pb-3">
+          <h2 className="font-display-expanded flex items-center gap-2 text-sm">
+            <span className="size-1.5 rounded-[1px] bg-chip" aria-hidden />
+            En el tablón
+          </h2>
           <Link href="/tablon" className="section-label hover:text-chip">
             Ver todo
           </Link>
         </div>
         {posts === null ? (
-          <Skeleton className="h-24 w-full bg-card" />
+          <Skeleton className="mt-3 h-24 w-full bg-card" />
         ) : posts.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No hay pedidos abiertos ahora.</p>
+          <p className="pt-3 text-sm text-muted-foreground">No hay pedidos abiertos ahora.</p>
         ) : (
-          <ul className="flex flex-col divide-y divide-border border-y border-border">
+          <ul className="flex flex-col divide-y divide-border border-b border-border">
             {posts.slice(0, 4).map((p) => (
               <li key={p.id} className="group relative flex flex-col gap-1.5 py-3">
                 <div className="flex items-center justify-between gap-3">
