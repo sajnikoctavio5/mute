@@ -10,7 +10,9 @@ import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import {
   STEMS,
+  forgetCrash,
   getStems,
+  lastCrash,
   restoreOriginal,
   separateStems,
   setAllGains,
@@ -48,6 +50,8 @@ export function StemsCard({ trackId, title, pt, canDownload }: { trackId: string
   const { current, play } = usePlayer();
   const { requireAccount } = useAccountGate();
   const [saving, setSaving] = useState<StemName | null>(null);
+  // Si la última separación no terminó, es que el navegador cerró la página (casi siempre por memoria).
+  const [crashed, setCrashed] = useState(() => (typeof window === "undefined" ? null : lastCrash()));
   const mine = s.trackId === trackId;
   const stage = mine ? s.stage : "idle";
   const working = stage in STAGE_TEXT;
@@ -55,6 +59,8 @@ export function StemsCard({ trackId, title, pt, canDownload }: { trackId: string
   const isCurrent = current?.id === trackId;
 
   const start = async () => {
+    setCrashed(null);
+    forgetCrash();
     const ok = await separateStems(trackId, pt.audioUrl);
     if (ok) toast.success("¡Listo! Ya podés armar tu mezcla.");
   };
@@ -115,6 +121,13 @@ export function StemsCard({ trackId, title, pt, canDownload }: { trackId: string
             (unos 170 MB, mejor con wifi) y queda guardado.
             {isTouch() && " En el celu puede tardar varios minutos; en la compu es mucho más rápido."}
           </p>
+          {crashed && (
+            <p role="alert" className="rounded-md border border-dashed border-wave px-3 py-2.5 text-xs">
+              La última vez la página se cerró mientras {(STAGE_TEXT[crashed] ?? "separaba").toLowerCase()}: el dispositivo se
+              quedó sin memoria. Ya lo hice mucho más liviano. Cerrá otras pestañas y apps y probá de nuevo, o hacelo desde la
+              compu.
+            </p>
+          )}
           <Button className="self-start" onClick={() => void start()}>
             <Sparkles strokeWidth={1.5} /> Separar stems
           </Button>

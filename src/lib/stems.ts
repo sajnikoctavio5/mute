@@ -48,7 +48,35 @@ export function getStems(): StemsState {
   return state;
 }
 
+/*
+  Si el navegador se queda sin memoria, Safari cierra la página sin avisar. Antes de cada paso se anota
+  en qué etapa va; si al volver la nota sigue ahí, la separación anterior no terminó (se cerró).
+*/
+const CRASH_KEY = "mute:stems-intento";
+function note(stage: string | null) {
+  try {
+    if (stage) localStorage.setItem(CRASH_KEY, JSON.stringify({ stage, at: Date.now() }));
+    else localStorage.removeItem(CRASH_KEY);
+  } catch {
+    /* sin localStorage: no pasa nada */
+  }
+}
+/** Etapa en la que se cerró la página la última vez (o null si terminó bien). */
+export function lastCrash(): string | null {
+  if (busy) return null;
+  try {
+    const raw = localStorage.getItem(CRASH_KEY);
+    return raw ? ((JSON.parse(raw) as { stage?: string }).stage ?? "separando") : null;
+  } catch {
+    return null;
+  }
+}
+export function forgetCrash() {
+  note(null);
+}
+
 let worker: Worker | null = null;
+let busy = false;
 let mixUrl: string | null = null;
 let originalSrc: string | null = null;
 let mixId = 0;
@@ -70,6 +98,7 @@ function getWorker() {
   worker.onmessage = (e: MessageEvent<WorkerMsg>) => {
     const m = e.data;
     if (m.type === "stage") {
+      if (m.stage !== state.stage) note(m.stage);
       if (state.stage !== "error") set({ stage: m.stage, progress: m.progress });
       return;
     }
@@ -121,14 +150,13 @@ async function decode(audioUrl: string) {
   return { left, right };
 }
 
-let busy = false;
-
 /** Separa el tema en voz, batería, bajo y resto. Devuelve true si salió bien. */
 export async function separateStems(trackId: string, audioUrl: string) {
   if (busy) return false;
   busy = true;
   restoreOriginal();
   set({ trackId, stage: "decodificando", progress: 0, error: null, gains: FULL, usingMix: false, took: null });
+  note("decodificando");
   try {
     const { left, right } = await decode(audioUrl);
     if (state.trackId !== trackId) return false;
@@ -146,6 +174,7 @@ export async function separateStems(trackId: string, audioUrl: string) {
     return false;
   } finally {
     busy = false;
+    note(null);
   }
 }
 

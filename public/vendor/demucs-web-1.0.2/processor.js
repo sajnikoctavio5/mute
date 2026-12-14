@@ -20,13 +20,13 @@ export function standaloneMask(freqOutput) {
 
   const plane = numBins * numFrames;
   for (let t = 0; t < numTracks; t++) {
-    // Cada plano ya está en el mismo orden (bin, frame) que la salida: alcanza con copiar (MUTE).
+    // Cada plano ya está en el mismo orden (bin, frame) que la salida: se usa tal cual, sin copiar (MUTE).
     const base = t * numChannels * plane;
     result.push({
-      leftReal: freqOutput.slice(base, base + plane),
-      leftImag: freqOutput.slice(base + plane, base + 2 * plane),
-      rightReal: freqOutput.slice(base + 2 * plane, base + 3 * plane),
-      rightImag: freqOutput.slice(base + 3 * plane, base + 4 * plane)
+      leftReal: freqOutput.subarray(base, base + plane),
+      leftImag: freqOutput.subarray(base + plane, base + 2 * plane),
+      rightReal: freqOutput.subarray(base + 2 * plane, base + 3 * plane),
+      rightImag: freqOutput.subarray(base + 3 * plane, base + 4 * plane)
     });
   }
 
@@ -341,5 +341,113 @@ export class DemucsProcessor {
       other: outputs[2],
       vocals: outputs[3]
     };
+  }
+
+  /**
+   * Agregado por MUTE: igual que separate(), pero con mucha menos memoria (para celulares).
+   * - Devuelve cada stem en 16 bits intercalados (L R L R…): la mitad que en float.
+   * - El solapamiento entre segmentos se suma en un buffer del tamaño de un segmento y lo que ya
+   *   no cambia se pasa a 16 bits enseguida: no hay copias de todo el tema en float.
+   * - Libera los tensores de cada segmento apenas los usa.
+   * Resultado: { vocals, drums, bass, other } como Int16Array de largo 2 × muestras.
+   */
+  async separateInt16(leftChannel, rightChannel) {
+    if (!this.session) {
+      throw new Error('Model not loaded. Call loadModel() first.');
+    }
+    const T = TRAINING_SAMPLES;
+    const totalSamples = leftChannel.length;
+    const stride = Math.floor(T * (1 - SEGMENT_OVERLAP));
+    const numSegments = Math.max(1, Math.ceil((totalSamples - T) / stride) + 1);
+
+    const out = TRACKS.map(() => new Int16Array(totalSamples * 2));
+    // Ventana móvil de T muestras que arranca en `start`.
+    const accL = TRACKS.map(() => new Float32Array(T));
+    const accR = TRACKS.map(() => new Float32Array(T));
+    const accW = new Float32Array(T);
+    const segLeft = new Float32Array(T);
+    const segRight = new Float32Array(T);
+
+    const toI16 = (v) => {
+      const c = v < -1 ? -1 : v > 1 ? 1 : v;
+      return c < 0 ? c * 0x8000 : c * 0x7fff;
+    };
+
+    let segmentIdx = 0;
+    for (let start = 0; start < totalSamples; start += stride) {
+      const end = Math.min(start + T, totalSamples);
+      const segmentLength = end - start;
+      segLeft.fill(0);
+      segRight.fill(0);
+      segLeft.set(leftChannel.subarray(start, end));
+      segRight.set(rightChannel.subarray(start, end));
+
+      const input = prepareModelInput(segLeft, segRight);
+      const feeds = {};
+      feeds[this.session.inputNames[0]] = new this.ort.Tensor('float32', input.waveform, [1, 2, T]);
+      if (this.session.inputNames.length > 1) {
+        feeds[this.session.inputNames[1]] = new this.ort.Tensor('float32', input.magSpec, [1, 4, MODEL_SPEC_BINS, MODEL_SPEC_FRAMES]);
+      }
+      const results = await this.session.run(feeds);
+
+      let timeData = null, timeShape = null, freqData = null;
+      for (const name of this.session.outputNames) {
+        const tensor = results[name];
+        if (tensor.dims.length === 4 && tensor.dims[2] === 2) {
+          timeData = tensor.data;
+          timeShape = tensor.dims;
+        } else if (tensor.dims.length === 5 && tensor.dims[2] === 4) {
+          freqData = tensor.data;
+        }
+      }
+      if (!timeData) throw new Error('Could not find time-domain output tensor');
+
+      const numChannels = timeShape[2];
+      const samples = timeShape[3];
+      const trackSpecs = freqData ? standaloneMask(freqData) : null;
+
+      // Misma ventana de solapamiento que separate().
+      const half = stride * 0.5;
+      for (let i = 0; i < segmentLength; i++) {
+        accW[i] += Math.min(Math.min(i / half, 1), Math.min((segmentLength - i) / half, 1));
+      }
+      for (let t = 0; t < TRACKS.length; t++) {
+        const freq = trackSpecs ? standaloneIspec(trackSpecs[t], T) : null;
+        const tl = t * numChannels * samples;
+        const tr = tl + samples;
+        const aL = accL[t], aR = accR[t];
+        for (let i = 0; i < segmentLength; i++) {
+          const w = Math.min(Math.min(i / half, 1), Math.min((segmentLength - i) / half, 1));
+          aL[i] += (timeData[tl + i] + (freq ? freq.left[i] || 0 : 0)) * w;
+          aR[i] += (timeData[tr + i] + (freq ? freq.right[i] || 0 : 0)) * w;
+        }
+      }
+      for (const name of this.session.outputNames) results[name].dispose?.();
+
+      // Lo que ya no va a tocar ningún segmento siguiente pasa a 16 bits.
+      const last = start + stride >= totalSamples;
+      const done = last ? segmentLength : Math.min(stride, segmentLength);
+      for (let t = 0; t < TRACKS.length; t++) {
+        const o = out[t], aL = accL[t], aR = accR[t];
+        for (let i = 0; i < done; i++) {
+          const w = accW[i] > 0 ? accW[i] : 1;
+          o[2 * (start + i)] = toI16(aL[i] / w);
+          o[2 * (start + i) + 1] = toI16(aR[i] / w);
+        }
+        // Correr la ventana: lo que falta queda al principio, el resto en cero.
+        aL.copyWithin(0, done);
+        aL.fill(0, T - done);
+        aR.copyWithin(0, done);
+        aR.fill(0, T - done);
+      }
+      accW.copyWithin(0, done);
+      accW.fill(0, T - done);
+
+      segmentIdx++;
+      this.onProgress({ progress: segmentIdx / numSegments, currentSegment: segmentIdx, totalSegments: numSegments });
+      if (last) break;
+    }
+
+    return { drums: out[0], bass: out[1], other: out[2], vocals: out[3] };
   }
 }

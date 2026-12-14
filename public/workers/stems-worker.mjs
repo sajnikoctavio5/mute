@@ -3,6 +3,8 @@
   - Modelo: HTDemucs (Meta, licencia MIT) exportado a ONNX por demucs-web. Separa voz, batería, bajo y resto.
   - Motor: ONNX Runtime Web. Usa la placa de video (WebGPU) si el navegador la tiene; si no, el procesador (WASM).
   - El modelo (~172 MB) se baja una sola vez y queda guardado en el dispositivo (Cache Storage "mute-stems-v1").
+  - Pensado para que entre en la memoria de un celu: el modelo no se duplica, los stems salen en 16 bits
+    y el tema no se copia entero en float (ver separateInt16 en /vendor/demucs-web-1.0.2/processor.js).
   - Todo pasa en el dispositivo de cada persona: no hay servidor ni costo por uso.
 
   Este archivo NO pasa por el armado de Next (vive en /public) a propósito: el minificador ya rompió
@@ -54,7 +56,30 @@ async function loadOrt() {
   throw new Error(`No se pudo cargar el motor de IA (${lastError?.message ?? "sin conexión"})`);
 }
 
-/** Baja el modelo con barra de progreso, o lo saca del dispositivo si ya estaba. */
+/** Cuenta los bytes que pasan, para la barra de progreso. */
+function counting(body, total) {
+  let loaded = 0;
+  let lastReport = 0;
+  return body.pipeThrough(
+    new TransformStream({
+      transform(chunk, controller) {
+        loaded += chunk.byteLength;
+        const now = Date.now();
+        if (now - lastReport > 150) {
+          lastReport = now;
+          stage("descargando", Math.min(0.99, loaded / total));
+        }
+        controller.enqueue(chunk);
+      },
+    }),
+  );
+}
+
+/**
+ * Baja el modelo con barra de progreso, o lo saca del dispositivo si ya estaba.
+ * Para no tener el modelo dos veces en memoria (eso cerraba Safari en el iPhone), la descarga va
+ * directo al disco y después se lee una sola vez.
+ */
 async function loadModelBuffer() {
   let cache = null;
   try {
@@ -71,46 +96,28 @@ async function loadModelBuffer() {
   const res = await fetch(MODEL_URL);
   if (!res.ok || !res.body) throw new Error(`No se pudo bajar el modelo (${res.status})`);
   const total = Number(res.headers.get("Content-Length")) || 172_000_000;
-  const reader = res.body.getReader();
-  const buffer = new Uint8Array(total);
-  let loaded = 0;
-  let chunks = null; // por si el servidor manda más de lo que dijo
-  let lastReport = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    if (!chunks && loaded + value.length <= buffer.length) buffer.set(value, loaded);
-    else {
-      chunks ??= [buffer.subarray(0, loaded)];
-      chunks.push(value);
-    }
-    loaded += value.length;
-    const now = Date.now();
-    if (now - lastReport > 150) {
-      lastReport = now;
-      stage("descargando", Math.min(0.99, loaded / total));
-    }
-  }
-  let model;
-  if (chunks) {
-    const out = new Uint8Array(loaded);
-    let o = 0;
-    for (const c of chunks) {
-      out.set(c, o);
-      o += c.length;
-    }
-    model = out.buffer;
-  } else {
-    model = loaded === buffer.length ? buffer.buffer : buffer.slice(0, loaded).buffer;
-  }
-  stage("descargando", 1);
+  const body = counting(res.body, total);
+
   if (cache) {
-    // Guardarlo puede fallar si el dispositivo no tiene lugar: la próxima vez se baja de nuevo.
-    cache
-      .put(MODEL_URL, new Response(model.slice(0), { headers: { "Content-Type": "application/octet-stream" } }))
-      .catch(() => {});
+    try {
+      await cache.put(MODEL_URL, new Response(body, { headers: { "Content-Type": "application/octet-stream" } }));
+      const saved = await cache.match(MODEL_URL);
+      if (saved) {
+        stage("descargando", 1);
+        return await saved.arrayBuffer();
+      }
+    } catch {
+      // Sin lugar para guardarlo: se baja de nuevo directo a memoria (pasa solo esta vez).
+      const again = await fetch(MODEL_URL);
+      if (!again.ok || !again.body) throw new Error(`No se pudo bajar el modelo (${again.status})`);
+      const buf = await new Response(counting(again.body, total)).arrayBuffer();
+      stage("descargando", 1);
+      return buf;
+    }
   }
-  return model;
+  const buf = await new Response(body).arrayBuffer();
+  stage("descargando", 1);
+  return buf;
 }
 
 async function getProcessor(mobile) {
@@ -146,17 +153,6 @@ async function getProcessor(mobile) {
   processorMobile = mobile;
   processor.gpu = hasGpu;
   return processor;
-}
-
-function toInt16Interleaved(left, right) {
-  const out = new Int16Array(left.length * 2);
-  for (let i = 0, j = 0; i < left.length; i++, j += 2) {
-    const l = left[i] < -1 ? -1 : left[i] > 1 ? 1 : left[i];
-    const r = right[i] < -1 ? -1 : right[i] > 1 ? 1 : right[i];
-    out[j] = l < 0 ? l * 0x8000 : l * 0x7fff;
-    out[j + 1] = r < 0 ? r * 0x8000 : r * 0x7fff;
-  }
-  return out;
 }
 
 /** WAV estéreo de 16 bits a 44,1 kHz con los samples ya intercalados. */
@@ -199,13 +195,8 @@ async function separate({ left, right, mobile }) {
   const p = await getProcessor(mobile);
   stage("separando", 0);
   const t0 = performance.now();
-  const result = await p.separate(left, right);
-  const next = {};
-  for (const name of NAMES) {
-    next[name] = toInt16Interleaved(result[name].left, result[name].right);
-    result[name] = null; // se libera la versión en float apenas se convierte
-  }
-  stems = next;
+  // Versión de poca memoria: devuelve los stems ya en 16 bits, sin copias del tema entero en float.
+  stems = await p.separateInt16(left, right);
   frames = left.length;
   post({ type: "done", seconds: (performance.now() - t0) / 1000, gpu: !!p.gpu });
 }
