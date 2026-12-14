@@ -64,10 +64,13 @@ export function PracticePanel({ track, pt }: { track: Track; pt: PlayerTrack }) 
 
   /* ---------- Tono ---------- */
   const [pitchError, setPitchError] = useState(false);
+  const [pitchBusy, setPitchBusy] = useState(false);
   const changePitch = useCallback(
     async (next: number) => {
       const v = Math.max(-12, Math.min(12, next));
+      setPitchBusy(true);
       const ok = await setPracticePitch(track.id, v);
+      setPitchBusy(false);
       setPitchError(!ok);
       if (!ok) toast.error("Este navegador no deja cambiar el tono del tema.");
     },
@@ -290,6 +293,7 @@ export function PracticePanel({ track, pt }: { track: Track; pt: PlayerTrack }) 
             onValueChange={([v]) => void changePitch(v)}
             aria-label="Semitonos"
           />
+          {pitchBusy && <p className="text-xs text-muted-foreground">Preparando el procesador de tono…</p>}
           {pitchError && <p className="text-xs text-destructive">Tu navegador no deja cambiar el tono. Probá con Chrome.</p>}
         </section>
 

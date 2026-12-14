@@ -88,6 +88,10 @@ function reloadWithCors(el: HTMLAudioElement) {
     };
     el.addEventListener("canplay", onOk, { once: true });
     el.addEventListener("error", onErr, { once: true });
+    // Si el navegador no carga nada (iPhone no carga sin play), no se queda esperando para siempre.
+    setTimeout(() => {
+      if (el.readyState < 2) onErr();
+    }, 6000);
     el.crossOrigin = "anonymous";
     el.src = src;
     el.load();
@@ -102,6 +106,9 @@ export function enableFx(): Promise<boolean> {
     const el = audioEl;
     const ac = getAudioContext();
     if (!el || !ac) return false;
+    // iPhone: que el procesador suene aunque el celu esté en silencio, como el <audio> normal.
+    const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
+    if (session) session.type = "playback";
     const ok = await reloadWithCors(el);
     if (!ok) return false;
     const source = ac.createMediaElementSource(el);
@@ -246,6 +253,14 @@ function route(through: boolean) {
   routedThrough = through;
 }
 
+/** preservesPitch con todos sus nombres (Safari viejo usa el de webkit). */
+function setPreservesPitch(el: HTMLAudioElement, on: boolean) {
+  const e = el as HTMLAudioElement & { webkitPreservesPitch?: boolean; mozPreservesPitch?: boolean };
+  e.preservesPitch = on;
+  e.webkitPreservesPitch = on;
+  e.mozPreservesPitch = on;
+}
+
 function applyAudio() {
   const el = audioEl;
   if (!el) return;
@@ -256,12 +271,14 @@ function applyAudio() {
 
   if (engine === "stretch" && graph?.pitch) {
     // El <audio> cambia de velocidad como un vinilo (también cambia el tono); Signalsmith lo corrige.
-    el.preservesPitch = !active;
-    const shift = active ? semis - 12 * Math.log2(rate) : 0;
+    // Si el navegador no deja apagar preservesPitch, el tempo ya no mueve el tono: no hay nada que descontar.
+    const vinyl = "preservesPitch" in el || "webkitPreservesPitch" in el;
+    setPreservesPitch(el, !(active && vinyl));
+    const shift = active ? semis - (vinyl ? 12 * Math.log2(rate) : 0) : 0;
     (graph.pitch as unknown as StretchNode).schedule({ semitones: shift });
     route(active);
   } else {
-    el.preservesPitch = true;
+    setPreservesPitch(el, true);
     if (engine === "basic" && graph?.pitch) {
       const ratio = Math.pow(2, semis / 12);
       (graph.pitch as AudioWorkletNode).parameters.get("ratio")?.setValueAtTime(ratio, graph.ctx.currentTime);

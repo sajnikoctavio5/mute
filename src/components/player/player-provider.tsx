@@ -159,6 +159,9 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const audio = new Audio();
+    // Pedido con CORS desde el principio: así el audio puede pasar por el procesador de tono
+    // sin recargar el tema (en iPhone esa recarga se quedaba colgada y el tono no cambiaba).
+    audio.crossOrigin = "anonymous";
     audio.preload = "metadata";
     audioRef.current = audio;
     // El sinte 3D puede pasar este audio por sus efectos (filtro, eco, volumen).
