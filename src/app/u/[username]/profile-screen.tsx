@@ -7,11 +7,13 @@ import { motion } from "framer-motion";
 import {
   Ban,
   Bell,
+  Headphones,
   CloudDownload,
   Flag,
+  Grid3x3,
+  List,
   MessageSquareText,
   LogOut,
-  MessageCircle,
   MoreHorizontal,
   Pencil,
   Plus,
@@ -28,10 +30,11 @@ import { ContactSheet } from "@/components/social/contact-sheet";
 import { ReportDialog } from "@/components/social/report-dialog";
 import { getIsBlocked, getIsFollowing, setBlock, setFollow } from "@/lib/actions";
 import { TopBar } from "@/components/layout/top-bar";
-import { SectionHeader } from "@/components/mute/section-header";
 import { Tag } from "@/components/mute/tag";
-import { toPlayerTrack } from "@/components/player/player-provider";
-import { EmptyState, ErrorState, TrackCardSkeleton } from "@/components/tracks/states";
+import { toPlayerTrack, usePlayer } from "@/components/player/player-provider";
+import { Cover } from "@/components/tracks/cover";
+import { Equalizer } from "@/components/tracks/equalizer";
+import { EmptyState, ErrorState } from "@/components/tracks/states";
 import { TrackCard } from "@/components/tracks/track-card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -45,7 +48,12 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { formatNumber, friendlyError } from "@/lib/format";
 import { getProfileByUsername, getProfileStats, getTracksByUser } from "@/lib/queries";
 import { shareLink } from "@/lib/share";
+import type { Track } from "@/lib/types";
 import { useAsync } from "@/lib/use-async";
+import { cn } from "@/lib/utils";
+
+/** Botones grises tipo Instagram (más suaves que el borde fino). */
+const soft = "bg-elevated font-semibold text-foreground hover:bg-wave hover:text-foreground";
 
 const roleLabel = { productor: "Productor", artista: "Artista", ambos: "Productor y artista" } as const;
 
@@ -56,6 +64,8 @@ export function ProfileScreen() {
   const [contactOpen, setContactOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const [blockOpen, setBlockOpen] = useState(false);
+  const [view, setView] = useState<"grid" | "list">("grid");
+  const { current, isPlaying } = usePlayer();
 
   const profile = useAsync(() => getProfileByUsername(decodeURIComponent(username)), [username]);
   const userId = profile.data?.id;
@@ -77,6 +87,8 @@ export function ProfileScreen() {
 
   const p = profile.data;
   const name = p?.display_name || p?.username || "";
+  // Anillo naranja en la foto mientras suena un tema de esta persona (como una historia en vivo).
+  const playingTheirs = isPlaying && !!current && (tracks.data ?? []).some((t) => t.id === current.id);
 
   async function toggleFollow() {
     if (!uid || !userId) return;
@@ -107,7 +119,7 @@ export function ProfileScreen() {
     <>
       <TopBar
         back
-        title="Perfil"
+        title={p ? `@${p.username}` : "Perfil"}
         right={
           p ? (
             <DropdownMenu>
@@ -164,7 +176,7 @@ export function ProfileScreen() {
         }
       />
 
-      <main className="mx-auto flex w-full max-w-3xl flex-col gap-section px-gutter pt-6">
+      <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-gutter pt-4 lg:max-w-[935px] lg:pt-8">
         {profile.loading ? (
           <div className="flex flex-col gap-5">
             <Skeleton className="size-24 rounded-lg bg-card" />
@@ -185,69 +197,74 @@ export function ProfileScreen() {
         ) : (
           <>
             <motion.section
-              initial={{ opacity: 0, y: 12 }}
+              initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-              className="flex flex-col gap-6"
+              className="flex flex-col gap-4"
             >
-              <div className="flex items-end gap-5">
-                <Avatar className="size-24 rounded-lg border border-border">
-                  {p.avatar_url && <AvatarImage src={p.avatar_url} alt={`Foto de ${name}`} className="rounded-lg object-cover" />}
-                  <AvatarFallback className="font-display-expanded rounded-lg bg-elevated text-2xl">
-                    {name.slice(0, 2)}
-                  </AvatarFallback>
-                </Avatar>
-                {p.role && <span className="section-label mb-1 text-primary">{roleLabel[p.role]}</span>}
-              </div>
-
-              <div className="flex flex-col gap-2">
-                <h1 className="font-display-expanded text-title break-words">{name}</h1>
-                <span className="data text-sm text-muted-foreground">@{p.username}</span>
-              </div>
-
-              {p.bio && <p className="max-w-xl text-lead text-muted-foreground">{p.bio}</p>}
-
-              {p.styles && p.styles.length > 0 && (
-                <div className="flex flex-wrap gap-1.5">
-                  {p.styles.map((s) => (
-                    <Tag key={s}>{s}</Tag>
-                  ))}
+              {/* Foto + números, como en Instagram */}
+              <div className="flex items-center gap-6 sm:gap-10">
+                <div
+                  className={cn(
+                    "shrink-0 rounded-full p-[3px] transition-colors duration-300",
+                    playingTheirs ? "bg-primary" : "bg-border",
+                  )}
+                >
+                  <Avatar className="size-[84px] border-[3px] border-background sm:size-28">
+                    {p.avatar_url && <AvatarImage src={p.avatar_url} alt={`Foto de ${name}`} className="object-cover" />}
+                    <AvatarFallback className="font-display-expanded bg-elevated text-2xl">{name.slice(0, 2)}</AvatarFallback>
+                  </Avatar>
                 </div>
-              )}
 
-              <dl className="grid grid-cols-3 rounded-lg border border-border bg-card">
-                {[
-                  { label: "Temas", value: stats.data?.tracks },
-                  { label: "Seguidores", value: stats.data?.followers },
-                  { label: "Seguidos", value: stats.data?.following },
-                ].map(({ label, value }, i) => (
-                  <div key={label} className={`flex flex-col gap-1.5 px-4 py-3.5 ${i > 0 ? "border-l border-border" : ""}`}>
-                    <dt className="section-label">{label}</dt>
-                    <dd className="data text-lg font-medium">{value == null ? "—" : formatNumber(value)}</dd>
+                <dl className="grid flex-1 grid-cols-3 text-center sm:max-w-md">
+                  {[
+                    { label: stats.data?.tracks === 1 ? "tema" : "temas", value: stats.data?.tracks },
+                    { label: stats.data?.followers === 1 ? "seguidor" : "seguidores", value: stats.data?.followers },
+                    { label: stats.data?.following === 1 ? "seguido" : "seguidos", value: stats.data?.following },
+                  ].map(({ label, value }) => (
+                    <div key={label} className="flex flex-col items-center gap-0.5">
+                      <dd className="data order-1 text-lg leading-tight font-semibold sm:text-xl">
+                        {value == null ? "—" : formatNumber(value)}
+                      </dd>
+                      <dt className="order-2 text-[13px] text-muted-foreground">{label}</dt>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+
+              {/* Nombre, rol, bio y estilos */}
+              <div className="flex flex-col gap-1.5">
+                <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+                  <h1 className="text-[17px] leading-tight font-semibold break-words">{name}</h1>
+                  {p.role && <span className="section-label text-primary">{roleLabel[p.role]}</span>}
+                </div>
+                {p.bio && <p className="max-w-xl text-sm leading-relaxed whitespace-pre-line text-chip">{p.bio}</p>}
+                {p.styles && p.styles.length > 0 && (
+                  <div className="mt-1.5 flex flex-wrap gap-1.5">
+                    {p.styles.map((s) => (
+                      <Tag key={s}>{s}</Tag>
+                    ))}
                   </div>
-                ))}
-              </dl>
+                )}
+              </div>
 
+              {/* Botones */}
               {isMe ? (
-                <div className="flex flex-col gap-2">
-                  <div className="grid grid-cols-2 gap-2">
-                    <Button variant="outline" onClick={() => router.push("/perfil/completar")}>
-                      <Pencil strokeWidth={1.5} /> Editar perfil
-                    </Button>
-                    <Button onClick={() => router.push("/subir")}>
-                      <Plus strokeWidth={2} /> Subir tema
-                    </Button>
-                  </div>
-                  <div className={isAdmin ? "grid grid-cols-2 gap-2" : "grid"}>
-                    <Button variant="ghost" onClick={() => router.push("/guardados")}>
-                      <CloudDownload strokeWidth={1.5} /> Guardados
-                    </Button>
-                    {isAdmin && (
-                      <Button variant="ghost" onClick={() => router.push("/admin")}>
-                        <ShieldCheck strokeWidth={1.5} /> Panel admin
-                      </Button>
-                    )}
-                  </div>
+                <div className="flex gap-2 sm:max-w-lg">
+                  <Button variant="ghost" size="sm" className={cn("flex-1", soft)} onClick={() => router.push("/perfil/completar")}>
+                    Editar perfil
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className={cn("flex-1", soft)}
+                    onClick={() => shareLink(`@${p.username} en MUTE`, `/u/${p.username}`)}
+                  >
+                    Compartir perfil
+                  </Button>
+                  <Button size="sm" className="px-3" aria-label="Subir tema" onClick={() => router.push("/subir")}>
+                    <Plus strokeWidth={2} />
+                  </Button>
                 </div>
               ) : blocked ? (
                 <p className="rounded-md border border-border px-4 py-3 text-sm text-muted-foreground">
@@ -257,52 +274,117 @@ export function ProfileScreen() {
                   </button>
                 </p>
               ) : (
-                <div className="grid grid-cols-2 gap-2">
+                <div className="flex gap-2 sm:max-w-lg">
                   <Button
-                    variant={following ? "outline" : "default"}
+                    size="sm"
+                    variant={following ? "ghost" : "default"}
+                    className={cn("flex-1", following && soft)}
                     aria-pressed={following}
                     onClick={() => requireAccount("seguir", toggleFollow)}
                   >
                     {following ? <UserCheck strokeWidth={1.5} /> : <UserPlus strokeWidth={2} />}
                     {following ? "Siguiendo" : "Seguir"}
                   </Button>
-                  <Button variant="outline" onClick={() => requireAccount("contactar", () => setContactOpen(true))}>
-                    <MessageCircle strokeWidth={1.5} /> Contactar
+                  <Button variant="ghost" size="sm" className={cn("flex-1", soft)} onClick={() => requireAccount("contactar", () => setContactOpen(true))}>
+                    Contactar
                   </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className={cn("px-3", soft)}
+                    aria-label="Compartir perfil"
+                    onClick={() => shareLink(`@${p.username} en MUTE`, `/u/${p.username}`)}
+                  >
+                    <Share2 strokeWidth={1.5} />
+                  </Button>
+                </div>
+              )}
+
+              {/* Accesos propios, como las historias destacadas */}
+              {isMe && (
+                <div className="-mx-gutter flex gap-5 overflow-x-auto px-gutter pt-2 pb-1 scrollbar-none">
+                  {[
+                    { label: "Subir", icon: Plus, href: "/subir" },
+                    { label: "Guardados", icon: CloudDownload, href: "/guardados" },
+                    { label: "Avisos", icon: Bell, href: "/notificaciones" },
+                    { label: "Feedback", icon: MessageSquareText, href: "/beta" },
+                    ...(isAdmin ? [{ label: "Admin", icon: ShieldCheck, href: "/admin" }] : []),
+                  ].map(({ label, icon: Icon, href }) => (
+                    <Link key={href} href={href} className="group flex w-16 shrink-0 flex-col items-center gap-1.5">
+                      <span className="flex size-16 items-center justify-center rounded-full border border-border bg-card text-chip transition-colors group-hover:border-wave">
+                        <Icon className="size-5" strokeWidth={1.5} />
+                      </span>
+                      <span className="text-xs text-muted-foreground">{label}</span>
+                    </Link>
+                  ))}
                 </div>
               )}
             </motion.section>
 
-            <section className="flex flex-col gap-8">
-              <SectionHeader
-                label={tracks.data ? `${tracks.data.length} ${tracks.data.length === 1 ? "tema" : "temas"}` : "Temas"}
-                title={isMe ? "Tus temas" : "Sus temas"}
-              />
+            {/* ---------- Temas: grilla tipo Instagram o lista ---------- */}
+            <section className="-mx-gutter flex flex-col sm:mx-0">
+              <div className="flex border-t border-border" role="tablist" aria-label="Cómo ver los temas">
+                {(
+                  [
+                    { id: "grid", label: "Grilla", icon: Grid3x3 },
+                    { id: "list", label: "Lista", icon: List },
+                  ] as const
+                ).map(({ id, label, icon: Icon }) => (
+                  <button
+                    key={id}
+                    type="button"
+                    role="tab"
+                    aria-selected={view === id}
+                    aria-label={label}
+                    onClick={() => setView(id)}
+                    className={cn(
+                      "-mt-px flex h-12 flex-1 items-center justify-center gap-2 border-t transition-colors",
+                      view === id ? "border-foreground text-foreground" : "border-transparent text-muted-foreground hover:text-chip",
+                    )}
+                  >
+                    <Icon className="size-[18px]" strokeWidth={1.5} />
+                    <span className="section-label hidden text-inherit sm:inline">{label}</span>
+                  </button>
+                ))}
+              </div>
+
               {tracks.loading ? (
-                <div className="flex flex-col gap-3">
-                  {[0, 1].map((i) => (
-                    <TrackCardSkeleton key={i} />
+                <div className="grid grid-cols-3 gap-[2px] sm:gap-1">
+                  {[0, 1, 2, 3, 4, 5].map((i) => (
+                    <Skeleton key={i} className="aspect-square rounded-none bg-card" />
                   ))}
                 </div>
               ) : tracks.error ? (
-                <ErrorState message={tracks.error} onRetry={tracks.reload} />
-              ) : tracks.data && tracks.data.length > 0 ? (
-                <div className="flex flex-col gap-3">
-                  {tracks.data.map((t, i) => (
-                    <TrackCard key={t.id} track={t} queue={queue} index={i} />
-                  ))}
+                <div className="px-gutter sm:px-0">
+                  <ErrorState message={tracks.error} onRetry={tracks.reload} />
                 </div>
+              ) : tracks.data && tracks.data.length > 0 ? (
+                view === "grid" ? (
+                  <div className="grid grid-cols-3 gap-[2px] sm:gap-1">
+                    {tracks.data.map((t, i) => (
+                      <GridTile key={t.id} track={t} index={i} />
+                    ))}
+                  </div>
+                ) : (
+                  <div className="flex flex-col gap-3 px-gutter pt-2 sm:px-0">
+                    {tracks.data.map((t, i) => (
+                      <TrackCard key={t.id} track={t} queue={queue} index={i} />
+                    ))}
+                  </div>
+                )
               ) : (
-                <EmptyState
-                  title={isMe ? "Todavía no subiste temas." : `@${p.username} todavía no subió temas.`}
-                  action={
-                    isMe ? (
-                      <Button onClick={() => router.push("/subir")}>
-                        <Plus strokeWidth={2} /> Subí tu primer beat
-                      </Button>
-                    ) : undefined
-                  }
-                />
+                <div className="px-gutter pt-4 sm:px-0">
+                  <EmptyState
+                    title={isMe ? "Todavía no subiste temas." : `@${p.username} todavía no subió temas.`}
+                    action={
+                      isMe ? (
+                        <Button onClick={() => router.push("/subir")}>
+                          <Plus strokeWidth={2} /> Subí tu primer beat
+                        </Button>
+                      ) : undefined
+                    }
+                  />
+                </div>
               )}
             </section>
 
@@ -321,5 +403,38 @@ export function ProfileScreen() {
         )}
       </main>
     </>
+  );
+}
+
+/** Cuadro de la grilla: portada (o "tapa" con el título si no tiene), con los plays abajo. */
+function GridTile({ track, index }: { track: Track; index: number }) {
+  const { current, isPlaying } = usePlayer();
+  const pt = toPlayerTrack(track);
+  const isCurrent = current?.id === track.id;
+  return (
+    <motion.div
+      initial={{ opacity: 0, scale: 0.97 }}
+      animate={{ opacity: 1, scale: 1 }}
+      transition={{ duration: 0.3, delay: Math.min(index, 9) * 0.03 }}
+    >
+      <Link href={`/tema/${track.id}`} className="group relative block aspect-square overflow-hidden bg-elevated" aria-label={track.title}>
+        {pt.coverUrl ? (
+          <Cover src={pt.coverUrl} alt="" className="size-full rounded-none border-0 transition-transform duration-300 group-hover:scale-[1.03]" />
+        ) : (
+          <div className="flex size-full flex-col gap-1.5 p-2.5 sm:gap-2.5 sm:p-4">
+            <span className="data truncate text-[9px] text-muted-foreground uppercase sm:text-[10px]">
+              {[track.style, track.bpm && `${track.bpm} BPM`].filter(Boolean).join(" · ") || "Beat"}
+            </span>
+            <span className="font-display-expanded line-clamp-3 text-[13px] leading-[0.95] break-words sm:text-xl">{track.title}</span>
+          </div>
+        )}
+        <span className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/60 to-transparent" />
+        <span className="data absolute bottom-1.5 left-2 flex items-center gap-1 text-[11px] text-white">
+          {isCurrent ? <Equalizer playing={isPlaying} /> : <Headphones className="size-3" strokeWidth={1.5} />}
+          {formatNumber(track.plays)}
+        </span>
+        {isCurrent && <span className="absolute inset-0 border-2 border-primary" aria-hidden />}
+      </Link>
+    </motion.div>
   );
 }
