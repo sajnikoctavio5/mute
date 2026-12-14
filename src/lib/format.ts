@@ -22,6 +22,14 @@ export function timeAgo(iso: string) {
   return new Date(iso).toLocaleDateString("es-AR", { day: "numeric", month: "short" });
 }
 
+export const PRICE_MIN = 100;
+export const PRICE_MAX = 20000;
+
+/** 4500 → "$4.500" */
+export function formatPrice(ars: number) {
+  return `$${numberFmt.format(ars)}`;
+}
+
 export function formatStars(avg: number | null | undefined) {
   if (avg == null) return "—";
   return Number(avg).toLocaleString("es-AR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -61,6 +69,8 @@ export function friendlyError(err: unknown) {
   }
   if (code === "42501" || /row-level security|permission denied/i.test(msg))
     return "No podés hacer eso (puede que esta persona te haya bloqueado).";
+  if (/tracks_price_range/.test(msg)) return "El precio va de $100 a $20.000.";
+  if (/tracks_paid_needs_master/.test(msg)) return "Para vender el beat subí el MP3 o el WAV de venta.";
   if (code === "23514" || /violates check constraint/i.test(msg)) return "Revisá los datos: algún campo no es válido.";
   if (/exceeded the maximum allowed size|Payload too large|too large/i.test(msg)) return "El archivo es muy pesado.";
   if (/mime type|invalid_mime/i.test(msg)) return "Ese tipo de archivo no está permitido.";

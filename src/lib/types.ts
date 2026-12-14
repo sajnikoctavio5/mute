@@ -19,6 +19,11 @@ export type Track = {
   ratings_count: number;
   likes_count: number;
   allow_download: boolean;
+  /** Vacío = Free. Si tiene valor, es el precio en pesos (100 a 20.000). */
+  price_ars: number | null;
+  /** Archivos de venta en el bucket privado `masters` (el navegador solo puede leer los propios). */
+  master_mp3_path: string | null;
+  master_wav_path: string | null;
   created_at: string;
   profile: ProfileLite | null;
 };

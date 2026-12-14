@@ -14,7 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { createTrack, updateTrack } from "@/lib/actions";
-import { friendlyError, GENRES, MOODS, mergeOptions } from "@/lib/format";
+import { formatPrice, friendlyError, GENRES, MOODS, mergeOptions, PRICE_MAX, PRICE_MIN } from "@/lib/format";
 import { compressImage } from "@/lib/images";
 import { getUsedStylesAndMoods } from "@/lib/queries";
 import { removeOwnFile, uploadOwnFile } from "@/lib/storage";
@@ -24,6 +24,7 @@ import { useAsync } from "@/lib/use-async";
 import { cn } from "@/lib/utils";
 
 const MAX_AUDIO = 15 * 1024 * 1024;
+const MAX_MASTER = 50 * 1024 * 1024;
 const NOTES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
 const KEYS = NOTES.flatMap((n) => [n, `${n}m`]);
 const NO_KEY = "ninguna";
@@ -32,7 +33,62 @@ function mb(bytes: number) {
   return `${(bytes / 1024 / 1024).toLocaleString("es-AR", { maximumFractionDigits: 1 })} MB`;
 }
 
-type Step = "audio" | "cover" | "save" | null;
+type Step = "audio" | "cover" | "master" | "save" | null;
+type Kind = "mp3" | "wav";
+
+function isKind(f: File, kind: Kind) {
+  return kind === "mp3"
+    ? f.type === "audio/mpeg" || /\.mp3$/i.test(f.name)
+    : /wav|wave/i.test(f.type) || /\.wav$/i.test(f.name);
+}
+
+/** Selector de un archivo de venta (MP3 o WAV) que va al bucket privado. */
+function MasterPicker({
+  kind,
+  file,
+  hasCurrent,
+  onPick,
+}: {
+  kind: Kind;
+  file: File | null;
+  hasCurrent: boolean;
+  onPick: (f: File) => void;
+}) {
+  const input = useRef<HTMLInputElement>(null);
+  const label = kind.toUpperCase();
+  return (
+    <div className="flex items-center gap-3 rounded-md border border-border bg-card px-4 py-3">
+      <input
+        ref={input}
+        type="file"
+        accept={kind === "mp3" ? "audio/mpeg,.mp3" : "audio/wav,audio/x-wav,.wav"}
+        className="hidden"
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          if (f) onPick(f);
+          e.target.value = "";
+        }}
+      />
+      <span
+        className={cn(
+          "data flex h-10 w-12 shrink-0 items-center justify-center rounded-sm border text-xs",
+          file || hasCurrent ? "border-primary/50 text-primary" : "border-wave text-muted-foreground",
+        )}
+      >
+        {label}
+      </span>
+      <div className="flex min-w-0 flex-1 flex-col">
+        <span className="truncate text-sm font-medium">
+          {file ? file.name : hasCurrent ? `${label} de venta cargado` : `Sin ${label}`}
+        </span>
+        <span className="data text-xs text-muted-foreground">{file ? mb(file.size) : "Hasta 50 MB"}</span>
+      </div>
+      <Button type="button" variant="outline" size="sm" onClick={() => input.current?.click()}>
+        {file || hasCurrent ? "Cambiar" : "Elegir"}
+      </Button>
+    </div>
+  );
+}
 
 /** Formulario para subir un tema nuevo o editar uno propio (en edición no se cambia el mp3). */
 export function TrackForm({ track }: { track?: Track }) {
@@ -51,6 +107,10 @@ export function TrackForm({ track }: { track?: Track }) {
   const [style, setStyle] = useState<string | null>(track?.style ?? null);
   const [mood, setMood] = useState<string | null>(track?.mood ?? null);
   const [allowDownload, setAllowDownload] = useState(track?.allow_download ?? false);
+  const [paid, setPaid] = useState(track?.price_ars != null);
+  const [price, setPrice] = useState(track?.price_ars ? String(track.price_ars) : "");
+  const [masterMp3, setMasterMp3] = useState<File | null>(null);
+  const [masterWav, setMasterWav] = useState<File | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [step, setStep] = useState<Step>(null);
   const audioInput = useRef<HTMLInputElement>(null);
@@ -87,9 +147,30 @@ export function TrackForm({ track }: { track?: Track }) {
     setCoverPreview(URL.createObjectURL(f));
   }
 
+  function pickMaster(kind: Kind, f: File) {
+    if (!isKind(f, kind)) {
+      setErrors((e) => ({ ...e, masters: `Ese archivo no es un ${kind.toUpperCase()}.` }));
+      return;
+    }
+    if (f.size > MAX_MASTER) {
+      setErrors((e) => ({ ...e, masters: `Pesa ${mb(f.size)}: el máximo es 50 MB.` }));
+      return;
+    }
+    setErrors(({ masters: _, ...rest }) => rest);
+    if (kind === "mp3") setMasterMp3(f);
+    else setMasterWav(f);
+  }
+
   function validate() {
     const e: Record<string, string> = {};
     if (!editing && !audio) e.audio = "Elegí el mp3.";
+    if (paid) {
+      const p = Number(price);
+      if (!price || !Number.isInteger(p) || p < PRICE_MIN || p > PRICE_MAX)
+        e.price = `El precio va de ${formatPrice(PRICE_MIN)} a ${formatPrice(PRICE_MAX)}.`;
+      const hasMaster = masterMp3 || masterWav || track?.master_mp3_path || track?.master_wav_path;
+      if (!hasMaster) e.masters = "Subí el MP3 o el WAV que se lleva el comprador.";
+    }
     if (!title.trim()) e.title = "Ponele un título.";
     const n = Number(bpm);
     if (bpm && (!Number.isInteger(n) || n < 40 || n > 250)) e.bpm = "Entre 40 y 250.";
@@ -100,7 +181,7 @@ export function TrackForm({ track }: { track?: Track }) {
   async function submit(ev: FormEvent) {
     ev.preventDefault();
     if (!uid || !validate()) return;
-    const uploaded: { bucket: "audio" | "covers"; path: string }[] = [];
+    const uploaded: { bucket: "audio" | "covers" | "masters"; path: string }[] = [];
     try {
       let coverPath: string | null | undefined = undefined;
       if (coverFile) {
@@ -112,13 +193,30 @@ export function TrackForm({ track }: { track?: Track }) {
         coverPath = null;
       }
 
+      // Archivos de venta: van al bucket privado "masters".
+      const masters: { master_mp3_path?: string; master_wav_path?: string } = {};
+      if (paid && (masterMp3 || masterWav)) {
+        setStep("master");
+        if (masterMp3) {
+          masters.master_mp3_path = await uploadOwnFile("masters", uid, masterMp3, { ext: "mp3", prefix: "venta-", contentType: "audio/mpeg" });
+          uploaded.push({ bucket: "masters", path: masters.master_mp3_path });
+        }
+        if (masterWav) {
+          masters.master_wav_path = await uploadOwnFile("masters", uid, masterWav, { ext: "wav", prefix: "venta-", contentType: "audio/wav" });
+          uploaded.push({ bucket: "masters", path: masters.master_wav_path });
+        }
+      }
+
       const fields = {
         title: title.trim(),
         bpm: bpm ? Number(bpm) : null,
         musical_key: musicalKey,
         style: style?.trim() || null,
         mood: mood?.trim() || null,
-        allow_download: allowDownload,
+        // Un beat pago nunca deja bajar el mp3 público: se descarga el archivo de venta al comprarlo.
+        allow_download: paid ? false : allowDownload,
+        price_ars: paid ? Number(price) : null,
+        ...masters,
         ...(coverPath !== undefined ? { cover_path: coverPath } : {}),
       };
 
@@ -126,6 +224,8 @@ export function TrackForm({ track }: { track?: Track }) {
         setStep("save");
         await updateTrack(track.id, fields);
         if (coverPath !== undefined && track.cover_path) await removeOwnFile("covers", track.cover_path, uid);
+        if (masters.master_mp3_path && track.master_mp3_path) await removeOwnFile("masters", track.master_mp3_path, uid);
+        if (masters.master_wav_path && track.master_wav_path) await removeOwnFile("masters", track.master_wav_path, uid);
         toast.success("Cambios guardados.");
         router.replace(`/tema/${track.id}`);
       } else if (audio) {
@@ -146,7 +246,12 @@ export function TrackForm({ track }: { track?: Track }) {
   }
 
   const busy = step !== null;
-  const stepLabel = { audio: "Subiendo el mp3…", cover: "Subiendo la portada…", save: "Guardando…" } as const;
+  const stepLabel = {
+    audio: "Subiendo el mp3…",
+    cover: "Subiendo la portada…",
+    master: "Subiendo los archivos de venta…",
+    save: "Guardando…",
+  } as const;
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-8" noValidate>
@@ -299,13 +404,84 @@ export function TrackForm({ track }: { track?: Track }) {
         <ChoiceWithOther label="Mood" options={moodOptions} value={mood} onChange={setMood} placeholder="Ej.: Calle" />
       </Field>
 
-      <label className="flex items-center justify-between gap-4 rounded-md border border-border bg-card px-4 py-3.5">
-        <span className="flex flex-col gap-0.5">
-          <span className="text-sm font-medium">Permitir descarga</span>
-          <span className="text-xs text-muted-foreground">Cualquiera va a poder bajar el mp3.</span>
-        </span>
-        <Switch checked={allowDownload} onCheckedChange={setAllowDownload} aria-label="Permitir descarga" />
-      </label>
+      {/* ---------- Free o pago ---------- */}
+      <Field
+        label="Venta"
+        hint={
+          paid
+            ? "Se puede escuchar igual. El MP3 o WAV de venta solo lo baja quien lo compra."
+            : "Se escucha gratis. Vos elegís si se puede descargar."
+        }
+      >
+        <div role="radiogroup" aria-label="Venta" className="grid grid-cols-2 gap-2">
+          {([
+            [false, "Free"],
+            [true, "Pago"],
+          ] as const).map(([value, label]) => (
+            <button
+              key={label}
+              type="button"
+              role="radio"
+              aria-checked={paid === value}
+              onClick={() => setPaid(value)}
+              className={cn(
+                "h-11 rounded-md border text-sm font-medium transition-colors",
+                paid === value ? "border-chip bg-chip text-background" : "border-border bg-card text-chip hover:border-wave",
+              )}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </Field>
+
+      {paid ? (
+        <>
+          <Field
+            label="Precio en pesos"
+            htmlFor="price"
+            error={errors.price}
+            hint={`De ${formatPrice(PRICE_MIN)} a ${formatPrice(PRICE_MAX)}, sin centavos.`}
+          >
+            <div className="relative">
+              <span className="data pointer-events-none absolute inset-y-0 left-4 flex items-center text-muted-foreground">$</span>
+              <Input
+                id="price"
+                inputMode="numeric"
+                placeholder="4500"
+                maxLength={5}
+                value={price}
+                onChange={(e) => setPrice(e.target.value.replace(/\D/g, ""))}
+                className={cn(inputClass, "data pl-8")}
+              />
+            </div>
+          </Field>
+
+          <Field
+            label="Archivos de venta"
+            error={errors.masters}
+            hint="Lo que se lleva el comprador. Subí al menos uno. Queda guardado en privado."
+          >
+            <div className="flex flex-col gap-2">
+              <MasterPicker kind="mp3" file={masterMp3} hasCurrent={!!track?.master_mp3_path} onPick={(f) => pickMaster("mp3", f)} />
+              <MasterPicker kind="wav" file={masterWav} hasCurrent={!!track?.master_wav_path} onPick={(f) => pickMaster("wav", f)} />
+            </div>
+          </Field>
+
+          <p className="rounded-md border border-border bg-card px-4 py-3 text-sm text-muted-foreground">
+            Tip: subí el mp3 para escuchar con tu tag de voz. Los cobros con Mercado Pago se activan en la próxima
+            actualización; mientras tanto el beat se ve con su precio.
+          </p>
+        </>
+      ) : (
+        <label className="flex items-center justify-between gap-4 rounded-md border border-border bg-card px-4 py-3.5">
+          <span className="flex flex-col gap-0.5">
+            <span className="text-sm font-medium">Permitir descarga</span>
+            <span className="text-xs text-muted-foreground">Cualquiera va a poder bajar el mp3.</span>
+          </span>
+          <Switch checked={allowDownload} onCheckedChange={setAllowDownload} aria-label="Permitir descarga" />
+        </label>
+      )}
 
       <Button type="submit" size="lg" disabled={busy}>
         {busy ? (

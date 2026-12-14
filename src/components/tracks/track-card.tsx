@@ -9,7 +9,7 @@ import { PlayButton } from "@/components/player/play-button";
 import { toPlayerTrack, usePlayer, type PlayerTrack } from "@/components/player/player-provider";
 import { Cover } from "@/components/tracks/cover";
 import { Equalizer } from "@/components/tracks/equalizer";
-import { formatNumber, formatStars } from "@/lib/format";
+import { formatNumber, formatPrice, formatStars } from "@/lib/format";
 import type { Track } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -63,6 +63,11 @@ export function TrackCard({
           {track.style && <Tag>{track.style}</Tag>}
           {track.bpm && <Tag mono>{track.bpm} BPM</Tag>}
           {track.musical_key && <Tag mono className="hidden min-[380px]:inline-flex">{track.musical_key}</Tag>}
+          {track.price_ars != null && (
+            <Tag mono className="border-primary/60 text-primary">
+              {formatPrice(track.price_ars)}
+            </Tag>
+          )}
         </div>
 
         <div className="data flex items-center gap-3 text-[11px] text-muted-foreground">

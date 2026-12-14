@@ -1,6 +1,6 @@
 import { supabase } from "@/lib/supabase";
 
-type Bucket = "audio" | "covers";
+type Bucket = "audio" | "covers" | "masters";
 
 /**
  * Sube un archivo a `{uid}/<prefijo><timestamp>.<ext>` (la única carpeta donde cada uno puede escribir).
@@ -16,6 +16,13 @@ export async function uploadOwnFile(
   const { error } = await supabase.storage.from(bucket).upload(path, file, { contentType, upsert: false });
   if (error) throw error;
   return path;
+}
+
+/** Link de descarga temporal (5 min) de un archivo de venta propio (bucket privado `masters`). */
+export async function ownMasterUrl(path: string, filename: string) {
+  const { data, error } = await supabase.storage.from("masters").createSignedUrl(path, 300, { download: filename });
+  if (error) throw error;
+  return data.signedUrl;
 }
 
 /** Saca la ruta interna de una URL pública de Storage (o devuelve la ruta tal cual). */

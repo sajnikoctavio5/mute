@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
-import { Download, Flag, Heart, MessageCircle, MoreHorizontal, Pencil, Share2, Trash2, X } from "lucide-react";
+import { Download, Flag, Heart, MessageCircle, MoreHorizontal, Pencil, Share2, ShoppingBag, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 
 import { useAccountGate } from "@/components/auth/account-gate";
@@ -13,7 +13,7 @@ import { ContactSheet } from "@/components/social/contact-sheet";
 import { ReportDialog } from "@/components/social/report-dialog";
 import { deleteTrack, getMyLike, getMyRating, getTrackStats, rateTrack, setLike } from "@/lib/actions";
 import { SaveOfflineButton } from "@/components/tracks/save-offline-button";
-import { removeOwnFile } from "@/lib/storage";
+import { ownMasterUrl, removeOwnFile } from "@/lib/storage";
 import { cn } from "@/lib/utils";
 import { TopBar } from "@/components/layout/top-bar";
 import { SectionHeader } from "@/components/mute/section-header";
@@ -34,7 +34,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
-import { formatNumber, formatStars, formatTime, friendlyError, timeAgo } from "@/lib/format";
+import { formatNumber, formatPrice, formatStars, formatTime, friendlyError, timeAgo } from "@/lib/format";
 import { getTrack } from "@/lib/queries";
 import { shareLink } from "@/lib/share";
 import { useAsync } from "@/lib/use-async";
@@ -93,6 +93,19 @@ export function TrackScreen() {
     }
   }
 
+  /** El dueño baja su propio archivo de venta (WAV si hay, si no MP3) con un link temporal. */
+  async function downloadMaster() {
+    if (!track) return;
+    const path = track.master_wav_path ?? track.master_mp3_path;
+    if (!path) return toast("Este beat no tiene archivo de venta cargado.");
+    try {
+      const ext = path.endsWith(".wav") ? "wav" : "mp3";
+      window.location.href = await ownMasterUrl(path, `${track.title}.${ext}`);
+    } catch (err) {
+      toast.error(friendlyError(err));
+    }
+  }
+
   async function removeTrack() {
     if (!track || !uid) return;
     try {
@@ -100,6 +113,8 @@ export function TrackScreen() {
       // Limpieza de archivos (el dueño en su carpeta; un admin puede borrar en cualquiera).
       await removeOwnFile("audio", track.audio_path, uid, !isOwner && isAdmin);
       await removeOwnFile("covers", track.cover_path, uid, !isOwner && isAdmin);
+      await removeOwnFile("masters", track.master_mp3_path, uid, !isOwner && isAdmin);
+      await removeOwnFile("masters", track.master_wav_path, uid, !isOwner && isAdmin);
       toast.success("Tema borrado.");
       router.replace(isOwner ? "/perfil" : "/");
     } catch (err) {
@@ -196,6 +211,13 @@ export function TrackScreen() {
                     {track.mood && <Tag>{track.mood}</Tag>}
                     {track.bpm && <Tag mono>{track.bpm} BPM</Tag>}
                     {track.musical_key && <Tag mono>{track.musical_key}</Tag>}
+                    {track.price_ars != null ? (
+                      <Tag mono className="border-primary/60 text-primary">
+                        {formatPrice(track.price_ars)}
+                      </Tag>
+                    ) : (
+                      <Tag mono>FREE</Tag>
+                    )}
                   </div>
                 </div>
 
@@ -237,7 +259,17 @@ export function TrackScreen() {
                       <MessageCircle strokeWidth={1.5} /> Contactar
                     </Button>
                   )}
-                  {track.allow_download ? (
+                  {track.price_ars != null ? (
+                    isOwner ? (
+                      <Button variant="outline" onClick={() => void downloadMaster()}>
+                        <Download strokeWidth={1.5} /> Tu archivo
+                      </Button>
+                    ) : (
+                      <Button variant="outline" disabled title="Los cobros se activan muy pronto">
+                        <ShoppingBag strokeWidth={1.5} /> <span className="data">{formatPrice(track.price_ars)}</span>
+                      </Button>
+                    )
+                  ) : track.allow_download ? (
                     <Button variant="outline" asChild>
                       <a href={`${pt.audioUrl}?download=${encodeURIComponent(`${track.title}.mp3`)}`}>
                         <Download strokeWidth={1.5} /> Descargar
