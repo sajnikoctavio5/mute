@@ -304,9 +304,44 @@ function applyLoop() {
   if (practice.loop) loopFrame = requestAnimationFrame(loopTick);
 }
 
+const trackLoadListeners = new Set<(trackId: string) => void>();
+
+/** Avisa cada vez que el reproductor carga un tema (lo usan los stems para soltar el anterior). */
+export function subscribeTrackLoad(cb: (trackId: string) => void) {
+  trackLoadListeners.add(cb);
+  return () => void trackLoadListeners.delete(cb);
+}
+
+/**
+ * Cambia lo que suena (por ejemplo, la mezcla de stems) sin cortar: sigue desde el mismo segundo,
+ * con el mismo tono, tempo y loop. Devuelve la fuente anterior, o null si ese tema no está sonando.
+ */
+export function swapPracticeSource(trackId: string, src: string) {
+  const el = audioEl;
+  if (!el || el.dataset.trackId !== trackId) return null;
+  const previous = el.currentSrc || el.src;
+  if (previous === src) return previous;
+  const at = el.currentTime;
+  const wasPlaying = !el.paused;
+  el.src = src;
+  el.addEventListener(
+    "loadedmetadata",
+    () => {
+      el.currentTime = at;
+      // Al cargar, el navegador vuelve la velocidad a la normal: se aplica de nuevo la práctica.
+      applyAudio();
+      if (wasPlaying) void el.play().catch(() => undefined);
+    },
+    { once: true },
+  );
+  applyAudio();
+  return previous;
+}
+
 /** Lo llama el reproductor cada vez que carga un tema: si es otro, la práctica se apaga sola. */
 export function practiceOnLoad(trackId: string) {
   if (audioEl) audioEl.dataset.trackId = trackId;
+  trackLoadListeners.forEach((l) => l(trackId));
   if (practice.trackId && practice.trackId !== trackId) {
     Object.assign(practice, { trackId: null, semitones: 0, tempo: 1, loop: null });
     emitPractice();

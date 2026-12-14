@@ -5,6 +5,7 @@ import { Copy, Download, Mic, Minus, Play, Plus, Repeat, RotateCcw, Square, Time
 import { toast } from "sonner";
 
 import { usePlayer, usePlayerTime, type PlayerTrack } from "@/components/player/player-provider";
+import { StemsCard } from "@/components/practice/stems-card";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
@@ -52,7 +53,7 @@ function signed(n: number) {
 
 type Take = { id: string; url: string; ext: string; beatStart: number; seconds: number; createdAt: number };
 
-export function PracticePanel({ track, pt }: { track: Track; pt: PlayerTrack }) {
+export function PracticePanel({ track, pt, canDownload }: { track: Track; pt: PlayerTrack; canDownload: boolean }) {
   const { current, isPlaying, play, toggle, seek } = usePlayer();
   const { time } = usePlayerTime();
   const practice = useSyncExternalStore(subscribePractice, getPractice, getPractice);
@@ -349,6 +350,9 @@ export function PracticePanel({ track, pt }: { track: Track; pt: PlayerTrack }) 
           />
         </section>
       </div>
+
+      {/* ---------- Stems ---------- */}
+      <StemsCard trackId={track.id} title={track.title} pt={pt} canDownload={canDownload} />
 
       {/* ---------- Loop ---------- */}
       <section className={cardClass} aria-labelledby="p-loop">

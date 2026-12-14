@@ -281,7 +281,7 @@ export function TrackScreen() {
 
                 {view === "practicar" ? (
                   <div role="tabpanel" id="panel-practicar" aria-labelledby="tab-practicar">
-                    <PracticePanel track={track} pt={pt} />
+                    <PracticePanel track={track} pt={pt} canDownload={track.allow_download || isOwner} />
                   </div>
                 ) : (
                 <div role="tabpanel" id="panel-escuchar" aria-labelledby="tab-escuchar" className="flex flex-col gap-7">
