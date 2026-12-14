@@ -19,8 +19,11 @@ export type Track = {
   ratings_count: number;
   likes_count: number;
   allow_download: boolean;
-  /** Vacío = Free. Si tiene valor, es el precio en pesos (100 a 20.000). */
+  /** "Precio desde": el más barato entre MP3 y WAV (lo calcula la base). Vacío = Free. */
   price_ars: number | null;
+  /** Precio de cada formato en pesos (desde $100). Vacío = ese formato no se vende. */
+  price_mp3_ars: number | null;
+  price_wav_ars: number | null;
   /** Archivos de venta en el bucket privado `masters` (el navegador solo puede leer los propios). */
   master_mp3_path: string | null;
   master_wav_path: string | null;

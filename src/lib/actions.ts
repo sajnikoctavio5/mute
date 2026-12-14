@@ -143,7 +143,8 @@ export type TrackEditable = {
   mood: string | null;
   cover_path?: string | null;
   allow_download: boolean;
-  price_ars: number | null;
+  price_mp3_ars: number | null;
+  price_wav_ars: number | null;
   master_mp3_path?: string | null;
   master_wav_path?: string | null;
 };

@@ -8,7 +8,7 @@ import type { Comment, Notification, Post, PostReply, Profile, ProfileLite, Trac
 */
 
 export const TRACK_COLUMNS =
-  "id,user_id,title,bpm,musical_key,style,mood,audio_path,cover_path,plays,avg_stars,ratings_count,likes_count,allow_download,price_ars,master_mp3_path,master_wav_path,created_at," +
+  "id,user_id,title,bpm,musical_key,style,mood,audio_path,cover_path,plays,avg_stars,ratings_count,likes_count,allow_download,price_ars,price_mp3_ars,price_wav_ars,master_mp3_path,master_wav_path,created_at," +
   "profile:profiles!tracks_user_id_fkey(username,display_name,avatar_url)";
 
 export const PROFILE_COLUMNS =

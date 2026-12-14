@@ -14,7 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { createTrack, updateTrack } from "@/lib/actions";
-import { formatPrice, friendlyError, GENRES, MOODS, mergeOptions, PRICE_MAX, PRICE_MIN } from "@/lib/format";
+import { formatPrice, friendlyError, GENRES, MOODS, mergeOptions, PRICE_MIN } from "@/lib/format";
 import { compressImage } from "@/lib/images";
 import { getUsedStylesAndMoods } from "@/lib/queries";
 import { removeOwnFile, uploadOwnFile } from "@/lib/storage";
@@ -42,22 +42,28 @@ function isKind(f: File, kind: Kind) {
     : /wav|wave/i.test(f.type) || /\.wav$/i.test(f.name);
 }
 
-/** Selector de un archivo de venta (MP3 o WAV) que va al bucket privado. */
+/** Un formato a la venta (MP3 o WAV): su archivo (bucket privado) y su precio. */
 function MasterPicker({
   kind,
   file,
   hasCurrent,
   onPick,
+  price,
+  onPrice,
 }: {
   kind: Kind;
   file: File | null;
   hasCurrent: boolean;
   onPick: (f: File) => void;
+  price: string;
+  onPrice: (v: string) => void;
 }) {
   const input = useRef<HTMLInputElement>(null);
   const label = kind.toUpperCase();
+  const hasFile = !!file || hasCurrent;
   return (
-    <div className="flex items-center gap-3 rounded-md border border-border bg-card px-4 py-3">
+    <div className="flex flex-col gap-3 rounded-md border border-border bg-card px-4 py-3">
+    <div className="flex items-center gap-3">
       <input
         ref={input}
         type="file"
@@ -87,6 +93,24 @@ function MasterPicker({
         {file || hasCurrent ? "Cambiar" : "Elegir"}
       </Button>
     </div>
+      {hasFile && (
+        <label className="flex items-center justify-between gap-3 border-t border-border pt-3">
+          <span className="text-sm text-muted-foreground">Precio del {label}</span>
+          <span className="relative w-32">
+            <span className="data pointer-events-none absolute inset-y-0 left-3 flex items-center text-muted-foreground">$</span>
+            <Input
+              inputMode="numeric"
+              placeholder="Sin vender"
+              maxLength={7}
+              value={price}
+              onChange={(e) => onPrice(e.target.value.replace(/\D/g, ""))}
+              aria-label={`Precio del ${label} en pesos`}
+              className={cn(inputClass, "data h-10 pl-7 text-right")}
+            />
+          </span>
+        </label>
+      )}
+    </div>
   );
 }
 
@@ -108,7 +132,8 @@ export function TrackForm({ track }: { track?: Track }) {
   const [mood, setMood] = useState<string | null>(track?.mood ?? null);
   const [allowDownload, setAllowDownload] = useState(track?.allow_download ?? false);
   const [paid, setPaid] = useState(track?.price_ars != null);
-  const [price, setPrice] = useState(track?.price_ars ? String(track.price_ars) : "");
+  const [priceMp3, setPriceMp3] = useState(track?.price_mp3_ars ? String(track.price_mp3_ars) : "");
+  const [priceWav, setPriceWav] = useState(track?.price_wav_ars ? String(track.price_wav_ars) : "");
   const [masterMp3, setMasterMp3] = useState<File | null>(null);
   const [masterWav, setMasterWav] = useState<File | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -165,11 +190,19 @@ export function TrackForm({ track }: { track?: Track }) {
     const e: Record<string, string> = {};
     if (!editing && !audio) e.audio = "Elegí el mp3.";
     if (paid) {
-      const p = Number(price);
-      if (!price || !Number.isInteger(p) || p < PRICE_MIN || p > PRICE_MAX)
-        e.price = `El precio va de ${formatPrice(PRICE_MIN)} a ${formatPrice(PRICE_MAX)}.`;
-      const hasMaster = masterMp3 || masterWav || track?.master_mp3_path || track?.master_wav_path;
-      if (!hasMaster) e.masters = "Subí el MP3 o el WAV que se lleva el comprador.";
+      const formats = [
+        { label: "MP3", price: priceMp3, file: masterMp3 || track?.master_mp3_path },
+        { label: "WAV", price: priceWav, file: masterWav || track?.master_wav_path },
+      ];
+      const forSale = formats.filter((f) => f.file && f.price);
+      if (!formats.some((f) => f.file)) e.masters = "Subí el MP3 o el WAV que se lleva el comprador.";
+      else if (forSale.length === 0) e.masters = "Ponele precio al menos a un formato.";
+      else {
+        const low = forSale.find((f) => Number(f.price) < PRICE_MIN);
+        if (low) e.masters = `El precio mínimo del ${low.label} es ${formatPrice(PRICE_MIN)}.`;
+        const noPrice = formats.find((f) => f.file && !f.price && (f.label === "MP3" ? masterMp3 : masterWav));
+        if (!low && noPrice) e.masters = `Le falta el precio al ${noPrice.label} que subiste.`;
+      }
     }
     if (!title.trim()) e.title = "Ponele un título.";
     const n = Number(bpm);
@@ -215,7 +248,9 @@ export function TrackForm({ track }: { track?: Track }) {
         mood: mood?.trim() || null,
         // Un beat pago nunca deja bajar el mp3 público: se descarga el archivo de venta al comprarlo.
         allow_download: paid ? false : allowDownload,
-        price_ars: paid ? Number(price) : null,
+        // Cada formato se vende solo si tiene archivo y precio. price_ars ("desde") lo calcula la base.
+        price_mp3_ars: paid && priceMp3 && (masterMp3 || track?.master_mp3_path) ? Number(priceMp3) : null,
+        price_wav_ars: paid && priceWav && (masterWav || track?.master_wav_path) ? Number(priceWav) : null,
         ...masters,
         ...(coverPath !== undefined ? { cover_path: coverPath } : {}),
       };
@@ -438,33 +473,27 @@ export function TrackForm({ track }: { track?: Track }) {
       {paid ? (
         <>
           <Field
-            label="Precio en pesos"
-            htmlFor="price"
-            error={errors.price}
-            hint={`De ${formatPrice(PRICE_MIN)} a ${formatPrice(PRICE_MAX)}, sin centavos.`}
-          >
-            <div className="relative">
-              <span className="data pointer-events-none absolute inset-y-0 left-4 flex items-center text-muted-foreground">$</span>
-              <Input
-                id="price"
-                inputMode="numeric"
-                placeholder="4500"
-                maxLength={5}
-                value={price}
-                onChange={(e) => setPrice(e.target.value.replace(/\D/g, ""))}
-                className={cn(inputClass, "data pl-8")}
-              />
-            </div>
-          </Field>
-
-          <Field
-            label="Archivos de venta"
+            label="Archivos y precios"
             error={errors.masters}
-            hint="Lo que se lleva el comprador. Subí al menos uno. Queda guardado en privado."
+            hint={`Lo que se lleva el comprador, cada uno con su precio en pesos (desde ${formatPrice(PRICE_MIN)}). Quedan guardados en privado.`}
           >
             <div className="flex flex-col gap-2">
-              <MasterPicker kind="mp3" file={masterMp3} hasCurrent={!!track?.master_mp3_path} onPick={(f) => pickMaster("mp3", f)} />
-              <MasterPicker kind="wav" file={masterWav} hasCurrent={!!track?.master_wav_path} onPick={(f) => pickMaster("wav", f)} />
+              <MasterPicker
+                kind="mp3"
+                file={masterMp3}
+                hasCurrent={!!track?.master_mp3_path}
+                onPick={(f) => pickMaster("mp3", f)}
+                price={priceMp3}
+                onPrice={setPriceMp3}
+              />
+              <MasterPicker
+                kind="wav"
+                file={masterWav}
+                hasCurrent={!!track?.master_wav_path}
+                onPick={(f) => pickMaster("wav", f)}
+                price={priceWav}
+                onPrice={setPriceWav}
+              />
             </div>
           </Field>
 

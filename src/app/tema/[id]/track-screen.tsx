@@ -34,7 +34,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Skeleton } from "@/components/ui/skeleton";
-import { formatNumber, formatPrice, formatStars, formatTime, friendlyError, timeAgo } from "@/lib/format";
+import { formatNumber, formatPrice, priceLabel, formatStars, formatTime, friendlyError, timeAgo } from "@/lib/format";
 import { getTrack } from "@/lib/queries";
 import { shareLink } from "@/lib/share";
 import { useAsync } from "@/lib/use-async";
@@ -213,7 +213,7 @@ export function TrackScreen() {
                     {track.musical_key && <Tag mono>{track.musical_key}</Tag>}
                     {track.price_ars != null ? (
                       <Tag mono className="border-primary/60 text-primary">
-                        {formatPrice(track.price_ars)}
+                        {priceLabel(track)}
                       </Tag>
                     ) : (
                       <Tag mono>FREE</Tag>
@@ -232,6 +232,26 @@ export function TrackScreen() {
                     </div>
                   </div>
                 </div>
+
+                {/* ---------- Formatos a la venta ---------- */}
+                {track.price_ars != null && (
+                  <div className="flex flex-col gap-2">
+                    <span className="section-label text-muted-foreground">A la venta</span>
+                    <div className="grid grid-cols-2 gap-2">
+                      {([
+                        ["MP3", track.price_mp3_ars],
+                        ["WAV", track.price_wav_ars],
+                      ] as const)
+                        .filter(([, p]) => p != null)
+                        .map(([label, p]) => (
+                          <div key={label} className="flex items-center justify-between rounded-md border border-border bg-card px-4 py-3">
+                            <span className="data text-xs text-muted-foreground">{label}</span>
+                            <span className="data text-sm font-medium text-primary">{formatPrice(p!)}</span>
+                          </div>
+                        ))}
+                    </div>
+                  </div>
+                )}
 
                 {/* ---------- Acciones ---------- */}
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -266,7 +286,7 @@ export function TrackScreen() {
                       </Button>
                     ) : (
                       <Button variant="outline" disabled title="Los cobros se activan muy pronto">
-                        <ShoppingBag strokeWidth={1.5} /> <span className="data">{formatPrice(track.price_ars)}</span>
+                        <ShoppingBag strokeWidth={1.5} /> <span className="data">{priceLabel(track)}</span>
                       </Button>
                     )
                   ) : track.allow_download ? (

@@ -22,12 +22,19 @@ export function timeAgo(iso: string) {
   return new Date(iso).toLocaleDateString("es-AR", { day: "numeric", month: "short" });
 }
 
+/** Precio mínimo por formato (sin máximo). Tiene que coincidir con la regla tracks_price_min de la base. */
 export const PRICE_MIN = 100;
-export const PRICE_MAX = 20000;
 
 /** 4500 → "$4.500" */
 export function formatPrice(ars: number) {
   return `$${numberFmt.format(ars)}`;
+}
+
+/** Precio corto para tags y botones: "$4.500" o "Desde $4.500" si MP3 y WAV salen distinto. */
+export function priceLabel(t: { price_ars: number | null; price_mp3_ars?: number | null; price_wav_ars?: number | null }) {
+  if (t.price_ars == null) return null;
+  const both = t.price_mp3_ars != null && t.price_wav_ars != null && t.price_mp3_ars !== t.price_wav_ars;
+  return both ? `Desde ${formatPrice(t.price_ars)}` : formatPrice(t.price_ars);
 }
 
 export function formatStars(avg: number | null | undefined) {
@@ -69,8 +76,8 @@ export function friendlyError(err: unknown) {
   }
   if (code === "42501" || /row-level security|permission denied/i.test(msg))
     return "No podés hacer eso (puede que esta persona te haya bloqueado).";
-  if (/tracks_price_range/.test(msg)) return "El precio va de $100 a $20.000.";
-  if (/tracks_paid_needs_master/.test(msg)) return "Para vender el beat subí el MP3 o el WAV de venta.";
+  if (/tracks_price_min/.test(msg)) return "El precio mínimo es $100.";
+  if (/tracks_format_needs_file/.test(msg)) return "Cada formato que vendés necesita su archivo.";
   if (code === "23514" || /violates check constraint/i.test(msg)) return "Revisá los datos: algún campo no es válido.";
   if (/exceeded the maximum allowed size|Payload too large|too large/i.test(msg)) return "El archivo es muy pesado.";
   if (/mime type|invalid_mime/i.test(msg)) return "Ese tipo de archivo no está permitido.";

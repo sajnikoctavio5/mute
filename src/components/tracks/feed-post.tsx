@@ -10,7 +10,7 @@ import { PlayButton } from "@/components/player/play-button";
 import { toPlayerTrack, usePlayer, usePlayerTime, type PlayerTrack } from "@/components/player/player-provider";
 import { Cover } from "@/components/tracks/cover";
 import { Equalizer } from "@/components/tracks/equalizer";
-import { formatNumber, formatPrice, formatStars, formatTime, timeAgo } from "@/lib/format";
+import { formatNumber, priceLabel, formatStars, formatTime, timeAgo } from "@/lib/format";
 import { shareLink } from "@/lib/share";
 import type { Track } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -211,7 +211,7 @@ export function FeedPost({
           {track.musical_key && <Tag mono>{track.musical_key}</Tag>}
           {track.price_ars != null && (
             <Tag mono className="border-primary/60 text-primary">
-              {formatPrice(track.price_ars)}
+              {priceLabel(track)}
             </Tag>
           )}
         </div>
