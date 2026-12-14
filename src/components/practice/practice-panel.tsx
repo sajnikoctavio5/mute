@@ -9,11 +9,13 @@ import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import {
+  getEngineStatus,
   getPractice,
   resetPractice,
   setPracticeLoop,
   setPracticePitch,
   setPracticeTempo,
+  subscribeEngine,
   subscribePractice,
 } from "@/lib/audio-fx";
 import { formatTime } from "@/lib/format";
@@ -54,6 +56,8 @@ export function PracticePanel({ track, pt }: { track: Track; pt: PlayerTrack }) 
   const { current, isPlaying, play, toggle, seek } = usePlayer();
   const { time } = usePlayerTime();
   const practice = useSyncExternalStore(subscribePractice, getPractice, getPractice);
+  const engine = useSyncExternalStore(subscribeEngine, getEngineStatus, getEngineStatus);
+  const loadingEngine = engine.stage === "conectando" || engine.stage === "cargando";
   const isCurrent = current?.id === track.id;
   const mine = practice.trackId === track.id;
   const semitones = mine ? practice.semitones : 0;
@@ -293,7 +297,23 @@ export function PracticePanel({ track, pt }: { track: Track; pt: PlayerTrack }) 
             onValueChange={([v]) => void changePitch(v)}
             aria-label="Semitonos"
           />
-          {pitchBusy && <p className="text-xs text-muted-foreground">Preparando el procesador de tono…</p>}
+          {(pitchBusy || loadingEngine) && (
+            <div className="flex flex-col gap-1.5" role="status" aria-live="polite">
+              <div className="h-1.5 overflow-hidden rounded-full bg-elevated">
+                <div
+                  className="h-full rounded-full bg-primary transition-[width] duration-500 ease-out"
+                  style={{ width: `${Math.round(Math.max(0.08, engine.progress) * 100)}%` }}
+                />
+              </div>
+              <span className="data text-[11px] text-muted-foreground">
+                {engine.stage === "cargando" ? "Cargando el procesador de tono" : "Conectando el audio"} ·{" "}
+                {Math.round(Math.max(0.08, engine.progress) * 100)} % · tarda unos segundos, solo la primera vez
+              </span>
+            </div>
+          )}
+          {engine.stage === "basico" && !pitchBusy && (
+            <p className="text-xs text-muted-foreground">Tu navegador no pudo cargar el procesador profesional: está usando el básico, que suena peor.</p>
+          )}
           {pitchError && <p className="text-xs text-destructive">Tu navegador no deja cambiar el tono. Probá con Chrome.</p>}
         </section>
 

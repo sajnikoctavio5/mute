@@ -326,21 +326,64 @@ function ensureEngine() {
   return engineReady;
 }
 
+/* Estado del motor, para la barra de carga de la pestaña Practicar. */
+export type EngineStatus = { stage: "idle" | "conectando" | "cargando" | "listo" | "basico" | "error"; progress: number };
+let engineStatus: EngineStatus = { stage: "idle", progress: 0 };
+const engineListeners = new Set<() => void>();
+function setEngineStatus(next: EngineStatus) {
+  engineStatus = next;
+  engineListeners.forEach((l) => l());
+}
+export function subscribeEngine(cb: () => void) {
+  engineListeners.add(cb);
+  return () => void engineListeners.delete(cb);
+}
+export function getEngineStatus() {
+  return engineStatus;
+}
+
+/** Corta una espera que se cuelga (si el navegador no responde, no se queda cargando para siempre). */
+function withTimeout<T>(p: Promise<T>, ms: number): Promise<T> {
+  return Promise.race([p, new Promise<T>((_, reject) => setTimeout(() => reject(new Error("tardó demasiado")), ms))]);
+}
+
+/*
+  La librería se carga tal cual viene (public/vendor), sin pasar por el empaquetador de Next:
+  su procesador se arma convirtiendo su propio código en texto, y al minificarlo se rompía
+  ("c is not defined") y nunca arrancaba. Es una copia exacta de signalsmith-stretch 1.3.2 (MIT).
+*/
+const STRETCH_URL = "/vendor/signalsmith-stretch-1.3.2.mjs";
+type StretchFactory = (ctx: BaseAudioContext, options?: AudioWorkletNodeOptions) => Promise<StretchNode>;
+// import en tiempo de ejecución, fuera del empaquetador
+function importUnbundled(url: string): Promise<{ default: StretchFactory }> {
+  return new Function("u", "return import(u)")(url) as Promise<{ default: StretchFactory }>;
+}
+
 async function buildEngine() {
-  const ok = await enableFx();
-  if (!ok || !graph) return false;
-  if (graph.pitch) return true;
+  setEngineStatus({ stage: "conectando", progress: 0.15 });
+  const ok = await withTimeout(enableFx(), 8000).catch(() => false);
+  if (!ok || !graph) {
+    setEngineStatus({ stage: "error", progress: 0 });
+    return false;
+  }
+  if (graph.pitch) {
+    setEngineStatus({ stage: engine === "basic" ? "basico" : "listo", progress: 1 });
+    return true;
+  }
   const g = graph;
   try {
-    const { default: SignalsmithStretch } = await import("signalsmith-stretch");
-    const node = (await SignalsmithStretch(g.ctx, { outputChannelCount: [2] })) as unknown as StretchNode;
+    setEngineStatus({ stage: "cargando", progress: 0.45 });
+    const { default: SignalsmithStretch } = await withTimeout(importUnbundled(STRETCH_URL), 10000);
+    setEngineStatus({ stage: "cargando", progress: 0.75 });
+    const node = await withTimeout(SignalsmithStretch(g.ctx, { outputChannelCount: [2] }), 10000);
     node.connect(g.input);
     node.schedule({ active: true, semitones: 0 });
     g.pitch = node as unknown as AudioWorkletNode;
     engine = "stretch";
+    setEngineStatus({ stage: "listo", progress: 1 });
     return true;
   } catch {
-    // Plan B: el pitch shifter simple de MUTE.
+    // Plan B: el pitch shifter simple de MUTE (suena peor, pero cambia el tono).
     try {
       workletLoaded ??= g.ctx.audioWorklet.addModule("/worklets/pitch-shifter.js").then(
         () => true,
@@ -349,13 +392,15 @@ async function buildEngine() {
           return false;
         },
       );
-      if (!(await workletLoaded)) return false;
+      if (!(await withTimeout(workletLoaded, 8000))) throw new Error("sin worklet");
       const node = new AudioWorkletNode(g.ctx, "mute-pitch-shifter", { outputChannelCount: [2] });
       node.connect(g.input);
       g.pitch = node;
       engine = "basic";
+      setEngineStatus({ stage: "basico", progress: 1 });
       return true;
     } catch {
+      setEngineStatus({ stage: "error", progress: 0 });
       return false;
     }
   }
