@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { MotionConfig } from "framer-motion";
 
+import { AiHelpProvider } from "@/components/ai/ai-help";
 import { AccountGateProvider } from "@/components/auth/account-gate";
 import { BottomNav } from "@/components/layout/bottom-nav";
 import { SideNav } from "@/components/layout/side-nav";
@@ -46,13 +47,15 @@ export function AppShell({ children }: { children: ReactNode }) {
         <AccountGateProvider>
           <PlaylistPickerProvider>
             <QueuePanelProvider>
-              <Content>{children}</Content>
-              <SideNav />
-              <QueuePanel />
-              <MiniPlayer />
-              <BottomNav />
-              <Toaster position="top-center" />
-              <ServiceWorkerRegister />
+              <AiHelpProvider>
+                <Content>{children}</Content>
+                <SideNav />
+                <QueuePanel />
+                <MiniPlayer />
+                <BottomNav />
+                <Toaster position="top-center" />
+                <ServiceWorkerRegister />
+              </AiHelpProvider>
             </QueuePanelProvider>
           </PlaylistPickerProvider>
         </AccountGateProvider>

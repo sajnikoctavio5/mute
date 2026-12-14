@@ -2,13 +2,15 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Bell, Search } from "lucide-react";
+import { ArrowLeft, Bell, MoreHorizontal, Search, Sparkles } from "lucide-react";
+
+import { useAiHelp } from "@/components/ai/ai-help";
 
 import { useAccountGate } from "@/components/auth/account-gate";
 import { Logo } from "@/components/mute/logo";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { getUnreadCount } from "@/lib/queries";
 import { useAsync } from "@/lib/use-async";
-import { cn } from "@/lib/utils";
 
 const iconButton =
   "relative flex size-10 items-center justify-center rounded-md border border-border text-chip transition-colors hover:border-wave hover:bg-card";
@@ -20,6 +22,7 @@ const iconButton =
 export function TopBar({ back, title, right }: { back?: boolean; title?: string; right?: React.ReactNode }) {
   const router = useRouter();
   const { requireAccount, session } = useAccountGate();
+  const ayuda = useAiHelp();
   const uid = session?.user.id;
   const unread = useAsync(() => (uid && right === undefined ? getUnreadCount(uid) : Promise.resolve(0)), [uid, right === undefined]);
   const count = unread.data ?? 0;
@@ -55,19 +58,34 @@ export function TopBar({ back, title, right }: { back?: boolean; title?: string;
         )}
         {title && <span className="section-label truncate">{title}</span>}
         {right ?? (
-          <button
-            type="button"
-            aria-label={count ? `Notificaciones, ${count} sin leer` : "Notificaciones"}
-            className={cn(iconButton, "lg:hidden")}
-            onClick={() => requireAccount("notificaciones", () => router.push("/notificaciones"))}
-          >
-            <Bell className="size-[18px]" strokeWidth={1.5} />
-            {count > 0 && (
-              <span className="data absolute -top-1.5 -right-1.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-xs bg-primary px-1 text-[10px] font-medium text-white">
-                {count > 99 ? "99+" : count}
-              </span>
-            )}
-          </button>
+          <div className="flex items-center gap-2 lg:hidden">
+            <button
+              type="button"
+              aria-label={count ? `Notificaciones, ${count} sin leer` : "Notificaciones"}
+              className={iconButton}
+              onClick={() => requireAccount("notificaciones", () => router.push("/notificaciones"))}
+            >
+              <Bell className="size-[18px]" strokeWidth={1.5} />
+              {count > 0 && (
+                <span className="data absolute -top-1.5 -right-1.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-xs bg-primary px-1 text-[10px] font-medium text-white">
+                  {count > 99 ? "99+" : count}
+                </span>
+              )}
+            </button>
+            {/* En el celu, los 3 puntitos: por ahora con la ayuda con IA */}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button type="button" aria-label="Más opciones" className={iconButton}>
+                  <MoreHorizontal className="size-[18px]" strokeWidth={1.5} />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-48">
+                <DropdownMenuItem onClick={ayuda.open}>
+                  <Sparkles strokeWidth={1.5} /> Ayuda con IA
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
         )}
       </div>
     </header>

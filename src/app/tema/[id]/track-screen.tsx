@@ -4,9 +4,10 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
 import { motion } from "framer-motion";
-import { Download, Flag, Heart, ListPlus, Lock, MessageCircle, Mic2, MoreHorizontal, Pencil, Share2, Trash2, X } from "lucide-react";
+import { Download, Flag, Heart, ListPlus, Lock, MessageCircle, Mic2, MoreHorizontal, Pencil, Share2, Sparkles, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 
+import { useAiHelp } from "@/components/ai/ai-help";
 import { useAccountGate } from "@/components/auth/account-gate";
 import { ConfirmDialog } from "@/components/forms/confirm-dialog";
 import { PracticePanel } from "@/components/practice/practice-panel";
@@ -46,6 +47,7 @@ import { useAsync } from "@/lib/use-async";
 export function TrackScreen() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
+  const ayuda = useAiHelp();
   const { data: track, loading, error, reload, setData } = useAsync(() => getTrack(id), [id]);
   const { requireAccount, session, isAdmin } = useAccountGate();
   const { current, isPlaying, playOrToggle, play, seek } = usePlayer();
@@ -168,6 +170,9 @@ export function TrackScreen() {
                     <Flag strokeWidth={1.5} /> Denunciar
                   </DropdownMenuItem>
                 )}
+                <DropdownMenuItem onClick={ayuda.open}>
+                  <Sparkles strokeWidth={1.5} /> Ayuda con IA
+                </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           ) : (

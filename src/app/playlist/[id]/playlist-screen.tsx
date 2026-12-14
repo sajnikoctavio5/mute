@@ -11,11 +11,13 @@ import {
   MoreHorizontal,
   Pencil,
   Share2,
+  Sparkles,
   Trash2,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
 
+import { useAiHelp } from "@/components/ai/ai-help";
 import { useAccountGate } from "@/components/auth/account-gate";
 import { ConfirmDialog } from "@/components/forms/confirm-dialog";
 import { TopBar } from "@/components/layout/top-bar";
@@ -49,6 +51,7 @@ import { useAsync } from "@/lib/use-async";
 export function PlaylistScreen() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
+  const ayuda = useAiHelp();
   const { session, isAdmin } = useAccountGate();
   const { data, loading, error, reload, setData } = useAsync(
     () => getPlaylist(id),
@@ -160,6 +163,9 @@ export function PlaylistScreen() {
                     <Trash2 strokeWidth={1.5} /> Borrar playlist
                   </DropdownMenuItem>
                 )}
+                <DropdownMenuItem onClick={ayuda.open}>
+                  <Sparkles strokeWidth={1.5} /> Ayuda con IA
+                </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           ) : (

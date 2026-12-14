@@ -3,7 +3,9 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Bell, Bookmark, ChartColumn, House, LayoutList, ListMusic, LogIn, Megaphone, Plus, Search, ShoppingCart, User } from "lucide-react";
+import { Bell, Bookmark, ChartColumn, House, LayoutList, ListMusic, LogIn, Megaphone, Plus, Search, ShoppingCart, Sparkles, User } from "lucide-react";
+
+import { useAiHelp } from "@/components/ai/ai-help";
 
 import { useAccountGate, type GateReason } from "@/components/auth/account-gate";
 import { Logo } from "@/components/mute/logo";
@@ -54,6 +56,7 @@ function SideWithPath() {
 
 function SideFrame({ pathname }: { pathname: string | null }) {
   const router = useRouter();
+  const ayuda = useAiHelp();
   const { requireAccount, me, session, ready } = useAccountGate();
   const { current } = usePlayer();
   const uid = session?.user.id;
@@ -122,6 +125,14 @@ function SideFrame({ pathname }: { pathname: string | null }) {
             </Link>
           );
         })}
+        <button
+          type="button"
+          className="mt-4 flex h-10 w-full items-center gap-3 rounded-sm px-3 text-sm text-muted-foreground transition-colors hover:bg-card hover:text-chip"
+          onClick={ayuda.open}
+        >
+          <Sparkles className="size-[18px] text-primary" strokeWidth={1.5} />
+          <span className="flex-1 text-left">Ayuda con IA</span>
+        </button>
       </nav>
 
       {/* Cuenta, abajo de todo (queda arriba del reproductor si está sonando algo) */}

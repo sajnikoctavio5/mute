@@ -4,9 +4,10 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { motion } from "framer-motion";
-import { CheckCircle2, Flag, Loader2, MoreHorizontal, Music2, RotateCcw, Share2, Trash2 } from "lucide-react";
+import { CheckCircle2, Flag, Loader2, MoreHorizontal, Music2, RotateCcw, Share2, Sparkles, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
+import { useAiHelp } from "@/components/ai/ai-help";
 import { useAccountGate } from "@/components/auth/account-gate";
 import { ConfirmDialog } from "@/components/forms/confirm-dialog";
 import { textareaClass } from "@/components/forms/field";
@@ -75,6 +76,7 @@ function ReplyItem({ r, canDelete, onDelete }: { r: PostReply; canDelete: boolea
 export function PostScreen() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
+  const ayuda = useAiHelp();
   const { requireAccount, session, me, isAdmin } = useAccountGate();
   const post = useAsync(() => getPost(id), [id]);
   const replies = useAsync(() => getPostReplies(id), [id]);
@@ -171,6 +173,9 @@ export function PostScreen() {
                     <Flag strokeWidth={1.5} /> Denunciar
                   </DropdownMenuItem>
                 )}
+                <DropdownMenuItem onClick={ayuda.open}>
+                  <Sparkles strokeWidth={1.5} /> Ayuda con IA
+                </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           ) : (

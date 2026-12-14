@@ -9,23 +9,28 @@ import {
   Ban,
   Bell,
   ChartColumn,
-  Headphones,
   CloudDownload,
   Flag,
   Grid3x3,
+  Headphones,
   List,
-  MessageSquareText,
+  ListMusic,
+  Lock,
   LogOut,
+  MessageSquareText,
   MoreHorizontal,
   Pencil,
   Plus,
   Share2,
-  ShoppingCart,
   ShieldCheck,
+  ShoppingCart,
+  Sparkles,
   UserCheck,
-  UserPlus, ListMusic, Lock } from "lucide-react";
+  UserPlus,
+} from "lucide-react";
 import { toast } from "sonner";
 
+import { useAiHelp } from "@/components/ai/ai-help";
 import { useAccountGate } from "@/components/auth/account-gate";
 import { ConfirmDialog } from "@/components/forms/confirm-dialog";
 import { ContactSheet } from "@/components/social/contact-sheet";
@@ -65,6 +70,7 @@ const roleLabel = { productor: "Productor", artista: "Artista", ambos: "Producto
 export function ProfileScreen() {
   const { username } = useParams<{ username: string }>();
   const router = useRouter();
+  const ayuda = useAiHelp();
   const { requireAccount, session, isAdmin, signOut } = useAccountGate();
   const [contactOpen, setContactOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
@@ -178,6 +184,9 @@ export function ProfileScreen() {
                     </DropdownMenuItem>
                   </>
                 )}
+                <DropdownMenuItem onClick={ayuda.open}>
+                  <Sparkles strokeWidth={1.5} /> Ayuda con IA
+                </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           ) : (
