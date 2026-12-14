@@ -3,11 +3,12 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Check, FileAudio, ImagePlus, Loader2, RefreshCw, X } from "lucide-react";
+import { Check, Disc3, FileAudio, ImagePlus, Loader2, Lock, Palette, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 
 import { useAccountGate } from "@/components/auth/account-gate";
 import { ChoiceWithOther } from "@/components/forms/choice-with-other";
+import { CoverMaker } from "@/components/tracks/cover-maker";
 import { Field, inputClass } from "@/components/forms/field";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -51,6 +52,8 @@ export function TrackForm({ track }: { track?: Track }) {
   const [style, setStyle] = useState<string | null>(track?.style ?? null);
   const [mood, setMood] = useState<string | null>(track?.mood ?? null);
   const [allowDownload, setAllowDownload] = useState(track?.allow_download ?? false);
+  const [isPrivate, setIsPrivate] = useState(track?.is_private ?? false);
+  const [makerOpen, setMakerOpen] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [step, setStep] = useState<Step>(null);
   const audioInput = useRef<HTMLInputElement>(null);
@@ -120,6 +123,8 @@ export function TrackForm({ track }: { track?: Track }) {
         mood: mood?.trim() || null,
         allow_download: allowDownload,
         ...(coverPath !== undefined ? { cover_path: coverPath } : {}),
+        // Solo se manda si cambió (así anda aunque la base todavía no tenga la columna)
+        ...(isPrivate !== (track?.is_private ?? false) ? { is_private: isPrivate } : {}),
       };
 
       if (editing && track) {
@@ -134,7 +139,7 @@ export function TrackForm({ track }: { track?: Track }) {
         uploaded.push({ bucket: "audio", path: audioPath });
         setStep("save");
         const id = await createTrack({ ...fields, user_id: uid, audio_path: audioPath });
-        toast.success("¡Tu tema ya está sonando en MUTE!");
+        toast.success(isPrivate ? "Subido en privado: solo lo escuchás vos." : "¡Tu tema ya está sonando en MUTE!");
         router.replace(`/tema/${id}`);
       }
     } catch (err) {
@@ -210,8 +215,8 @@ export function TrackForm({ track }: { track?: Track }) {
         </Field>
       )}
 
-      {/* ---------- Portada ---------- */}
-      <Field label="Portada" optional hint="Cuadrada queda mejor. La achicamos antes de subirla.">
+      {/* ---------- Portada: subir foto, crearla con íconos o dejarla en gris ---------- */}
+      <Field label="Portada" optional hint="Subí una foto, creá una con íconos o dejala en gris.">
         <input
           ref={coverInput}
           type="file"
@@ -223,39 +228,44 @@ export function TrackForm({ track }: { track?: Track }) {
           }}
         />
         <div className="flex items-center gap-4">
-          <button
-            type="button"
-            onClick={() => coverInput.current?.click()}
-            className="relative flex size-28 shrink-0 items-center justify-center overflow-hidden rounded-md border border-border bg-elevated transition-colors hover:border-wave"
-            aria-label={currentCover ? "Cambiar portada" : "Elegir portada"}
-          >
+          <div className="relative flex size-28 shrink-0 items-center justify-center overflow-hidden rounded-md border border-border bg-elevated">
             {currentCover ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={currentCover} alt="" className="size-full object-cover" />
+              <img src={currentCover} alt="Portada elegida" className="size-full object-cover" />
             ) : (
-              <ImagePlus className="size-6 text-muted-foreground" strokeWidth={1.25} />
-            )}
-          </button>
-          <div className="flex flex-col items-start gap-2">
-            <Button type="button" variant="outline" size="sm" onClick={() => coverInput.current?.click()}>
-              {currentCover ? "Cambiar" : "Elegir imagen"}
-            </Button>
-            {currentCover && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                onClick={() => {
-                  setCoverFile(null);
-                  setCoverPreview(null);
-                  setRemoveCover(!!track?.cover_path);
-                }}
-              >
-                <X strokeWidth={1.5} /> Sacar
-              </Button>
+              <Disc3 className="size-10 text-wave" strokeWidth={1} aria-label="Sin portada" />
             )}
           </div>
+          <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+            <Button type="button" variant="outline" size="sm" className="justify-start" onClick={() => coverInput.current?.click()}>
+              <ImagePlus strokeWidth={1.5} /> Subir foto
+            </Button>
+            <Button type="button" variant="outline" size="sm" className="justify-start" onClick={() => setMakerOpen(true)}>
+              <Palette strokeWidth={1.5} /> Crear portada
+            </Button>
+            <Button
+              type="button"
+              variant={currentCover ? "ghost" : "secondary"}
+              size="sm"
+              className="justify-start"
+              aria-pressed={!currentCover}
+              onClick={() => {
+                setCoverFile(null);
+                setCoverPreview(null);
+                setRemoveCover(!!track?.cover_path);
+              }}
+            >
+              <Disc3 strokeWidth={1.5} /> Sin portada (gris)
+            </Button>
+          </div>
         </div>
+        <CoverMaker
+          open={makerOpen}
+          onOpenChange={setMakerOpen}
+          title={title}
+          facts={[style, bpm ? `${bpm} BPM` : null, musicalKey].filter(Boolean).join(" · ")}
+          onDone={pickCover}
+        />
       </Field>
 
       <Field label="Título" htmlFor="title" error={errors.title}>
@@ -307,6 +317,18 @@ export function TrackForm({ track }: { track?: Track }) {
         <Switch checked={allowDownload} onCheckedChange={setAllowDownload} aria-label="Permitir descarga" />
       </label>
 
+      <label className="flex items-center justify-between gap-4 rounded-md border border-border bg-card px-4 py-3.5">
+        <span className="flex flex-col gap-0.5">
+          <span className="flex items-center gap-1.5 text-sm font-medium">
+            <Lock className="size-3.5" strokeWidth={1.5} /> Privado
+          </span>
+          <span className="text-xs text-muted-foreground">
+            Solo lo escuchás vos: no sale en el feed, ni en búsquedas, ni en tu perfil para los demás.
+          </span>
+        </span>
+        <Switch checked={isPrivate} onCheckedChange={setIsPrivate} aria-label="Tema privado" />
+      </label>
+
       <Button type="submit" size="lg" disabled={busy}>
         {busy ? (
           <>
@@ -314,6 +336,8 @@ export function TrackForm({ track }: { track?: Track }) {
           </>
         ) : editing ? (
           "Guardar cambios"
+        ) : isPrivate ? (
+          "Subir en privado"
         ) : (
           "Publicar tema"
         )}

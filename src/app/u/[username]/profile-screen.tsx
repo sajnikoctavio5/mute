@@ -23,7 +23,7 @@ import {
   ShoppingCart,
   ShieldCheck,
   UserCheck,
-  UserPlus, ListMusic } from "lucide-react";
+  UserPlus, ListMusic, Lock } from "lucide-react";
 import { toast } from "sonner";
 
 import { useAccountGate } from "@/components/auth/account-gate";
@@ -463,6 +463,11 @@ function GridTile({ track, index, queue }: { track: Track; index: number; queue:
           {formatNumber(track.plays)}
         </span>
         {isCurrent && <span className="pointer-events-none absolute inset-0 border-2 border-primary" aria-hidden />}
+        {track.is_private && (
+          <span className="pointer-events-none absolute top-1.5 left-1.5 flex items-center gap-1 rounded-xs bg-black/70 px-1.5 py-0.5 text-[10px] text-white">
+            <Lock className="size-2.5" strokeWidth={2} /> Privado
+          </span>
+        )}
       </Link>
       {/* Se escucha sin entrar al tema */}
       <PlayButton

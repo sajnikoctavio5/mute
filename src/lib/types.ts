@@ -19,6 +19,8 @@ export type Track = {
   ratings_count: number;
   likes_count: number;
   allow_download: boolean;
+  /** Solo lo ve su dueño. Puede faltar si la base todavía no tiene la columna. */
+  is_private?: boolean;
   created_at: string;
   profile: ProfileLite | null;
 };

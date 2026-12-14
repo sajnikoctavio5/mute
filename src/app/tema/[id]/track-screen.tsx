@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
 import { motion } from "framer-motion";
-import { Download, Flag, Heart, ListPlus, MessageCircle, MoreHorizontal, Pencil, Share2, Trash2, X } from "lucide-react";
+import { Download, Flag, Heart, ListPlus, Lock, MessageCircle, MoreHorizontal, Pencil, Share2, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 
 import { useAccountGate } from "@/components/auth/account-gate";
@@ -219,6 +219,11 @@ export function TrackScreen() {
                     <span className="data text-xs">{timeAgo(track.created_at)}</span>
                   </div>
                   <div className="flex flex-wrap gap-1.5 pt-1">
+                    {track.is_private && (
+                      <Tag className="gap-1 border-primary/60 text-primary">
+                        <Lock className="size-3" strokeWidth={1.5} /> Privado: solo vos
+                      </Tag>
+                    )}
                     {track.style && <Tag>{track.style}</Tag>}
                     {track.mood && <Tag>{track.mood}</Tag>}
                     {track.bpm && <Tag mono>{track.bpm} BPM</Tag>}
@@ -286,8 +291,8 @@ export function TrackScreen() {
                       <Download strokeWidth={1.5} /> Sin descarga
                     </Button>
                   )}
-                  <Button variant="outline" className="sm:col-span-2" onClick={() => addToPlaylist({ id: track.id, title: track.title })}>
-                    <ListPlus strokeWidth={1.5} /> A playlist
+                  <Button variant="outline" className="sm:col-span-2" onClick={() => addToPlaylist(pt)}>
+                    <ListPlus strokeWidth={1.5} /> Agregar a…
                   </Button>
                   <SaveOfflineButton track={track} className="sm:col-span-2" />
                 </div>

@@ -48,6 +48,7 @@ export function friendlyError(err: unknown) {
   const msg = (err instanceof Error ? err.message : e?.message) ?? String(err);
   const code = e?.code ?? "";
   if (msg.includes("rate_limit")) return "Vas muy rápido, esperá un ratito.";
+  if (/is_private/.test(msg)) return "Los temas privados todavía no están activados en la base.";
   if (msg.includes("playlist_limit")) return msg.split("playlist_limit: ")[1] ?? "Llegaste al máximo de playlists.";
   if (msg.includes("playlist_tracks_pkey")) return "Ese tema ya está en la playlist.";
   if (/playlist/.test(msg) && (/PGRST205|does not exist|Could not find the table/.test(msg + code)))

@@ -37,6 +37,14 @@ type PlayerState = {
   prev: () => void;
   seek: (seconds: number) => void;
   hasNext: boolean;
+  hasPrev: boolean;
+  /** Lo que sigue después del tema que suena, en orden. */
+  upNext: PlayerTrack[];
+  /** Pone un tema para que suene justo después del actual (si no suena nada, lo reproduce). */
+  playNext: (track: PlayerTrack) => void;
+  /** Nuevo orden de "a continuación" (ids de upNext). */
+  reorderUpNext: (ids: string[]) => void;
+  removeFromQueue: (id: string) => void;
 };
 
 type TimeState = { time: number; duration: number };
@@ -233,9 +241,49 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     return i >= 0 && i < queue.length - 1;
   }, [current, queue]);
 
+  const hasPrev = useMemo(() => !!current && queue.findIndex((t) => t.id === current.id) > 0, [current, queue]);
+
+  // ---------- Cola: lo que viene, "que suene después", ordenar y sacar ----------
+  const upNext = useMemo(() => {
+    if (!current) return [];
+    const i = queue.findIndex((t) => t.id === current.id);
+    return i >= 0 ? queue.slice(i + 1) : [];
+  }, [current, queue]);
+
+  const playNext = useCallback(
+    (track: PlayerTrack) => {
+      const cur = stateRef.current.current;
+      if (!cur) return play(track, [track]);
+      if (track.id === cur.id) return;
+      setQueue((q) => {
+        const rest = q.filter((t) => t.id !== track.id);
+        const i = rest.findIndex((t) => t.id === cur.id);
+        return [...rest.slice(0, i + 1), track, ...rest.slice(i + 1)];
+      });
+    },
+    [play],
+  );
+
+  const reorderUpNext = useCallback((ids: string[]) => {
+    const cur = stateRef.current.current;
+    if (!cur) return;
+    setQueue((q) => {
+      const i = q.findIndex((t) => t.id === cur.id);
+      const tail = q.slice(i + 1);
+      const byId = new Map(tail.map((t) => [t.id, t]));
+      const ordered = ids.map((id) => byId.get(id)).filter((t): t is PlayerTrack => !!t);
+      return [...q.slice(0, i + 1), ...ordered, ...tail.filter((t) => !ids.includes(t.id))];
+    });
+  }, []);
+
+  const removeFromQueue = useCallback((id: string) => {
+    if (stateRef.current.current?.id === id) return;
+    setQueue((q) => q.filter((t) => t.id !== id));
+  }, []);
+
   const value = useMemo<PlayerState>(
-    () => ({ current, isPlaying, play, toggle, playOrToggle, next, prev, seek, hasNext }),
-    [current, isPlaying, play, toggle, playOrToggle, next, prev, seek, hasNext],
+    () => ({ current, isPlaying, play, toggle, playOrToggle, next, prev, seek, hasNext, hasPrev, upNext, playNext, reorderUpNext, removeFromQueue }),
+    [current, isPlaying, play, toggle, playOrToggle, next, prev, seek, hasNext, hasPrev, upNext, playNext, reorderUpNext, removeFromQueue],
   );
 
   return (

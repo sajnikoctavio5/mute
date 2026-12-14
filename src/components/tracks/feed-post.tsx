@@ -194,8 +194,8 @@ export function FeedPost({
         </button>
         <button
           type="button"
-          aria-label="Agregar a playlist"
-          onClick={() => addToPlaylist({ id: track.id, title: track.title })}
+          aria-label="Agregar a la cola o a una playlist"
+          onClick={() => addToPlaylist(pt)}
           className="flex h-10 items-center rounded-md px-2 hover:bg-elevated"
         >
           <ListPlus className="size-5" strokeWidth={1.5} />

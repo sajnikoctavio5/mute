@@ -147,6 +147,7 @@ export type TrackEditable = {
   mood: string | null;
   cover_path?: string | null;
   allow_download: boolean;
+  is_private?: boolean;
 };
 
 export async function createTrack(row: TrackEditable & { user_id: string; audio_path: string }) {

@@ -20,26 +20,44 @@ function fail(error: { message: string } | null) {
   if (error) throw new Error(error.message);
 }
 
+let privacyColumn = true;
+
+/**
+ * Corre una consulta de temas sacando los privados (también los propios: en el feed y el ranking no van).
+ * Si la base todavía no tiene la columna is_private, la corre sin ese filtro.
+ */
+async function publicOnly<T>(build: (hidePrivate: boolean) => PromiseLike<{ data: T | null; error: { message: string } | null }>) {
+  if (privacyColumn) {
+    const res = await build(true);
+    if (!res.error || !/is_private/.test(res.error.message)) return res;
+    privacyColumn = false;
+  }
+  return build(false);
+}
+
 /** Últimos temas. Con offset se pagina (feed infinito); con style se filtra por género. */
 export async function getLatestTracks(limit = 30, opts: { offset?: number; style?: string | null } = {}) {
   const from = opts.offset ?? 0;
-  let query = supabase
-    .from("tracks")
-    .select(TRACK_COLUMNS)
-    .order("created_at", { ascending: false })
-    .range(from, from + limit - 1);
-  if (opts.style) query = query.ilike("style", opts.style);
-  const { data, error } = await query;
+  const { data, error } = await publicOnly((hide) => {
+    let query = supabase
+      .from("tracks")
+      .select(TRACK_COLUMNS)
+      .order("created_at", { ascending: false })
+      .range(from, from + limit - 1);
+    if (opts.style) query = query.ilike("style", opts.style);
+    if (hide) query = query.eq("is_private", false);
+    return query;
+  });
   fail(error);
   return (data ?? []) as unknown as Track[];
 }
 
 export async function getMostPlayed(limit = 10) {
-  const { data, error } = await supabase
-    .from("tracks")
-    .select(TRACK_COLUMNS)
-    .order("plays", { ascending: false })
-    .limit(limit);
+  const { data, error } = await publicOnly((hide) => {
+    let query = supabase.from("tracks").select(TRACK_COLUMNS).order("plays", { ascending: false }).limit(limit);
+    if (hide) query = query.eq("is_private", false);
+    return query;
+  });
   fail(error);
   return (data ?? []) as unknown as Track[];
 }
@@ -149,10 +167,25 @@ export async function getCounts() {
   return { tracks: tracks.count ?? 0, profiles: profiles.count ?? 0 };
 }
 
+/**
+ * Suma `is_private` a los temas (para el candadito y el formulario).
+ * Va aparte para que nada se rompa si la base todavía no tiene la columna.
+ */
+async function withPrivacy(tracks: Track[]) {
+  if (!tracks.length) return tracks;
+  const ids = tracks.map((t) => t.id);
+  const { data, error } = await supabase.from("tracks").select("id,is_private").in("id", ids);
+  if (error || !data) return tracks;
+  const priv = new Map((data as { id: string; is_private: boolean }[]).map((r) => [r.id, r.is_private]));
+  return tracks.map((t) => ({ ...t, is_private: priv.get(t.id) ?? false }));
+}
+
 export async function getTrack(id: string) {
   const { data, error } = await supabase.from("tracks").select(TRACK_COLUMNS).eq("id", id).maybeSingle();
   fail(error);
-  return data as unknown as Track | null;
+  if (!data) return null;
+  const [track] = await withPrivacy([data as unknown as Track]);
+  return track;
 }
 
 const COMMENT_COLUMNS = `id,body,parent_id,fb_mix,fb_melody,fb_drums,created_at,user_id,author:profiles!comments_user_id_fkey(${PROFILE_LITE})`;
@@ -206,7 +239,7 @@ export async function getTracksByUser(userId: string) {
     .eq("user_id", userId)
     .order("created_at", { ascending: false });
   fail(error);
-  return (data ?? []) as unknown as Track[];
+  return withPrivacy((data ?? []) as unknown as Track[]);
 }
 
 /** Limpia el texto de búsqueda para usarlo dentro de un filtro .or() de PostgREST. */
