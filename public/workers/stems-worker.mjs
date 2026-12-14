@@ -9,7 +9,8 @@
 
   Este archivo NO pasa por el armado de Next (vive en /public) a propósito: el minificador ya rompió
   una vez una librería de audio que se arma como texto. Mensajes:
-    → { type: "separate", left: Float32Array, right: Float32Array, mobile: boolean }
+    → { type: "separate", left: Float32Array, right: Float32Array, mobile: boolean, lite: boolean, safe: boolean }
+      lite: versión liviana del celu (voz + instrumental). safe: sin placa de video (si antes se cerró).
     ← { type: "stage", stage: "motor" | "descargando" | "preparando" | "separando", progress } ... { type: "done", seconds, gpu }
     → { type: "mix", gains: { vocals, drums, bass, other } }   ← { type: "mixed", wav }
     → { type: "stem", name }                                   ← { type: "stem", name, wav }
@@ -22,10 +23,13 @@ const ORT_SOURCES = [
   `https://cdn.jsdelivr.net/npm/onnxruntime-web@${ORT_VERSION}/dist/`,
   `https://unpkg.com/onnxruntime-web@${ORT_VERSION}/dist/`,
 ];
+/** Compu: HTDemucs, 4 stems, la mejor calidad (~172 MB, necesita bastante memoria). */
 const MODEL_URL = "https://huggingface.co/timcsy/demucs-web-onnx/resolve/main/htdemucs_embedded.onnx";
+/** Celu: UVR MDX-Net Inst HQ 3, voz e instrumental (~67 MB, entra en la memoria de un iPhone). */
+const LITE_URL = "https://huggingface.co/seanghay/uvr_models/resolve/main/UVR-MDX-NET-Inst_HQ_3.onnx";
 const CACHE = "mute-stems-v1";
 const SAMPLE_RATE = 44100;
-const NAMES = ["vocals", "drums", "bass", "other"];
+const NAMES = ["vocals", "drums", "bass", "other", "instrumental"];
 
 let ort = null;
 let processor = null;
@@ -80,11 +84,11 @@ function counting(body, total) {
  * Para no tener el modelo dos veces en memoria (eso cerraba Safari en el iPhone), la descarga va
  * directo al disco y después se lee una sola vez.
  */
-async function loadModelBuffer() {
+async function loadModelBuffer(url, approx) {
   let cache = null;
   try {
     cache = await caches.open(CACHE);
-    const hit = await cache.match(MODEL_URL);
+    const hit = await cache.match(url);
     if (hit) {
       stage("descargando", 1);
       return await hit.arrayBuffer();
@@ -93,22 +97,22 @@ async function loadModelBuffer() {
     cache = null; // sin Cache Storage (modo privado, etc.): se baja igual, sin guardar
   }
 
-  const res = await fetch(MODEL_URL);
+  const res = await fetch(url);
   if (!res.ok || !res.body) throw new Error(`No se pudo bajar el modelo (${res.status})`);
-  const total = Number(res.headers.get("Content-Length")) || 172_000_000;
+  const total = Number(res.headers.get("Content-Length")) || approx;
   const body = counting(res.body, total);
 
   if (cache) {
     try {
-      await cache.put(MODEL_URL, new Response(body, { headers: { "Content-Type": "application/octet-stream" } }));
-      const saved = await cache.match(MODEL_URL);
+      await cache.put(url, new Response(body, { headers: { "Content-Type": "application/octet-stream" } }));
+      const saved = await cache.match(url);
       if (saved) {
         stage("descargando", 1);
         return await saved.arrayBuffer();
       }
     } catch {
       // Sin lugar para guardarlo: se baja de nuevo directo a memoria (pasa solo esta vez).
-      const again = await fetch(MODEL_URL);
+      const again = await fetch(url);
       if (!again.ok || !again.body) throw new Error(`No se pudo bajar el modelo (${again.status})`);
       const buf = await new Response(counting(again.body, total)).arrayBuffer();
       stage("descargando", 1);
@@ -125,7 +129,7 @@ async function getProcessor(mobile) {
   stage("motor");
   const ortMod = await loadOrt();
   const { DemucsProcessor } = await import("/vendor/demucs-web-1.0.2/index.js");
-  const model = await loadModelBuffer();
+  const model = await loadModelBuffer(MODEL_URL, 172_000_000);
   stage("preparando");
   const hasGpu = !!self.navigator?.gpu && !!(await self.navigator.gpu.requestAdapter().catch(() => null));
   const make = (providers) =>
@@ -180,7 +184,7 @@ function wavFromInt16(samples) {
 
 function mix(gains) {
   const out = new Int16Array(frames * 2);
-  const active = NAMES.map((n) => [stems[n], Math.max(0, Math.min(2, gains?.[n] ?? 1))]).filter(([, g]) => g > 0);
+  const active = NAMES.filter((n) => stems[n]).map((n) => [stems[n], Math.max(0, Math.min(2, gains?.[n] ?? 1))]).filter(([, g]) => g > 0);
   for (let i = 0; i < out.length; i++) {
     let s = 0;
     for (const [data, g] of active) s += data[i] * g;
@@ -189,7 +193,76 @@ function mix(gains) {
   return wavFromInt16(out);
 }
 
-async function separate({ left, right, mobile }) {
+/* ---------- Versión liviana (celu) ---------- */
+let lite = null; // { session, providers }
+
+async function getLite(safe) {
+  const want = safe ? "wasm" : "auto";
+  if (lite && lite.want === want) return lite;
+  stage("motor");
+  const ortMod = await loadOrt();
+  const mod = await import("/workers/mdx-lite.mjs");
+  const model = await loadModelBuffer(LITE_URL, 67_000_000);
+  stage("preparando");
+  const hasGpu = !safe && !!self.navigator?.gpu && !!(await self.navigator.gpu.requestAdapter().catch(() => null));
+  const options = (providers) => ({
+    executionProviders: providers,
+    graphOptimizationLevel: "all",
+    enableCpuMemArena: false,
+    enableMemPattern: false,
+  });
+  let session;
+  let gpu = hasGpu;
+  try {
+    session = await ortMod.InferenceSession.create(model, options(hasGpu ? ["webgpu", "wasm"] : ["wasm"]));
+  } catch (e) {
+    if (!hasGpu) throw e;
+    session = await ortMod.InferenceSession.create(model, options(["wasm"]));
+    gpu = false;
+  }
+  lite = { session, gpu, want, mod, ort: ortMod };
+  return lite;
+}
+
+async function separateLiteMode(left, right, safe) {
+  let l = await getLite(safe);
+  const { DIMF, DIMT } = l.mod.LITE;
+  const run = async (spec) => {
+    const feeds = { [l.session.inputNames[0]]: new l.ort.Tensor("float32", spec, [1, 4, DIMF, DIMT]) };
+    let res;
+    try {
+      res = await l.session.run(feeds);
+    } catch (e) {
+      // Si la placa de video falla a mitad de camino, se sigue con el procesador.
+      if (!l.gpu) throw e;
+      lite = null;
+      l = await getLite(true);
+      stage("separando");
+      res = await l.session.run({ [l.session.inputNames[0]]: new l.ort.Tensor("float32", spec, [1, 4, DIMF, DIMT]) });
+    }
+    const tensor = res[l.session.outputNames[0]];
+    const data = tensor.data instanceof Float32Array ? tensor.data : Float32Array.from(tensor.data);
+    const copy = data.slice();
+    for (const name of l.session.outputNames) res[name].dispose?.();
+    return copy;
+  };
+  stage("separando", 0);
+  const t0 = performance.now();
+  stems = await l.mod.separateLite(left, right, run, (p) => stage("separando", p));
+  frames = left.length;
+  post({ type: "done", seconds: (performance.now() - t0) / 1000, gpu: !!l.gpu });
+}
+
+async function separate({ left, right, mobile, lite: useLite, safe }) {
+  if (useLite) {
+    // En el celu se libera el modelo grande si había quedado cargado (y se borra del disco: no se usa).
+    processor = null;
+    caches?.open(CACHE).then((c) => c.delete(MODEL_URL)).catch(() => {});
+    stems = null;
+    frames = 0;
+    return separateLiteMode(left, right, safe);
+  }
+  lite = null;
   stems = null;
   frames = 0;
   const p = await getProcessor(mobile);

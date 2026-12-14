@@ -9,12 +9,18 @@ import { subscribeTrackLoad, swapPracticeSource } from "@/lib/audio-fx";
   (con el mismo tono, tempo y loop de "Editar tema"). Al cambiar de tema todo vuelve al original.
 */
 
-export type StemName = "vocals" | "drums" | "bass" | "other";
-export const STEMS: { name: StemName; label: string }[] = [
+export type StemName = "vocals" | "drums" | "bass" | "other" | "instrumental";
+/** Compu: 4 stems con HTDemucs (la mejor calidad). */
+export const STEMS_FULL: { name: StemName; label: string }[] = [
   { name: "vocals", label: "Voz" },
   { name: "drums", label: "Batería" },
   { name: "bass", label: "Bajo" },
   { name: "other", label: "Resto" },
+];
+/** Celu: voz e instrumental con un modelo liviano (el de 4 stems no entra en la memoria de un iPhone). */
+export const STEMS_LITE: { name: StemName; label: string }[] = [
+  { name: "vocals", label: "Voz" },
+  { name: "instrumental", label: "Instrumental" },
 ];
 
 export type StemStage = "idle" | "decodificando" | "motor" | "descargando" | "preparando" | "separando" | "mezclando" | "listo" | "error";
@@ -23,7 +29,9 @@ export type StemsState = {
   stage: StemStage;
   progress: number;
   error: string | null;
-  gains: Record<StemName, number>;
+  gains: Partial<Record<StemName, number>>;
+  /** Versión liviana (celu): solo voz e instrumental. */
+  lite: boolean;
   /** El reproductor está sonando la mezcla de stems (y no el archivo original). */
   usingMix: boolean;
   /** Segundos que tardó la separación y si usó la placa de video. */
@@ -32,9 +40,9 @@ export type StemsState = {
 
 /** Hasta 8 minutos: más largo no entra cómodo en la memoria de un celu. */
 export const MAX_SECONDS = 8 * 60;
-const FULL: Record<StemName, number> = { vocals: 1, drums: 1, bass: 1, other: 1 };
+const FULL: Partial<Record<StemName, number>> = { vocals: 1, drums: 1, bass: 1, other: 1, instrumental: 1 };
 
-let state: StemsState = { trackId: null, stage: "idle", progress: 0, error: null, gains: FULL, usingMix: false, took: null };
+let state: StemsState = { trackId: null, stage: "idle", progress: 0, error: null, gains: FULL, lite: false, usingMix: false, took: null };
 const listeners = new Set<() => void>();
 function set(next: Partial<StemsState>) {
   state = { ...state, ...next };
@@ -55,12 +63,23 @@ export function getStems(): StemsState {
 const CRASH_KEY = "mute:stems-intento";
 function note(stage: string | null) {
   try {
-    if (stage) localStorage.setItem(CRASH_KEY, JSON.stringify({ stage, at: Date.now() }));
+    if (stage) localStorage.setItem(CRASH_KEY, JSON.stringify({ stage, lite: state.lite, at: Date.now() }));
     else localStorage.removeItem(CRASH_KEY);
   } catch {
     /* sin localStorage: no pasa nada */
   }
 }
+/** Si la versión liviana ya cerró la página una vez, la próxima va sin placa de video (modo seguro). */
+function crashedLite() {
+  try {
+    const raw = localStorage.getItem(CRASH_KEY);
+    return raw ? !!(JSON.parse(raw) as { lite?: boolean }).lite : false;
+  } catch {
+    return false;
+  }
+}
+let safeMode = false;
+
 /** Etapa en la que se cerró la página la última vez (o null si terminó bien). */
 export function lastCrash(): string | null {
   if (busy) return null;
@@ -72,6 +91,7 @@ export function lastCrash(): string | null {
   }
 }
 export function forgetCrash() {
+  safeMode = safeMode || crashedLite();
   note(null);
 }
 
@@ -131,7 +151,8 @@ function ask(key: string, msg: unknown, transfer: Transferable[] = []) {
   });
 }
 
-function isMobile() {
+export function isMobile() {
+  if (typeof navigator === "undefined") return false;
   return /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.maxTouchPoints > 1 && /Mac/.test(navigator.userAgent));
 }
 
@@ -155,12 +176,14 @@ export async function separateStems(trackId: string, audioUrl: string) {
   if (busy) return false;
   busy = true;
   restoreOriginal();
-  set({ trackId, stage: "decodificando", progress: 0, error: null, gains: FULL, usingMix: false, took: null });
+  const lite = isMobile();
+  if (lite && crashedLite()) safeMode = true;
+  set({ trackId, stage: "decodificando", progress: 0, error: null, gains: FULL, lite, usingMix: false, took: null });
   note("decodificando");
   try {
     const { left, right } = await decode(audioUrl);
     if (state.trackId !== trackId) return false;
-    const done = await ask("job", { type: "separate", left, right, mobile: isMobile() }, [left.buffer, right.buffer]);
+    const done = await ask("job", { type: "separate", left, right, mobile: lite, lite, safe: safeMode }, [left.buffer, right.buffer]);
     if (done.type === "error") throw new Error(done.message);
     if (done.type !== "done") throw new Error("Respuesta inesperada del separador.");
     if (state.trackId !== trackId) {
@@ -187,13 +210,13 @@ export function setStemGain(name: StemName, gain: number) {
   mixTimer = setTimeout(() => void applyMix(), 250);
 }
 
-export function setAllGains(gains: Record<StemName, number>) {
+export function setAllGains(gains: Partial<Record<StemName, number>>) {
   set({ gains });
   if (mixTimer) clearTimeout(mixTimer);
   void applyMix();
 }
 
-function isOriginal(g: Record<StemName, number>) {
+function isOriginal(g: Partial<Record<StemName, number>>) {
   return Object.values(g).every((v) => v === 1);
 }
 
@@ -244,6 +267,6 @@ if (typeof window !== "undefined") {
     if (mixUrl) URL.revokeObjectURL(mixUrl);
     mixUrl = null;
     worker?.postMessage({ type: "clear" });
-    set({ trackId: null, stage: "idle", progress: 0, error: null, gains: FULL, usingMix: false, took: null });
+    set({ trackId: null, stage: "idle", progress: 0, error: null, gains: FULL, lite: false, usingMix: false, took: null });
   });
 }

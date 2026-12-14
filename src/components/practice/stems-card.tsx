@@ -9,9 +9,11 @@ import { usePlayer, type PlayerTrack } from "@/components/player/player-provider
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import {
-  STEMS,
+  STEMS_FULL,
+  STEMS_LITE,
   forgetCrash,
   getStems,
+  isMobile,
   lastCrash,
   restoreOriginal,
   separateStems,
@@ -25,11 +27,17 @@ import { cn } from "@/lib/utils";
 
 const cardClass = "flex flex-col gap-4 rounded-lg border border-border bg-card p-4 sm:p-5";
 
-const PRESETS: { label: string; gains: Record<StemName, number> }[] = [
+type Gains = Partial<Record<StemName, number>>;
+const PRESETS_FULL: { label: string; gains: Gains }[] = [
   { label: "Sin voz", gains: { vocals: 0, drums: 1, bass: 1, other: 1 } },
   { label: "Solo voz", gains: { vocals: 1, drums: 0, bass: 0, other: 0 } },
   { label: "Solo batería", gains: { vocals: 0, drums: 1, bass: 0, other: 0 } },
   { label: "Sin batería", gains: { vocals: 1, drums: 0, bass: 1, other: 1 } },
+];
+const PRESETS_LITE: { label: string; gains: Gains }[] = [
+  { label: "Sin voz", gains: { vocals: 0, instrumental: 1 } },
+  { label: "Solo voz", gains: { vocals: 1, instrumental: 0 } },
+  { label: "Voz más fuerte", gains: { vocals: 1.4, instrumental: 0.8 } },
 ];
 
 const STAGE_TEXT: Record<string, string> = {
@@ -39,10 +47,6 @@ const STAGE_TEXT: Record<string, string> = {
   preparando: "Preparando la IA",
   separando: "Separando",
 };
-
-function isTouch() {
-  return typeof navigator !== "undefined" && /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
-}
 
 /** Separar el tema en voz, batería, bajo y resto, y armar tu propia mezcla. */
 export function StemsCard({ trackId, title, pt, canDownload }: { trackId: string; title: string; pt: PlayerTrack; canDownload: boolean }) {
@@ -57,6 +61,11 @@ export function StemsCard({ trackId, title, pt, canDownload }: { trackId: string
   const working = stage in STAGE_TEXT;
   const ready = stage === "listo" || stage === "mezclando";
   const isCurrent = current?.id === trackId;
+  // En el celu, versión liviana (voz + instrumental); en la compu, los 4 stems con la mejor calidad.
+  const [phone] = useState(() => isMobile());
+  const lite = mine && ready ? s.lite : phone;
+  const list = lite ? STEMS_LITE : STEMS_FULL;
+  const presets = lite ? PRESETS_LITE : PRESETS_FULL;
 
   const start = async () => {
     setCrashed(null);
@@ -73,7 +82,7 @@ export function StemsCard({ trackId, title, pt, canDownload }: { trackId: string
     ensurePlaying();
     setStemGain(name, gain);
   };
-  const preset = (gains: Record<StemName, number>) => {
+  const preset = (gains: Gains) => {
     ensurePlaying();
     setAllGains(gains);
   };
@@ -105,7 +114,9 @@ export function StemsCard({ trackId, title, pt, canDownload }: { trackId: string
           <h3 id="p-stems" className="flex items-center gap-2 font-semibold">
             <AudioLines className="size-4" strokeWidth={1.5} /> Separar stems
           </h3>
-          <span className="text-xs text-muted-foreground">Voz, batería, bajo y resto · con IA, en tu dispositivo y gratis</span>
+          <span className="text-xs text-muted-foreground">
+            {lite ? "Voz e instrumental" : "Voz, batería, bajo y resto"} · con IA, en tu dispositivo y gratis
+          </span>
         </div>
         {ready && s.usingMix && (
           <Button variant="ghost" size="sm" onClick={() => restoreOriginal()}>
@@ -117,9 +128,9 @@ export function StemsCard({ trackId, title, pt, canDownload }: { trackId: string
       {!ready && !working && (
         <div className="flex flex-col gap-3">
           <p className="text-sm text-muted-foreground">
-            Apagá la voz para cantar arriba, quedate solo con la batería o bajá el bajo. La primera vez se baja el modelo de IA
-            (unos 170 MB, mejor con wifi) y queda guardado.
-            {isTouch() && " En el celu puede tardar varios minutos; en la compu es mucho más rápido."}
+            {lite
+              ? "En el celu se separa en voz e instrumental, con una IA liviana que entra en la memoria del teléfono. La primera vez se baja (unos 67 MB, mejor con wifi) y queda guardada. En la compu separa en 4 stems con la mejor calidad."
+              : "Apagá la voz para cantar arriba, quedate solo con la batería o bajá el bajo. La primera vez se baja el modelo de IA (unos 170 MB, mejor con wifi) y queda guardado."}
           </p>
           {crashed && (
             <p role="alert" className="rounded-md border border-dashed border-wave px-3 py-2.5 text-xs">
@@ -155,7 +166,7 @@ export function StemsCard({ trackId, title, pt, canDownload }: { trackId: string
       {ready && (
         <div className="flex flex-col gap-4">
           <div className="flex flex-wrap gap-2">
-            {PRESETS.map((p) => (
+            {presets.map((p) => (
               <Button key={p.label} variant="outline" size="sm" onClick={() => preset(p.gains)}>
                 {p.label}
               </Button>
@@ -163,8 +174,8 @@ export function StemsCard({ trackId, title, pt, canDownload }: { trackId: string
           </div>
 
           <ul className="flex flex-col gap-3">
-            {STEMS.map(({ name, label }) => {
-              const g = s.gains[name];
+            {list.map(({ name, label }) => {
+              const g = s.gains[name] ?? 1;
               return (
                 <li key={name} className="flex items-center gap-3">
                   <button
@@ -173,7 +184,7 @@ export function StemsCard({ trackId, title, pt, canDownload }: { trackId: string
                     aria-pressed={g > 0}
                     aria-label={g > 0 ? `Apagar ${label}` : `Prender ${label}`}
                     className={cn(
-                      "w-20 shrink-0 rounded-md border px-2 py-2 text-left text-sm transition-colors",
+                      "w-24 shrink-0 rounded-md border px-2 py-2 text-left text-sm transition-colors",
                       g > 0 ? "border-primary bg-primary/10 font-semibold" : "border-border text-muted-foreground line-through",
                     )}
                   >
