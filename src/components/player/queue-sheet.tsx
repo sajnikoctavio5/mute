@@ -72,7 +72,71 @@ function Row({
   );
 }
 
-/** La cola, como en Spotify: lo que suena y lo que viene; se ordena arrastrando y se saca con la cruz. */
+/** Lo que suena y lo que viene: se ordena arrastrando y se saca con la cruz. Lo usan la hoja (celu) y el panel (compu). */
+export function QueueList({ compact = false }: { compact?: boolean }) {
+  const { current, isPlaying, upNext, reorderUpNext, removeFromQueue, play } =
+    usePlayer();
+  const byId = new Map(upNext.map((t) => [t.id, t]));
+  const ids = upNext.map((t) => t.id);
+
+  return (
+    <>
+    {current && (
+      <section className="flex flex-col gap-2">
+        <span className="section-label">Sonando</span>
+        <div className="flex items-center gap-3 rounded-md border border-primary/40 bg-card p-2">
+          <Cover
+            src={current.coverUrl}
+            alt=""
+            className="size-11 rounded-xs"
+            iconSize="size-4"
+          />
+          <span className="flex min-w-0 flex-1 flex-col">
+            <span className="flex items-center gap-2 truncate text-sm font-semibold text-primary">
+              <Equalizer playing={isPlaying} /> {current.title}
+            </span>
+            <span className="truncate text-xs text-muted-foreground">
+              @{current.username}
+            </span>
+          </span>
+        </div>
+      </section>
+    )}
+    <section className="flex flex-col gap-2">
+      <span className="section-label">A continuación</span>
+      {ids.length === 0 ? (
+        <p className="flex items-center gap-2 rounded-md border border-dashed border-wave px-4 py-5 text-sm text-muted-foreground">
+          <ListX className="size-4" strokeWidth={1.5} /> No viene nada.
+          {compact ? "Sumá temas con el +." : "Sumá temas con el + de cada tema."}
+        </p>
+      ) : (
+        <Reorder.Group
+          axis="y"
+          values={ids}
+          onReorder={reorderUpNext}
+          className="flex flex-col gap-1"
+        >
+          {ids.map((id) => {
+            const t = byId.get(id)!;
+            return (
+              <Row
+                key={id}
+                track={t}
+                onRemove={() => removeFromQueue(id)}
+                onPlay={() =>
+                  play(t, [...(current ? [current] : []), ...upNext])
+                }
+              />
+            );
+          })}
+        </Reorder.Group>
+      )}
+    </section>
+    </>
+  );
+}
+
+/** La cola en el celu, como en Spotify: una hoja que sube desde abajo. */
 export function QueueSheet({
   open,
   onOpenChange,
@@ -80,11 +144,6 @@ export function QueueSheet({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
-  const { current, isPlaying, upNext, reorderUpNext, removeFromQueue, play } =
-    usePlayer();
-  const byId = new Map(upNext.map((t) => [t.id, t]));
-  const ids = upNext.map((t) => t.id);
-
   return (
     <Drawer open={open} onOpenChange={onOpenChange}>
       <DrawerContent className="mx-auto max-h-[85dvh] max-w-lg">
@@ -100,57 +159,7 @@ export function QueueSheet({
           className="flex flex-col gap-5 overflow-y-auto px-gutter pb-[calc(1.5rem+env(safe-area-inset-bottom))]"
           data-vaul-no-drag
         >
-          {current && (
-            <section className="flex flex-col gap-2">
-              <span className="section-label">Sonando</span>
-              <div className="flex items-center gap-3 rounded-md border border-primary/40 bg-card p-2">
-                <Cover
-                  src={current.coverUrl}
-                  alt=""
-                  className="size-11 rounded-xs"
-                  iconSize="size-4"
-                />
-                <span className="flex min-w-0 flex-1 flex-col">
-                  <span className="flex items-center gap-2 truncate text-sm font-semibold text-primary">
-                    <Equalizer playing={isPlaying} /> {current.title}
-                  </span>
-                  <span className="truncate text-xs text-muted-foreground">
-                    @{current.username}
-                  </span>
-                </span>
-              </div>
-            </section>
-          )}
-          <section className="flex flex-col gap-2">
-            <span className="section-label">A continuación</span>
-            {ids.length === 0 ? (
-              <p className="flex items-center gap-2 rounded-md border border-dashed border-wave px-4 py-5 text-sm text-muted-foreground">
-                <ListX className="size-4" strokeWidth={1.5} /> No viene nada.
-                Sumá temas con el + de cada tema.
-              </p>
-            ) : (
-              <Reorder.Group
-                axis="y"
-                values={ids}
-                onReorder={reorderUpNext}
-                className="flex flex-col gap-1"
-              >
-                {ids.map((id) => {
-                  const t = byId.get(id)!;
-                  return (
-                    <Row
-                      key={id}
-                      track={t}
-                      onRemove={() => removeFromQueue(id)}
-                      onPlay={() =>
-                        play(t, [...(current ? [current] : []), ...upNext])
-                      }
-                    />
-                  );
-                })}
-              </Reorder.Group>
-            )}
-          </section>
+          <QueueList />
         </div>
       </DrawerContent>
     </Drawer>

@@ -150,8 +150,17 @@ export type TrackEditable = {
   is_private?: boolean;
 };
 
-export async function createTrack(row: TrackEditable & { user_id: string; audio_path: string }) {
-  const { data } = check(await supabase.from("tracks").insert(row).select("id").single());
+export async function createTrack(
+  row: TrackEditable & { user_id: string; audio_path: string; loudness_lufs?: number | null },
+) {
+  let res = await supabase.from("tracks").insert(row).select("id").single();
+  // Si la base todavía no tiene la columna del volumen, se guarda el tema sin la medición.
+  if (res.error && "loudness_lufs" in row && /loudness_lufs/.test(res.error.message)) {
+    const rest = { ...row };
+    delete rest.loudness_lufs;
+    res = await supabase.from("tracks").insert(rest).select("id").single();
+  }
+  const { data } = check(res);
   return (data as { id: string }).id;
 }
 

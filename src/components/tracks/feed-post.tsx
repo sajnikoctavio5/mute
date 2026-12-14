@@ -5,6 +5,7 @@ import { motion } from "framer-motion";
 import { Headphones, Heart, MessageCircle, Send, Star, ListPlus } from "lucide-react";
 import { useMemo } from "react";
 
+import { PreviewBadge, useHoverPreview } from "@/components/player/hover-preview";
 import { useAddToPlaylist } from "@/components/playlists/playlist-picker";
 import { Tag } from "@/components/mute/tag";
 import { PlayButton } from "@/components/player/play-button";
@@ -101,6 +102,7 @@ export function FeedPost({
   const { time } = usePlayerTime();
   const addToPlaylist = useAddToPlaylist();
   const pt = toPlayerTrack(track);
+  const preview = useHoverPreview(pt);
   const isCurrent = current?.id === track.id;
   const name = track.profile?.display_name || pt.username;
   const avatar = track.profile?.avatar_url;
@@ -141,12 +143,15 @@ export function FeedPost({
       </header>
 
       {/* Portada */}
-      <Link href={`/tema/${track.id}`} className="block border-y border-border lg:col-start-1 lg:row-span-4 lg:row-start-1 lg:h-[220px] lg:border-y-0 lg:border-r" aria-label={`Abrir ${track.title}`}>
+      <Link href={`/tema/${track.id}`} onPointerEnter={preview.onPointerEnter}
+        onPointerLeave={preview.onPointerLeave}
+        className="relative block border-y border-border lg:col-start-1 lg:row-span-4 lg:row-start-1 lg:h-[220px] lg:border-y-0 lg:border-r" aria-label={`Abrir ${track.title}`}>
         {pt.coverUrl ? (
           <Cover src={pt.coverUrl} alt={`Portada de ${track.title}`} className="w-full rounded-none border-0 lg:size-[220px]" />
         ) : (
           <NoCoverArt track={track} />
         )}
+        <PreviewBadge active={preview.active} />
       </Link>
 
       {/* Reproductor */}

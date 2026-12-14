@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { registerAudioElement } from "@/lib/audio-fx";
+import { knownGain, loadLoudness } from "@/lib/loudness-cache";
 import { isSaved, savedAudioUrl } from "@/lib/offline";
 import { publicUrl, supabase } from "@/lib/supabase";
 import type { Track } from "@/lib/types";
@@ -108,11 +109,16 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     const start = (src: string) => {
       if (id !== loadId.current) return; // ya se pidió otro tema
       audio.src = src;
+      // Volumen parejo: los temas más fuertes que la referencia suenan un poco más bajo.
+      audio.volume = knownGain(track.id);
       if (startAt > 0) {
         audio.addEventListener("loadedmetadata", () => (audio.currentTime = startAt), { once: true });
       }
       void audio.play().catch(() => setIsPlaying(false));
     };
+    void loadLoudness([track.id]).then(() => {
+      if (id === loadId.current) audio.volume = knownGain(track.id);
+    });
     if (blobUrl.current) {
       URL.revokeObjectURL(blobUrl.current);
       blobUrl.current = null;
@@ -191,6 +197,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     (track: PlayerTrack, q?: PlayerTrack[], startAt?: number) => {
       setQueue(q && q.length ? q : [track]);
       load(track, startAt);
+      // Se trae el volumen medido de lo que sigue, así cada tema arranca ya emparejado.
+      if (q?.length) void loadLoudness(q.map((t) => t.id));
     },
     [load],
   );

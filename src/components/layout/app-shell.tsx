@@ -8,15 +8,19 @@ import { BottomNav } from "@/components/layout/bottom-nav";
 import { SideNav } from "@/components/layout/side-nav";
 import { ServiceWorkerRegister } from "@/components/layout/service-worker";
 import { MiniPlayer } from "@/components/player/mini-player";
+import { QueuePanel, QueuePanelProvider, useQueuePanel } from "@/components/player/queue-panel";
 import { PlaylistPickerProvider } from "@/components/playlists/playlist-picker";
 import { PlayerProvider, usePlayer } from "@/components/player/player-provider";
 import { Toaster } from "@/components/ui/sonner";
+import { cn } from "@/lib/utils";
 
 function Content({ children }: { children: ReactNode }) {
   const { current } = usePlayer();
+  const queue = useQueuePanel();
   return (
     <div
-      className="flex flex-1 flex-col lg:pl-sidebar"
+      // Con la cola abierta en la compu, el contenido se corre para no quedar tapado.
+      className={cn("flex flex-1 flex-col transition-[padding] duration-300 lg:pl-sidebar", queue.visible && "lg:pr-queue")}
       // Deja lugar abajo para la barra de navegación (y el reproductor mini si está abierto).
       // En compu deja lugar a la izquierda para la barra lateral.
       style={{
@@ -41,12 +45,15 @@ export function AppShell({ children }: { children: ReactNode }) {
       <PlayerProvider>
         <AccountGateProvider>
           <PlaylistPickerProvider>
-            <Content>{children}</Content>
-            <SideNav />
-            <MiniPlayer />
-            <BottomNav />
-            <Toaster position="top-center" />
-            <ServiceWorkerRegister />
+            <QueuePanelProvider>
+              <Content>{children}</Content>
+              <SideNav />
+              <QueuePanel />
+              <MiniPlayer />
+              <BottomNav />
+              <Toaster position="top-center" />
+              <ServiceWorkerRegister />
+            </QueuePanelProvider>
           </PlaylistPickerProvider>
         </AccountGateProvider>
       </PlayerProvider>

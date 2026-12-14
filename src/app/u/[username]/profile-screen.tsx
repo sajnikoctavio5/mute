@@ -35,6 +35,7 @@ import { TopBar } from "@/components/layout/top-bar";
 import { Tag } from "@/components/mute/tag";
 import { PlayButton } from "@/components/player/play-button";
 import { toPlayerTrack, usePlayer, type PlayerTrack } from "@/components/player/player-provider";
+import { PreviewBadge, useHoverPreview } from "@/components/player/hover-preview";
 import { Cover } from "@/components/tracks/cover";
 import { Equalizer } from "@/components/tracks/equalizer";
 import { EmptyState, ErrorState } from "@/components/tracks/states";
@@ -434,6 +435,7 @@ export function ProfileScreen() {
 function GridTile({ track, index, queue }: { track: Track; index: number; queue: PlayerTrack[] }) {
   const { current, isPlaying, playOrToggle } = usePlayer();
   const pt = toPlayerTrack(track);
+  const preview = useHoverPreview(pt);
   const isCurrent = current?.id === track.id;
   const playing = isCurrent && isPlaying;
   return (
@@ -443,7 +445,13 @@ function GridTile({ track, index, queue }: { track: Track; index: number; queue:
       transition={{ duration: 0.3, delay: Math.min(index, 9) * 0.03 }}
       className="group relative aspect-square overflow-hidden bg-elevated"
     >
-      <Link href={`/tema/${track.id}`} className="block size-full" aria-label={track.title}>
+      <Link
+        href={`/tema/${track.id}`}
+        className="block size-full"
+        aria-label={track.title}
+        onPointerEnter={preview.onPointerEnter}
+        onPointerLeave={preview.onPointerLeave}
+      >
         {pt.coverUrl ? (
           <Cover src={pt.coverUrl} alt="" className="size-full rounded-none border-0 transition-transform duration-300 group-hover:scale-[1.03]" />
         ) : (
@@ -465,6 +473,7 @@ function GridTile({ track, index, queue }: { track: Track; index: number; queue:
             <Lock className="size-2.5" strokeWidth={2} /> Privado
           </span>
         )}
+        <PreviewBadge active={preview.active} />
       </Link>
       {/* Se escucha sin entrar al tema */}
       <PlayButton

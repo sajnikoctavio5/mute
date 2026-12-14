@@ -9,6 +9,7 @@ import { Cover } from "@/components/tracks/cover";
 import { PlayButton } from "@/components/player/play-button";
 import { SeekBar } from "@/components/player/seek-bar";
 import { usePlayer, usePlayerTime } from "@/components/player/player-provider";
+import { useQueuePanel } from "@/components/player/queue-panel";
 import { QueueSheet } from "@/components/player/queue-sheet";
 import { useAddToPlaylist } from "@/components/playlists/playlist-picker";
 import { cn } from "@/lib/utils";
@@ -26,6 +27,7 @@ export function MiniPlayer() {
   const { time, duration } = usePlayerTime();
   const addTo = useAddToPlaylist();
   const [queueOpen, setQueueOpen] = useState(false);
+  const panel = useQueuePanel();
 
   // Botones de la derecha: "+" (cola o playlist) y la cola, con cuántos temas vienen
   const extras = current && (
@@ -35,9 +37,11 @@ export function MiniPlayer() {
       </button>
       <button
         type="button"
-        onClick={() => setQueueOpen(true)}
-        aria-label={`Ver la cola${upNext.length ? `, ${upNext.length} temas` : ""}`}
-        className={cn(iconBtn, "relative")}
+        // En la compu abre o cierra el panel de la derecha; en el celu, la hoja de abajo.
+        onClick={() => (panel.isDesktop ? panel.toggle() : setQueueOpen(true))}
+        aria-label={`${panel.visible ? "Ocultar" : "Ver"} la cola${upNext.length ? `, ${upNext.length} temas` : ""}`}
+        aria-pressed={panel.isDesktop ? panel.visible : undefined}
+        className={cn(iconBtn, "relative", panel.visible && "text-primary")}
       >
         <ListMusic className="size-[18px]" strokeWidth={1.5} />
         {upNext.length > 0 && (

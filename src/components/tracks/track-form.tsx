@@ -15,6 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { createTrack, updateTrack } from "@/lib/actions";
+import { measureLoudness } from "@/lib/loudness";
 import { friendlyError, GENRES, MOODS, mergeOptions } from "@/lib/format";
 import { compressImage } from "@/lib/images";
 import { getUsedStylesAndMoods } from "@/lib/queries";
@@ -58,6 +59,7 @@ export function TrackForm({ track }: { track?: Track }) {
   const [step, setStep] = useState<Step>(null);
   const audioInput = useRef<HTMLInputElement>(null);
   const coverInput = useRef<HTMLInputElement>(null);
+  const loudness = useRef<Promise<number | null> | null>(null);
 
   const used = useAsync(() => getUsedStylesAndMoods(), []);
   const styleOptions = mergeOptions(GENRES, used.data?.styles ?? []);
@@ -79,6 +81,8 @@ export function TrackForm({ track }: { track?: Track }) {
     }
     setErrors(({ audio: _, ...rest }) => rest);
     setAudio(f);
+    // Se mide el volumen mientras completás el resto (para que suene parejo con los demás temas).
+    loudness.current = measureLoudness(f);
     if (!title) setTitle(f.name.replace(/\.mp3$/i, "").replace(/[_-]+/g, " ").trim().slice(0, 80));
   }
 
@@ -138,7 +142,17 @@ export function TrackForm({ track }: { track?: Track }) {
         const audioPath = await uploadOwnFile("audio", uid, audio, { ext: "mp3", contentType: "audio/mpeg" });
         uploaded.push({ bucket: "audio", path: audioPath });
         setStep("save");
-        const id = await createTrack({ ...fields, user_id: uid, audio_path: audioPath });
+        // Si la medición tarda mucho (archivo largo, celu lento), se sube igual sin ella.
+        const lufs = await Promise.race([
+          loudness.current ?? Promise.resolve(null),
+          new Promise<null>((r) => setTimeout(() => r(null), 8000)),
+        ]);
+        const id = await createTrack({
+          ...fields,
+          user_id: uid,
+          audio_path: audioPath,
+          ...(lufs != null ? { loudness_lufs: lufs } : {}),
+        });
         toast.success(isPrivate ? "Subido en privado: solo lo escuchás vos." : "¡Tu tema ya está sonando en MUTE!");
         router.replace(`/tema/${id}`);
       }
