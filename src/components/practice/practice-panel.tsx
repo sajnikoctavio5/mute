@@ -412,7 +412,7 @@ export function PracticePanel({ track, pt, canDownload }: { track: Track; pt: Pl
             </Button>
           </div>
         </div>
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_150px]">
+        <div className="grid gap-4 lg:flex-1 lg:grid-cols-[minmax(0,1fr)_150px]">
           <textarea
             ref={area}
             value={lyrics}
@@ -420,7 +420,7 @@ export function PracticePanel({ track, pt, canDownload }: { track: Track; pt: Pl
             placeholder={"Escribí acá mientras suena el beat.\nCada línea muestra cuántas sílabas tiene, para que las barras te queden parejas."}
             aria-label="Letra"
             spellCheck
-            className="min-h-64 w-full resize-y rounded-md border border-border bg-background p-3 font-mono text-[14px] leading-7 outline-none focus-visible:border-primary/60"
+            className="min-h-64 w-full resize-y lg:h-full rounded-md border border-border bg-background p-3 font-mono text-[14px] leading-7 outline-none focus-visible:border-primary/60"
           />
           <div className="flex flex-col gap-1.5">
             <span className="section-label">Sílabas</span>
