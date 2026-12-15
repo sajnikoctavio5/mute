@@ -53,7 +53,7 @@ export default function PostearPage() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (draft) toast.success("Recuperamos el posteo que dejaste escrito.");
+    if (draft) toast.success("Recuperamos el posteo que dejaste escrito");
   }, [draft]);
 
   async function submit(e: FormEvent) {
@@ -77,7 +77,7 @@ export default function PostearPage() {
       } catch {
         /* no pasa nada */
       }
-      toast.success("Posteado en el tablón.");
+      toast.success("Posteado en el tablón");
       router.replace(`/tablon/${id}`);
     } catch (err) {
       toast.error(friendlyError(err));
@@ -93,8 +93,8 @@ export default function PostearPage() {
       <TopBar back title="Postear" right={<span className="size-10" />} />
       <main className="mx-auto flex w-full max-w-xl flex-col gap-8 px-gutter pt-6 pb-12">
         <header className="flex flex-col gap-3">
-          <h1 className="font-display-expanded text-title">
-            Postear en el <span className="text-primary">tablón</span>
+          <h1 className="font-heading text-title">
+            Postear en el tablón
           </h1>
           <p className="text-lead text-muted-foreground">Contá qué buscás y te responden con temas o contacto.</p>
         </header>

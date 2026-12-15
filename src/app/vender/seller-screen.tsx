@@ -61,19 +61,17 @@ export function SellerScreen() {
       <TopBar back title="Cobros" right={<span className="size-10" />} />
       <main data-mp-marketplace-page="checkout-pro" className="mx-auto flex w-full max-w-xl flex-col gap-8 px-gutter pt-6 pb-12">
         <header className="flex flex-col gap-3">
-          <h1 className="font-display-expanded text-title">
-            Cobrá tus <span className="text-primary">beats</span>
-          </h1>
+          <h1 className="font-heading text-title">Cobrá tus beats</h1>
           <p className="text-lead text-muted-foreground">
             Conectá tu cuenta de Mercado Pago y cada venta te llega directo a vos. MUTE no toca tu plata.
           </p>
         </header>
 
-        {conn.loading && <div className="h-36 animate-pulse rounded-lg border border-border bg-card" aria-label="Cargando" />}
+        {conn.loading && <div className="h-36 animate-pulse rounded-md bg-card" aria-label="Cargando" />}
         {conn.error && <ErrorState message="No pudimos ver tu conexión. Intentá nuevamente." onRetry={conn.reload} />}
 
         {!conn.loading && !conn.error && (
-          <section className="flex flex-col gap-4 rounded-lg border border-border bg-card p-5">
+          <section className="flex flex-col gap-4 border-y border-border py-5">
             <div className="flex items-center justify-between gap-3">
               <span className="section-label text-muted-foreground">Mercado Pago</span>
               <span

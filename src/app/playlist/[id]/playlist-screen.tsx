@@ -117,7 +117,7 @@ export function PlaylistScreen() {
         uid,
         !isOwner && isAdmin,
       );
-      toast.success("Playlist borrada.");
+      toast.success("Playlist borrada");
       router.replace("/playlists");
     } catch (err) {
       toast.error(friendlyError(err));
@@ -133,7 +133,7 @@ export function PlaylistScreen() {
           playlist ? (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="icon" aria-label="Más opciones">
+                <Button variant="ghost" size="icon" className="-mx-2 text-chip" aria-label="Más opciones">
                   <MoreHorizontal strokeWidth={1.5} />
                 </Button>
               </DropdownMenuTrigger>
@@ -205,7 +205,7 @@ export function PlaylistScreen() {
                   )}
                   {playlist.is_public ? "Playlist" : "Playlist privada"}
                 </span>
-                <h1 className="font-display-expanded text-title break-words">
+                <h1 className="font-heading text-title break-words">
                   {playlist.name}
                 </h1>
                 {playlist.description && (

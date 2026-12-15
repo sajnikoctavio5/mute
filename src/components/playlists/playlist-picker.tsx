@@ -79,7 +79,7 @@ function PickerSheet({ track, onClose }: { track: PlayerTrack | null; onClose: (
       <Drawer open={open && !creating} onOpenChange={(o) => !o && onClose()}>
         <DrawerContent className="mx-auto max-h-[85dvh] max-w-lg">
           <DrawerHeader className="items-start gap-2 px-gutter pt-6 text-left">
-            <DrawerTitle className="font-display-expanded text-left text-2xl">Agregar a…</DrawerTitle>
+            <DrawerTitle className="font-heading text-left text-2xl">Agregar a…</DrawerTitle>
             <DrawerDescription className="truncate text-left">{track?.title}</DrawerDescription>
           </DrawerHeader>
           <div className="flex flex-col gap-1 overflow-y-auto px-gutter pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
@@ -89,7 +89,7 @@ function PickerSheet({ track, onClose }: { track: PlayerTrack | null; onClose: (
                 className={row}
                 onClick={() => {
                   playNext(track);
-                  toast.success(current ? "Suena después del tema actual." : "Sonando.");
+                  toast.success(current ? "Suena después del tema actual" : "Sonando");
                   onClose();
                 }}
               >

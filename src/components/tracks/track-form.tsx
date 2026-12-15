@@ -232,7 +232,7 @@ export function TrackForm({ track, versionOf, nextVersion = 2 }: { track?: Track
 
   function pickCover(f: File | undefined) {
     if (!f) return;
-    if (!f.type.startsWith("image/")) return toast.error("La portada tiene que ser una imagen.");
+    if (!f.type.startsWith("image/")) return toast.error("La portada tiene que ser una imagen");
     setCoverFile(f);
     setRemoveCover(false);
     setReuseCover(false);
@@ -307,7 +307,7 @@ export function TrackForm({ track, versionOf, nextVersion = 2 }: { track?: Track
         toast.error(LOST_AUDIO);
         return;
       }
-      toast.success(me ? "Recuperamos el tema que dejaste cargado. Revisalo y tocá Publicar." : "Recuperamos el tema que dejaste cargado.");
+      toast.success(me ? "Recuperamos el tema que dejaste cargado. Revisalo y tocá Publicar." : "Recuperamos el tema que dejaste cargado");
     });
     return () => {
       cancelled = true;
@@ -406,7 +406,7 @@ export function TrackForm({ track, versionOf, nextVersion = 2 }: { track?: Track
           await removeOwnFile("covers", track.cover_path, uid);
         if (masters.master_mp3_path && track.master_mp3_path) await removeOwnFile("masters", track.master_mp3_path, uid);
         if (masters.master_wav_path && track.master_wav_path) await removeOwnFile("masters", track.master_wav_path, uid);
-        toast.success("Cambios guardados.");
+        toast.success("Cambios guardados");
         router.replace(`/tema/${track.id}`);
       } else if (audio) {
         setStep("audio");
@@ -448,7 +448,7 @@ export function TrackForm({ track, versionOf, nextVersion = 2 }: { track?: Track
         setProgress(1);
         haptic([10, 40, 18]);
         if (!versionOf) await clearDraft(DRAFT_KEY);
-        toast.success(versionOf ? "Versión nueva subida. Ya la podés comparar con la anterior." : isPrivate ? "Subido en privado: solo lo escuchás vos." : "¡Tu tema ya está sonando en MUTE!");
+        toast.success(versionOf ? "Versión nueva subida. Ya la podés comparar con la anterior." : isPrivate ? "Subido en privado: solo lo escuchás vos" : "Tu tema ya está sonando en MUTE");
         router.replace(`/tema/${id}`);
       }
     } catch (err) {

@@ -23,8 +23,8 @@ export default function GuardadosPage() {
       <TopBar back title="Guardados" right={<span className="size-10" />} />
       <main className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-gutter pt-6 pb-10">
         <header className="flex flex-col gap-3">
-          <h1 className="font-display-expanded text-title">
-            Sin <span className="text-primary">conexión</span>
+          <h1 className="font-heading text-title">
+            Sin conexión
           </h1>
           <p className="text-lead text-muted-foreground">
             Los temas que guardaste en este celu. Suenan aunque no tengas internet.

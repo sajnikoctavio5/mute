@@ -36,8 +36,8 @@ export function EditTrackScreen() {
           />
         ) : (
           <>
-            <h1 className="font-display-expanded text-title">
-              Editar <span className="text-primary">tema</span>
+            <h1 className="font-heading text-title">
+              Editar tema
             </h1>
             <TrackForm track={track} />
           </>

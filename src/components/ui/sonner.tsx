@@ -26,7 +26,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
       }
       toastOptions={{
         classNames: {
-          toast: "cn-toast mute-console font-mono text-[13px] shadow-[0_0_24px_-10px_var(--primary)]",
+          toast: "cn-toast mute-console font-mono text-[13px]",
           title: "font-mono font-medium tracking-tight",
           description: "font-mono text-muted-foreground",
         },

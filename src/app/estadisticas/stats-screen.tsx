@@ -126,8 +126,8 @@ export function StatsScreen() {
       <TopBar back title="Estadísticas" />
       <main className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-gutter pt-6 pb-10">
         <header>
-          <h1 className="font-display-expanded text-title">
-            Cómo suenan <span className="text-primary">tus temas</span>
+          <h1 className="font-heading text-title">
+            Cómo suenan tus temas
           </h1>
         </header>
 

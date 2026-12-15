@@ -9,7 +9,7 @@ type TagProps = ComponentProps<"span"> & {
   mono?: boolean;
 };
 
-const base = "inline-flex h-7 shrink-0 items-center rounded-xs border px-2.5 text-xs whitespace-nowrap";
+const base = "inline-flex h-7 shrink-0 items-center rounded-sm border px-2.5 text-xs whitespace-nowrap";
 const look = (active?: boolean) =>
   active ? "border-chip bg-chip font-medium text-background" : "border-wave text-chip";
 

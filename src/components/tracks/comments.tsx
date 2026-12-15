@@ -308,7 +308,7 @@ export function Comments({
     setData((list) => (list ?? []).filter((c) => c.id !== id && c.parent_id !== id));
     try {
       await deleteComment(id);
-      toast.success("Comentario borrado.");
+      toast.success("Comentario borrado");
     } catch (err) {
       setData(() => before);
       toast.error(friendlyError(err));

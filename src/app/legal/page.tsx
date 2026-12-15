@@ -27,8 +27,8 @@ export default function LegalPage() {
       <TopBar back title="Legal" right={<span className="size-10" />} />
       <main className="mx-auto flex w-full max-w-2xl flex-col gap-8 px-gutter pt-6 pb-12">
         <header className="flex flex-col gap-3">
-          <h1 className="font-display-expanded text-title">
-            Términos y <span className="text-primary">privacidad</span>
+          <h1 className="font-heading text-title">
+            Términos y privacidad
           </h1>
           <p className="rounded-md border border-border px-4 py-3 text-sm text-muted-foreground">
             <span className="section-label mr-2 text-primary">Borrador</span>

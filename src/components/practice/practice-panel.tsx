@@ -77,7 +77,7 @@ export function PracticePanel({ track, pt, canDownload }: { track: Track; pt: Pl
       const ok = await setPracticePitch(track.id, v);
       setPitchBusy(false);
       setPitchError(!ok);
-      if (!ok) toast.error("Este navegador no deja cambiar el tono del tema.");
+      if (!ok) toast.error("Este navegador no deja cambiar el tono del tema");
     },
     [track.id],
   );
@@ -149,9 +149,9 @@ export function PracticePanel({ track, pt, canDownload }: { track: Track; pt: Pl
   const copyLyrics = async () => {
     try {
       await navigator.clipboard.writeText(lyrics);
-      toast.success("Letra copiada.");
+      toast.success("Letra copiada");
     } catch {
-      toast.error("No se pudo copiar.");
+      toast.error("No se pudo copiar");
     }
   };
 
@@ -178,7 +178,7 @@ export function PracticePanel({ track, pt, canDownload }: { track: Track; pt: Pl
 
   const startRecording = async () => {
     if (typeof MediaRecorder === "undefined" || !navigator.mediaDevices?.getUserMedia) {
-      return toast.error("Este navegador no deja grabar.");
+      return toast.error("Este navegador no deja grabar");
     }
     let stream: MediaStream;
     try {

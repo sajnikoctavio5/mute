@@ -84,14 +84,12 @@ export function PurchasesScreen() {
       <TopBar back title="Mis compras" right={<span className="size-10" />} />
       <main className="mx-auto flex w-full max-w-xl flex-col gap-8 px-gutter pt-6 pb-12">
         <header className="flex flex-col gap-3">
-          <h1 className="font-display-expanded text-title">
-            Mis <span className="text-primary">compras</span>
-          </h1>
+          <h1 className="font-heading text-title">Mis compras</h1>
           <p className="text-lead text-muted-foreground">Tus beats comprados. Los descargás cuando quieras.</p>
         </header>
 
         {confirming && (
-          <div className="flex items-center gap-3 rounded-lg border border-border bg-card px-4 py-3 text-sm">
+          <div className="flex items-center gap-3 border-y border-border py-3 text-sm">
             <Loader2 className="size-4 animate-spin text-primary" strokeWidth={1.5} /> Procesando tu pago con Mercado Pago…
           </div>
         )}
@@ -113,7 +111,7 @@ export function PurchasesScreen() {
         )}
 
         {list.map((o) => (
-          <section key={o.id} className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4">
+          <section key={o.id} className="flex flex-col gap-3 border-t border-border pt-4">
             <div className="flex items-baseline justify-between gap-3">
               <span className="text-sm text-muted-foreground">
                 A{" "}

@@ -29,8 +29,8 @@ export default function TablonPage() {
       <TopBar back title="Tablón" />
       <main className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-gutter pt-6 pb-10">
         <header className="flex flex-col gap-4">
-          <h1 className="font-display-expanded text-title">
-            El <span className="text-primary">tablón</span>
+          <h1 className="font-heading text-title">
+            El tablón
           </h1>
           <p className="text-lead text-muted-foreground">Buscá voz, beat o gente para armar algo. Postulate con un tema.</p>
           <Button className="self-start" onClick={() => router.push("/postear")}>

@@ -37,8 +37,8 @@ export function priceLabel(t: { price_ars: number | null; price_mp3_ars?: number
   return both ? `Desde ${formatPrice(t.price_ars)}` : formatPrice(t.price_ars);
 }
 
-export function formatStars(avg: number | null | undefined) {
-  if (avg == null) return "—";
+export function formatStars(avg: number | null | undefined, count?: number | null) {
+  if (avg == null || count === 0) return "—";
   return Number(avg).toLocaleString("es-AR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 }
 

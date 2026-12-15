@@ -62,7 +62,7 @@ export function FeaturedTrack({ track, queue }: { track: Track; queue?: PlayerTr
         {[
           { icon: Headphones, label: "Plays", value: formatNumber(track.plays) },
           { icon: Heart, label: "Likes", value: formatNumber(track.likes_count) },
-          { icon: Star, label: "Puntaje", value: formatStars(track.avg_stars) },
+          { icon: Star, label: "Puntaje", value: formatStars(track.avg_stars, track.ratings_count) },
         ].map(({ icon: Icon, label, value }, i) => (
           <div key={label} className={`flex flex-col gap-1.5 px-4 py-3.5 sm:px-5 ${i > 0 ? "border-l border-border" : ""}`}>
             <dt className="section-label flex items-center gap-1.5">

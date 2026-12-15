@@ -115,7 +115,7 @@ export default function AdminPage() {
       // Se borran también las denuncias de ese mismo contenido.
       await supabase.from("reports").delete().eq("target_id", r.target_id);
       reports.setData((list) => (list ?? []).filter((x) => x.target_id !== r.target_id));
-      toast.success("Contenido borrado.");
+      toast.success("Contenido borrado");
     } catch (err) {
       toast.error(friendlyError(err));
     }
@@ -133,8 +133,8 @@ export default function AdminPage() {
     <>
       <TopBar back title="Admin" right={<span className="size-10" />} />
       <main className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-gutter pt-6 pb-10">
-        <h1 className="font-display-expanded text-title">
-          Panel <span className="text-primary">admin</span>
+        <h1 className="font-heading text-title">
+          Panel admin
         </h1>
 
         <Tabs defaultValue="reports" className="gap-6">
@@ -170,7 +170,7 @@ export default function AdminPage() {
                           {r.target.label} <ExternalLink className="size-3" strokeWidth={1.5} />
                         </Link>
                       ) : (
-                        <span className="italic">{r.target.label}</span>
+                        <span className="text-chip">{r.target.label}</span>
                       )}
                     </span>
                     <span>Denunció: {r.reporter ? `@${r.reporter.username}` : "—"}</span>

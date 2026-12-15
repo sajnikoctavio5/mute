@@ -70,8 +70,8 @@ export default function NotificacionesPage() {
     <>
       <TopBar back title="Notificaciones" right={<span className="size-10" />} />
       <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-gutter pt-6 pb-10">
-        <h1 className="font-display-expanded text-title">
-          Lo que <span className="text-primary">pasó</span>
+        <h1 className="font-heading text-title">
+          Lo que pasó
         </h1>
         {loading || !ready ? (
           <div className="flex flex-col gap-2">

@@ -38,7 +38,7 @@ export default function MiPerfilPage() {
             <User className="size-12 lg:size-16" strokeWidth={1} />
           </span>
           <div className="flex min-w-0 flex-col gap-2">
-            <h1 className="font-display-expanded text-[1.75rem] leading-none text-muted-foreground lg:text-[2.25rem]">Sin perfil</h1>
+            <h1 className="font-heading text-[1.75rem] leading-tight text-muted-foreground lg:text-[2.25rem]">Sin perfil</h1>
             <p className="text-sm text-muted-foreground">
               Todavía no tenés cuenta. Igual podés escuchar todo, editar los temas para practicar arriba y cargar tus temas.
             </p>

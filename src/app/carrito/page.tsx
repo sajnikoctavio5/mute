@@ -90,9 +90,7 @@ export default function CarritoPage() {
       <TopBar back title="Carrito" right={<span className="size-10" />} />
       <main className="mx-auto flex w-full max-w-xl flex-col gap-8 px-gutter pt-6 pb-12">
         <header className="flex flex-col gap-3">
-          <h1 className="font-display-expanded text-title">
-            Tu <span className="text-primary">carrito</span>
-          </h1>
+          <h1 className="font-heading text-title">Tu carrito</h1>
           <p className="text-lead text-muted-foreground">Lo que elegiste para comprar. Se paga por productor, con Mercado Pago.</p>
         </header>
 
@@ -101,14 +99,14 @@ export default function CarritoPage() {
 
         {empty && (
           <EmptyState
-            title="Todavía no agregaste nada"
+            title="Tu carrito está vacío"
             action={
               <Button asChild variant="outline" size="sm">
                 <Link href="/">Ir a escuchar beats</Link>
               </Button>
             }
           >
-            En cada beat pago tocá el MP3 o el WAV para sumarlo acá.
+            Cuando un beat te guste, tocá Agregar al carrito en el MP3 o el WAV y aparece acá.
           </EmptyState>
         )}
 
@@ -120,7 +118,7 @@ export default function CarritoPage() {
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}
-              className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4"
+              className="flex flex-col gap-3 border-t border-border pt-4"
             >
               <div className="flex items-baseline justify-between gap-3">
                 <span className="section-label text-muted-foreground">Le comprás a</span>
@@ -194,7 +192,7 @@ export default function CarritoPage() {
         </AnimatePresence>
 
         {gone.length > 0 && (
-          <section className="flex flex-col gap-3 rounded-lg border border-dashed border-wave p-4">
+          <section className="flex flex-col gap-3 border-t border-dashed border-wave pt-4">
             <span className="section-label text-muted-foreground">Ya no están a la venta</span>
             <ul className="flex flex-col gap-2">
               {gone.map((item) => (
@@ -212,9 +210,9 @@ export default function CarritoPage() {
         )}
 
         {groups.length > 1 && (
-          <div className="flex items-center justify-between rounded-lg border border-border px-4 py-3">
+          <div className="flex items-center justify-between border-t border-border pt-4">
             <span className="text-sm text-muted-foreground">Total ({groups.length} productores)</span>
-            <span className="data text-lg font-semibold text-primary">{formatPrice(total)}</span>
+            <span className="data text-lg font-semibold">{formatPrice(total)}</span>
           </div>
         )}
       </main>

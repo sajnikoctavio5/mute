@@ -46,10 +46,10 @@ export function LikePad({
         onPress();
       }}
       className={cn(
-        "relative isolate flex items-center gap-1.5 overflow-hidden rounded-md border font-medium transition-[background-color,border-color,box-shadow,color] duration-300",
+        "relative isolate flex items-center gap-1.5 overflow-hidden rounded-md border font-medium transition-[background-color,border-color,color] duration-300",
         size === "sm" ? "h-10 px-2.5 text-sm" : "h-11 px-4 text-sm",
         liked
-          ? "border-primary bg-primary/15 text-primary shadow-[0_0_18px_-4px_var(--primary),inset_0_0_10px_-4px_var(--primary)]"
+          ? "border-primary bg-primary/15 text-primary"
           : quiet
             ? "border-transparent bg-transparent hover:bg-elevated"
             : "border-border bg-card text-chip hover:border-wave hover:bg-elevated",

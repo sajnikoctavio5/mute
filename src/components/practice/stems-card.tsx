@@ -96,7 +96,7 @@ export function StemsCard({
     setCrashed(null);
     forgetCrash();
     const ok = await separateStems(trackId, pt.audioUrl);
-    if (ok) toast.success("¡Listo! Ya podés armar tu mezcla.");
+    if (ok) toast.success("Listo, ya podés armar tu mezcla");
   };
 
   // Para escuchar la mezcla, el tema tiene que estar sonando.
@@ -124,7 +124,7 @@ export function StemsCard({
         a.click();
         setTimeout(() => URL.revokeObjectURL(url), 10_000);
       } catch (e) {
-        toast.error(e instanceof Error ? e.message : "No se pudo descargar.");
+        toast.error(e instanceof Error ? e.message : "No se pudo descargar");
       } finally {
         setSaving(null);
       }

@@ -40,7 +40,7 @@ export function AvatarCropper({
     <Dialog open={!!src} onOpenChange={(open) => !open && onCancel()}>
       <DialogContent className="max-w-[calc(100%-2rem)] gap-5 rounded-lg border-border bg-card p-5 sm:max-w-md">
         <DialogHeader className="text-left">
-          <DialogTitle className="font-display-expanded text-xl">Acomodá tu foto</DialogTitle>
+          <DialogTitle className="font-heading text-xl">Acomodá tu foto</DialogTitle>
           <DialogDescription>Arrastrá para moverla y usá el zoom.</DialogDescription>
         </DialogHeader>
         <div className="relative aspect-square w-full overflow-hidden rounded-md bg-background">

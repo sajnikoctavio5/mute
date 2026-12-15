@@ -86,7 +86,7 @@ export function QueuePanel() {
         >
           <header className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
             <div className="flex items-baseline gap-2">
-              <h2 className="font-display-expanded text-lg">Cola</h2>
+              <h2 className="font-heading text-lg">Cola</h2>
               <span className="data text-[11px] text-muted-foreground">
                 {upNext.length ? `${upNext.length} ${upNext.length === 1 ? "tema" : "temas"}` : ""}
               </span>

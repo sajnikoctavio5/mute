@@ -60,8 +60,8 @@ export default function BetaPage() {
       <main className="mx-auto flex w-full max-w-xl flex-col gap-8 px-gutter pt-6 pb-12">
         <header className="flex flex-col gap-3">
           <span className="section-label text-primary">Versión beta</span>
-          <h1 className="font-display-expanded text-title">
-            Ayudanos a <span className="text-primary">afinarla</span>
+          <h1 className="font-heading text-title">
+            Ayudanos a afinarla
           </h1>
           <p className="text-lead text-muted-foreground">
             MUTE recién arranca. Si algo falla o se te ocurre algo, contanos: lo leemos todo.
@@ -70,7 +70,7 @@ export default function BetaPage() {
 
         {sent ? (
           <section className="flex flex-col items-start gap-4 rounded-lg border border-border bg-card p-5">
-            <h2 className="text-subtitle font-semibold">¡Gracias! Nos llegó.</h2>
+            <h2 className="text-subtitle font-semibold">Gracias, nos llegó</h2>
             <p className="text-muted-foreground">Cada mensaje nos ayuda a mejorar la app para toda la escena.</p>
             <Button variant="outline" onClick={() => setSent(false)}>
               Mandar otro

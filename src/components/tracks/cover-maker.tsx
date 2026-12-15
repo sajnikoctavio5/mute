@@ -774,7 +774,7 @@ function Swatch({ hex, label, active, onClick }: { hex: string; label: string; a
       title={label}
       className={cn(
         "size-8 shrink-0 rounded-xs border transition-transform",
-        active ? "scale-110 border-chip ring-2 ring-primary ring-offset-2 ring-offset-popover" : "border-border hover:scale-105",
+        active ? "border-chip ring-2 ring-primary ring-offset-2 ring-offset-popover" : "border-border hover:border-wave",
       )}
       style={{ background: hex }}
     />
@@ -1063,7 +1063,7 @@ export function CoverMaker({
     try {
       setCustom(saveCustomIcon(ic));
     } catch {
-      toast.error("No se pudo guardar el ícono en este navegador.");
+      toast.error("No se pudo guardar el ícono en este navegador");
       return;
     }
     set({ icon: ic.id });
@@ -1087,7 +1087,7 @@ export function CoverMaker({
     <Drawer open={open} onOpenChange={onOpenChange}>
       <DrawerContent className="mx-auto mt-0! flex h-[96dvh]! max-h-[96dvh]! max-w-lg flex-col">
         <DrawerHeader className="items-start gap-1 px-gutter pt-3 pb-1 text-left">
-          <DrawerTitle className="font-display-expanded text-left text-xl">Crear portada</DrawerTitle>
+          <DrawerTitle className="font-heading text-left text-xl">Crear portada</DrawerTitle>
           <DrawerDescription className="sr-only">
             Elegí o dibujá un ícono, acomodalo y dale textura. Arrastrá la portada para moverlo.
           </DrawerDescription>

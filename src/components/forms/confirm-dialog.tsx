@@ -42,7 +42,7 @@ export function ConfirmDialog({
     <Dialog open={open} onOpenChange={(o) => !busy && onOpenChange(o)}>
       <DialogContent showCloseButton={false} className="max-w-[calc(100%-2rem)] gap-5 rounded-lg border-border bg-card p-5 sm:max-w-sm">
         <DialogHeader className="text-left">
-          <DialogTitle className="font-display-expanded text-xl">{title}</DialogTitle>
+          <DialogTitle className="font-heading text-xl">{title}</DialogTitle>
           <DialogDescription className="text-[0.9375rem] leading-relaxed">{description}</DialogDescription>
         </DialogHeader>
         {children}

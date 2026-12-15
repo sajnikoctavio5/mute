@@ -142,7 +142,7 @@ function SideFrame({ pathname }: { pathname: string | null }) {
           <Link href={myProfile!} className="flex items-center gap-3 rounded-sm p-2 transition-colors hover:bg-card">
             <Avatar className="size-9 rounded-sm">
               {me.avatar_url && <AvatarImage src={me.avatar_url} alt="" className="rounded-sm object-cover" />}
-              <AvatarFallback className="font-display-expanded rounded-sm bg-elevated text-xs">
+              <AvatarFallback className="font-heading rounded-sm bg-elevated text-xs">
                 {name.slice(0, 1).toUpperCase()}
               </AvatarFallback>
             </Avatar>

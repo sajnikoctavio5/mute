@@ -51,7 +51,7 @@ export function ReportDialog({
     <Dialog open={open} onOpenChange={(o) => !busy && onOpenChange(o)}>
       <DialogContent className="max-w-[calc(100%-2rem)] gap-5 rounded-lg border-border bg-card p-5 sm:max-w-md">
         <DialogHeader className="text-left">
-          <DialogTitle className="font-display-expanded text-xl">Denunciar</DialogTitle>
+          <DialogTitle className="font-heading text-xl">Denunciar</DialogTitle>
           <DialogDescription>¿Qué pasa? Nadie se entera de que fuiste vos.</DialogDescription>
         </DialogHeader>
         <div className="flex flex-wrap gap-1.5">

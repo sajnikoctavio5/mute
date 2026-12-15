@@ -115,7 +115,7 @@ export function ProfileScreen() {
           p ? (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="icon" aria-label="Más opciones">
+                <Button variant="ghost" size="icon" className="-mx-2 text-chip" aria-label="Más opciones">
                   <MoreHorizontal strokeWidth={1.5} />
                 </Button>
               </DropdownMenuTrigger>
@@ -199,7 +199,7 @@ export function ProfileScreen() {
                 >
                   <Avatar className="size-[84px] border-[3px] border-background sm:size-28">
                     {p.avatar_url && <AvatarImage src={p.avatar_url} alt={`Foto de ${name}`} className="object-cover" />}
-                    <AvatarFallback className="font-display-expanded bg-elevated text-2xl">{name.slice(0, 2)}</AvatarFallback>
+                    <AvatarFallback className="font-heading bg-elevated text-2xl">{name.slice(0, 2)}</AvatarFallback>
                   </Avatar>
                 </div>
 
@@ -223,7 +223,7 @@ export function ProfileScreen() {
               <div className="flex flex-col gap-1.5">
                 <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
                   <h1 className="text-[17px] leading-tight font-semibold break-words">{name}</h1>
-                  {p.role && <span className="section-label text-primary">{roleLabel[p.role]}</span>}
+                  {p.role && <span className="section-label">{roleLabel[p.role]}</span>}
                 </div>
                 {/* En lugar de la bio: los links que la persona cargó (solo la palabra) */}
                 {links.length > 0 && (
@@ -436,7 +436,7 @@ function GridTile({ track, index, queue }: { track: Track; index: number; queue:
         onPointerLeave={preview.onPointerLeave}
       >
         {pt.coverUrl ? (
-          <Cover src={pt.coverUrl} alt="" className="size-full rounded-none border-0 transition-transform duration-300 group-hover:scale-[1.03]" />
+          <Cover src={pt.coverUrl} alt="" className="size-full rounded-none border-0 transition-opacity duration-150 group-hover:opacity-90" />
         ) : (
           <div className="flex size-full flex-col gap-1.5 p-2.5 sm:gap-2.5 sm:p-4">
             <span className="data truncate text-[9px] text-muted-foreground uppercase sm:text-[10px]">
@@ -461,7 +461,7 @@ function GridTile({ track, index, queue }: { track: Track; index: number; queue:
       {/* Se escucha sin entrar al tema */}
       <PlayButton
         size="sm"
-        className="absolute right-1.5 bottom-1.5 size-7 sm:right-2 sm:bottom-2 sm:size-9 [&_svg]:size-3 sm:[&_svg]:size-3.5"
+        className={cn("absolute right-1.5 bottom-1.5 size-7 sm:right-2 sm:bottom-2 sm:size-9 [&_svg]:size-3 sm:[&_svg]:size-3.5", !isCurrent && "bg-black/60 hover:bg-primary group-hover:bg-primary")}
         playing={playing}
         label={playing ? `Pausar ${track.title}` : `Reproducir ${track.title}`}
         onClick={() => playOrToggle(pt, queue)}

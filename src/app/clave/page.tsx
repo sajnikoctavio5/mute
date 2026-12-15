@@ -33,7 +33,7 @@ export default function ClavePage() {
     const { error } = await supabase.auth.updateUser({ password });
     setBusy(false);
     if (error) return setError(friendlyError(error));
-    toast.success("Listo, ya tenés contraseña nueva.");
+    toast.success("Listo, ya tenés contraseña nueva");
     router.replace("/");
   }
 
@@ -41,8 +41,8 @@ export default function ClavePage() {
     <>
       <TopBar back right={<span className="size-10" />} />
       <main className="mx-auto flex w-full max-w-md flex-col gap-8 px-gutter pt-6 pb-10">
-        <h1 className="font-display-expanded text-title">
-          Contraseña <span className="text-primary">nueva</span>
+        <h1 className="font-heading text-title">
+          Contraseña nueva
         </h1>
 
         {!ready ? (
