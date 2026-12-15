@@ -1,14 +1,22 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowUpRight, MessageCircle, SkipBack, SkipForward } from "lucide-react";
+import { ArrowUpRight, ListMusic, ListPlus, MessageCircle, SkipBack, SkipForward } from "lucide-react";
 
 import { Cover } from "@/components/tracks/cover";
 import { PlayButton } from "@/components/player/play-button";
 import { PlayerLikeButton } from "@/components/player/player-like-button";
 import { SeekBar } from "@/components/player/seek-bar";
 import { usePlayer, usePlayerTime } from "@/components/player/player-provider";
+import { useQueuePanel } from "@/components/player/queue-panel";
+import { QueueSheet } from "@/components/player/queue-sheet";
+import { useAddToPlaylist } from "@/components/playlists/playlist-picker";
+import { cn } from "@/lib/utils";
+
+const iconBtn =
+  "flex size-9 shrink-0 items-center justify-center rounded-sm text-chip transition-colors hover:bg-elevated disabled:opacity-30";
 
 /**
  * Reproductor fijo abajo.
@@ -16,10 +24,39 @@ import { usePlayer, usePlayerTime } from "@/components/player/player-provider";
  * Compu: barra de transporte de ancho entero (tipo DAW), con anterior/play/siguiente y la barra de tiempo al centro.
  */
 export function MiniPlayer() {
-  const { current, isPlaying, toggle, next, prev, hasNext, seek } = usePlayer();
+  const { current, isPlaying, toggle, next, prev, hasNext, seek, upNext } = usePlayer();
   const { time, duration } = usePlayerTime();
+  const addTo = useAddToPlaylist();
+  const [queueOpen, setQueueOpen] = useState(false);
+  const panel = useQueuePanel();
+
+  // Botones de la derecha: "+" (cola o playlist) y la cola, con cuántos temas vienen
+  const extras = current && (
+    <>
+      <button type="button" onClick={() => addTo(current)} aria-label="Agregar a la cola o a una playlist" className={iconBtn}>
+        <ListPlus className="size-[18px]" strokeWidth={1.5} />
+      </button>
+      <button
+        type="button"
+        // En la compu abre o cierra el panel de la derecha; en el celu, la hoja de abajo.
+        onClick={() => (panel.isDesktop ? panel.toggle() : setQueueOpen(true))}
+        aria-label={`${panel.visible ? "Ocultar" : "Ver"} la cola${upNext.length ? `, ${upNext.length} temas` : ""}`}
+        aria-pressed={panel.isDesktop ? panel.visible : undefined}
+        className={cn(iconBtn, "relative", panel.visible && "text-primary")}
+      >
+        <ListMusic className="size-[18px]" strokeWidth={1.5} />
+        {upNext.length > 0 && (
+          <span className="data absolute top-1 right-0.5 flex h-3.5 min-w-3.5 items-center justify-center rounded-xs bg-primary px-0.5 text-[9px] leading-none text-white">
+            {upNext.length > 9 ? "9+" : upNext.length}
+          </span>
+        )}
+      </button>
+    </>
+  );
 
   return (
+    <>
+    <QueueSheet open={queueOpen} onOpenChange={setQueueOpen} />
     <AnimatePresence>
       {current && (
         <motion.div
@@ -33,8 +70,8 @@ export function MiniPlayer() {
         >
           {/* ---------- Celu ---------- */}
           <div className="mx-auto flex max-w-3xl flex-col gap-0.5 px-3 pt-2.5 pb-1 lg:hidden">
-            <div className="flex items-center gap-3">
-              <Link href={`/tema/${current.id}`} className="flex min-w-0 flex-1 items-center gap-3">
+            <div className="flex items-center gap-1">
+              <Link href={`/tema/${current.id}`} className="mr-1 flex min-w-0 flex-1 items-center gap-3">
                 <Cover src={current.coverUrl} alt="" className="size-10 rounded-xs" iconSize="size-4" />
                 <div className="flex min-w-0 flex-col">
                   <span className="truncate text-sm font-semibold">{current.title}</span>
@@ -42,16 +79,14 @@ export function MiniPlayer() {
                 </div>
               </Link>
               <PlayerLikeButton trackId={current.id} />
-              <PlayButton size="sm" playing={isPlaying} onClick={toggle} />
-              <button
-                type="button"
-                onClick={next}
-                disabled={!hasNext}
-                aria-label="Siguiente tema"
-                className="flex size-9 items-center justify-center rounded-sm text-chip transition-colors hover:bg-elevated disabled:opacity-30"
-              >
-                <SkipForward className="size-[18px]" strokeWidth={1.5} />
+              <button type="button" onClick={prev} aria-label="Tema anterior" className={cn(iconBtn, "size-8")}>
+                <SkipBack className="size-[17px]" strokeWidth={1.5} />
               </button>
+              <PlayButton size="sm" playing={isPlaying} onClick={toggle} />
+              <button type="button" onClick={next} disabled={!hasNext} aria-label="Siguiente tema" className={cn(iconBtn, "size-8")}>
+                <SkipForward className="size-[17px]" strokeWidth={1.5} />
+              </button>
+              {extras}
             </div>
             <SeekBar time={time} duration={duration} onSeek={seek} />
           </div>
@@ -92,6 +127,7 @@ export function MiniPlayer() {
 
             <div className="flex items-center justify-end gap-2">
               <PlayerLikeButton trackId={current.id} className="border border-border hover:border-wave" />
+              {extras}
               <Link
                 href={`/tema/${current.id}#comentarios`}
                 className="inline-flex h-9 items-center gap-1.5 rounded-sm border border-border px-3 text-[13px] text-chip transition-colors hover:border-wave hover:bg-elevated"
@@ -110,5 +146,6 @@ export function MiniPlayer() {
         </motion.div>
       )}
     </AnimatePresence>
+    </>
   );
 }

@@ -12,7 +12,8 @@ const STATIC = `mute-static-${VERSION}`;
 const API = `mute-api-${VERSION}`;
 const MEDIA = `mute-media-${VERSION}`;
 const SAVED = "mute-saved-v1"; // la maneja la app (src/lib/offline.ts): no se borra al actualizar
-const KEEP = [PAGES, STATIC, API, MEDIA, SAVED];
+const STEMS = "mute-stems-v1"; // modelo de separación de stems (lo guarda public/workers/stems-worker.mjs)
+const KEEP = [PAGES, STATIC, API, MEDIA, SAVED, STEMS];
 
 // Tablas públicas que vale la pena tener sin conexión (nada privado como notificaciones o bloqueos).
 const API_TABLES = /\/rest\/v1\/(tracks|posts|profiles|comments|post_replies)\b/;

@@ -1,5 +1,5 @@
 import { supabase } from "@/lib/supabase";
-import type { Comment, Notification, Post, PostReply, Profile, ProfileLite, Track } from "@/lib/types";
+import type { Comment, Notification, Playlist, Post, PostReply, Profile, ProfileLite, Track } from "@/lib/types";
 
 /*
   Ojo con PostgREST: tracks y profiles están unidas por varios caminos,
@@ -20,26 +20,44 @@ function fail(error: { message: string } | null) {
   if (error) throw new Error(error.message);
 }
 
+let privacyColumn = true;
+
+/**
+ * Corre una consulta de temas sacando los privados (también los propios: en el feed y el ranking no van).
+ * Si la base todavía no tiene la columna is_private, la corre sin ese filtro.
+ */
+async function publicOnly<T>(build: (hidePrivate: boolean) => PromiseLike<{ data: T | null; error: { message: string } | null }>) {
+  if (privacyColumn) {
+    const res = await build(true);
+    if (!res.error || !/is_private/.test(res.error.message)) return res;
+    privacyColumn = false;
+  }
+  return build(false);
+}
+
 /** Últimos temas. Con offset se pagina (feed infinito); con style se filtra por género. */
 export async function getLatestTracks(limit = 30, opts: { offset?: number; style?: string | null } = {}) {
   const from = opts.offset ?? 0;
-  let query = supabase
-    .from("tracks")
-    .select(TRACK_COLUMNS)
-    .order("created_at", { ascending: false })
-    .range(from, from + limit - 1);
-  if (opts.style) query = query.ilike("style", opts.style);
-  const { data, error } = await query;
+  const { data, error } = await publicOnly((hide) => {
+    let query = supabase
+      .from("tracks")
+      .select(TRACK_COLUMNS)
+      .order("created_at", { ascending: false })
+      .range(from, from + limit - 1);
+    if (opts.style) query = query.ilike("style", opts.style);
+    if (hide) query = query.eq("is_private", false);
+    return query;
+  });
   fail(error);
   return (data ?? []) as unknown as Track[];
 }
 
 export async function getMostPlayed(limit = 10) {
-  const { data, error } = await supabase
-    .from("tracks")
-    .select(TRACK_COLUMNS)
-    .order("plays", { ascending: false })
-    .limit(limit);
+  const { data, error } = await publicOnly((hide) => {
+    let query = supabase.from("tracks").select(TRACK_COLUMNS).order("plays", { ascending: false }).limit(limit);
+    if (hide) query = query.eq("is_private", false);
+    return query;
+  });
   fail(error);
   return (data ?? []) as unknown as Track[];
 }
@@ -149,22 +167,58 @@ export async function getCounts() {
   return { tracks: tracks.count ?? 0, profiles: profiles.count ?? 0 };
 }
 
-export async function getTrack(id: string) {
-  const { data, error } = await supabase.from("tracks").select(TRACK_COLUMNS).eq("id", id).maybeSingle();
-  fail(error);
-  return data as unknown as Track | null;
+/**
+ * Suma `is_private` a los temas (para el candadito y el formulario).
+ * Va aparte para que nada se rompa si la base todavía no tiene la columna.
+ */
+async function withPrivacy(tracks: Track[]) {
+  if (!tracks.length) return tracks;
+  const ids = tracks.map((t) => t.id);
+  const { data, error } = await supabase.from("tracks").select("id,is_private").in("id", ids);
+  if (error || !data) return tracks;
+  const priv = new Map((data as { id: string; is_private: boolean }[]).map((r) => [r.id, r.is_private]));
+  return tracks.map((t) => ({ ...t, is_private: priv.get(t.id) ?? false }));
 }
 
-export async function getComments(trackId: string) {
-  const { data, error } = await supabase
-    .from("comments")
-    .select(
-      `id,body,parent_id,fb_mix,fb_melody,fb_drums,created_at,user_id,author:profiles!comments_user_id_fkey(${PROFILE_LITE})`,
-    )
-    .eq("track_id", trackId)
-    .order("created_at", { ascending: true });
+export async function getTrack(id: string) {
+  // Con créditos y versiones; si la base todavía no tiene esas columnas, sin ellas.
+  let { data, error } = await supabase
+    .from("tracks")
+    .select(`${TRACK_COLUMNS},credits,version_of,version_label`)
+    .eq("id", id)
+    .maybeSingle();
+  if (error && /credits|version_of|version_label/.test(error.message)) {
+    ({ data, error } = await supabase.from("tracks").select(TRACK_COLUMNS).eq("id", id).maybeSingle());
+  }
   fail(error);
-  return (data ?? []) as unknown as Comment[];
+  if (!data) return null;
+  const [track] = await withPrivacy([data as unknown as Track]);
+  return track;
+}
+
+const COMMENT_COLUMNS = `id,body,parent_id,fb_mix,fb_melody,fb_drums,created_at,user_id,author:profiles!comments_user_id_fkey(${PROFILE_LITE})`;
+
+/**
+ * Comentarios de un tema, con el segundo marcado en la onda (at_seconds).
+ * Si la base todavía no tiene esa columna (migración 20261214_comentarios_en_la_onda.sql sin correr),
+ * los trae igual, sin marcas.
+ */
+export async function getComments(trackId: string): Promise<Comment[]> {
+  const query = (cols: string) =>
+    supabase.from("comments").select(cols).eq("track_id", trackId).order("created_at", { ascending: true });
+  let { data, error } = await query(`${COMMENT_COLUMNS},at_seconds`);
+  if (error && /at_seconds/.test(error.message)) {
+    ({ data, error } = await query(COMMENT_COLUMNS));
+    if (!error) marksAvailable = false;
+  } else if (!error) marksAvailable = true;
+  fail(error);
+  return ((data ?? []) as unknown as Comment[]).map((c) => ({ ...c, at_seconds: c.at_seconds == null ? null : Number(c.at_seconds) }));
+}
+
+let marksAvailable = true;
+/** false cuando la base todavía no guarda el segundo de los comentarios. */
+export function commentMarksAvailable() {
+  return marksAvailable;
 }
 
 export async function getProfileByUsername(username: string) {
@@ -193,7 +247,7 @@ export async function getTracksByUser(userId: string) {
     .eq("user_id", userId)
     .order("created_at", { ascending: false });
   fail(error);
-  return (data ?? []) as unknown as Track[];
+  return withPrivacy((data ?? []) as unknown as Track[]);
 }
 
 /** Limpia el texto de búsqueda para usarlo dentro de un filtro .or() de PostgREST. */
@@ -256,4 +310,126 @@ export async function getUsedStylesAndMoods() {
     if (row.musical_key) keys.add(row.musical_key);
   }
   return { styles: [...styles], moods: [...moods], keys: [...keys].sort() };
+}
+
+/* ---------- Playlists ---------- */
+
+const PLAYLIST_COLUMNS =
+  `id,user_id,name,description,cover_path,is_public,created_at,updated_at,owner:profiles!playlists_user_id_fkey(${PROFILE_LITE}),` +
+  "items:playlist_tracks(count)";
+
+/** Las playlists de una persona (las privadas solo las ve su dueño: lo decide la base). */
+export async function getUserPlaylists(userId: string) {
+  const { data, error } = await supabase
+    .from("playlists")
+    .select(`${PLAYLIST_COLUMNS},preview:playlist_tracks(track:tracks(cover_path))`)
+    .eq("user_id", userId)
+    .order("updated_at", { ascending: false })
+    .order("position", { referencedTable: "preview", ascending: true })
+    .limit(4, { referencedTable: "preview" });
+  fail(error);
+  return (data ?? []) as unknown as Playlist[];
+}
+
+/** Una playlist con sus temas en orden. */
+export async function getPlaylist(id: string) {
+  const { data, error } = await supabase.from("playlists").select(PLAYLIST_COLUMNS).eq("id", id).maybeSingle();
+  fail(error);
+  if (!data) return null;
+  const { data: rows, error: rowsError } = await supabase
+    .from("playlist_tracks")
+    .select(`position,added_at,track:tracks(${TRACK_COLUMNS})`)
+    .eq("playlist_id", id)
+    .order("position", { ascending: true })
+    .order("added_at", { ascending: true });
+  fail(rowsError);
+  const tracks = ((rows ?? []) as unknown as { track: Track | null }[]).map((r) => r.track).filter((t): t is Track => !!t);
+  return { playlist: data as unknown as Playlist, tracks };
+}
+
+/** En cuáles de mis playlists está un tema (para tildarlas en "Agregar a playlist"). */
+export async function getPlaylistsWithTrack(userId: string, trackId: string) {
+  const { data, error } = await supabase
+    .from("playlist_tracks")
+    .select("playlist_id,playlists!inner(user_id)")
+    .eq("track_id", trackId)
+    .eq("playlists.user_id", userId);
+  fail(error);
+  return new Set((data ?? []).map((r) => r.playlist_id as string));
+}
+
+/**
+ * Temas parecidos: mismo estilo y/o BPM cercano (±8, o la mitad/el doble: un trap a 140 y uno a 70
+ * se sienten igual). Trae candidatos y los ordena por parecido: estilo igual pesa más, después qué tan
+ * cerca está el BPM, y suma un poco si coinciden la tonalidad o el mood.
+ */
+export async function getSimilarTracks(track: Pick<Track, "id" | "style" | "bpm" | "musical_key" | "mood">, limit = 6) {
+  const ors: string[] = [];
+  const style = track.style ? safeTerm(track.style) : "";
+  if (style) ors.push(`style.ilike."${style.replace(/"/g, "")}"`);
+  if (track.bpm) {
+    for (const b of [track.bpm, track.bpm / 2, track.bpm * 2]) {
+      ors.push(`and(bpm.gte.${Math.floor(b - 8)},bpm.lte.${Math.ceil(b + 8)})`);
+    }
+  }
+  if (!ors.length) return [];
+  const { data, error } = await supabase
+    .from("tracks")
+    .select(TRACK_COLUMNS)
+    .neq("id", track.id)
+    .or(ors.join(","))
+    .order("plays", { ascending: false })
+    .limit(40);
+  fail(error);
+  const bpmGap = (b: number | null) => {
+    if (!b || !track.bpm) return Infinity;
+    return Math.min(Math.abs(b - track.bpm), Math.abs(b - track.bpm / 2), Math.abs(b - track.bpm * 2));
+  };
+  const score = (t: Track) => {
+    let s = 0;
+    if (style && t.style?.toLowerCase() === track.style?.toLowerCase()) s += 3;
+    const gap = bpmGap(t.bpm);
+    if (gap <= 8) s += 2 - gap / 8; // 2 si es el mismo BPM, 1 si está a 8
+    if (track.musical_key && t.musical_key === track.musical_key) s += 0.5;
+    if (track.mood && t.mood?.toLowerCase() === track.mood.toLowerCase()) s += 0.5;
+    return s;
+  };
+  return ((data ?? []) as unknown as Track[])
+    .map((t) => ({ t, s: score(t) }))
+    .filter(({ s }) => s >= 1)
+    .sort((a, b) => b.s - a.s || b.t.plays - a.t.plays)
+    .slice(0, limit)
+    .map(({ t }) => t);
+}
+
+/** Todas las versiones de un beat (la primera y las que cuelgan de ella), de la más vieja a la más nueva. */
+export async function getVersions(rootId: string) {
+  const { data, error } = await supabase
+    .from("tracks")
+    .select(`${TRACK_COLUMNS},version_of,version_label`)
+    .or(`id.eq.${rootId},version_of.eq.${rootId}`)
+    .order("created_at", { ascending: true });
+  if (error && /version_of|version_label/.test(error.message)) return [];
+  fail(error);
+  return (data ?? []) as unknown as Track[];
+}
+
+/** Qué @usuarios de una lista existen en MUTE (para enlazar los créditos solo a perfiles reales). */
+export async function existingUsernames(usernames: string[]) {
+  const list = [...new Set(usernames.map((u) => u.toLowerCase()))].filter(Boolean).slice(0, 12);
+  if (!list.length) return new Set<string>();
+  const { data, error } = await supabase.from("profiles").select("username").in("username", list);
+  fail(error);
+  return new Set((data ?? []).map((p) => (p.username as string).toLowerCase()));
+}
+
+/** ¿Otro tema (por ejemplo, otra versión) usa esta misma tapa? Así no se borra al borrar uno. */
+export async function coverUsedElsewhere(coverPath: string, exceptId: string) {
+  const { count, error } = await supabase
+    .from("tracks")
+    .select("id", { count: "exact", head: true })
+    .eq("cover_path", coverPath)
+    .neq("id", exceptId);
+  if (error) return true; // ante la duda, no se borra
+  return (count ?? 0) > 0;
 }

@@ -17,6 +17,7 @@
     elevado       #242427 → elevated / muted / accent (fondos al pasar el mouse)
     chips claros  #E5E5EA → chip / secondary
     onda inactiva #3A3A3F → wave
+    verde señal   #3DDC84 → signal       (SOLO "nuevo" o "en vivo", identidad B)
 */
 
 :root {
@@ -42,6 +43,7 @@
   --elevated: #242427;
   --chip: #e5e5ea;
   --wave: #3a3a3f;
+  --signal: #3ddc84;
   --radius: 0.5rem;
 
   /* Layout */
@@ -51,6 +53,7 @@
   --mini-player-h: 76px;
   /* Barra lateral de compu: en el celu no existe */
   --sidebar-w: 0px;
+  --queue-w: 0px;
 }
 
 @media (min-width: 768px) {
@@ -69,11 +72,17 @@
     --nav-h: 0px;
     --mini-player-h: 84px;
     --sidebar-w: 248px;
+    --queue-w: 320px;
     --section: 5.5rem;
   }
 }
 
 @theme inline {
+  /* Anchos del área de contenido (sin barra lateral ni cola). Se usan con @feed: @split: @wide:
+     para que el diseño de compu dependa del lugar que queda, no del ancho de la ventana. */
+  --container-feed: 38rem;
+  --container-split: 56rem;
+  --container-wide: 62rem;
   /* ---------- Colores (shadcn + MUTE) ---------- */
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -98,6 +107,7 @@
   --color-elevated: var(--elevated);
   --color-chip: var(--chip);
   --color-wave: var(--wave);
+  --color-signal: var(--signal);
 
   /* ---------- Tipografías (variables de next/font en layout.tsx) ---------- */
   --font-display: var(--font-archivo), "Arial Narrow", sans-serif;
@@ -121,6 +131,7 @@
   --spacing-nav: var(--nav-h);
   --spacing-mini-player: var(--mini-player-h);
   --spacing-sidebar: var(--sidebar-w);
+  --spacing-queue: var(--queue-w);
 }
 
 @theme {
@@ -196,6 +207,18 @@
     line-height: 1.6;
   }
 
+  /* Grano sutil sobre el negro, para que el fondo no se vea plano. Queda debajo de todo y no recibe clics. */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    opacity: 0.045;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    background-size: 180px 180px;
+  }
+
   * {
     @apply border-border outline-ring/50;
   }
@@ -209,4 +232,54 @@
     background-color: var(--primary);
     color: var(--primary-foreground);
   }
+}
+
+/* Avisos tipo display de consola: un ">" adelante y un cursor que titila al final del texto. */
+.mute-console [data-title]::before {
+  content: "> ";
+  color: var(--primary);
+}
+.mute-console [data-title]::after {
+  content: "";
+  display: inline-block;
+  width: 0.55em;
+  height: 1em;
+  margin-left: 0.25em;
+  vertical-align: -0.15em;
+  background: var(--primary);
+  animation: mute-cursor 1s steps(1) infinite;
+}
+@keyframes mute-cursor {
+  50% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mute-console [data-title]::after {
+    animation: none;
+  }
+}
+
+/* La tapa que viaja del feed a la página del tema: un poco más lenta que el resto y con desenfoque leve. */
+::view-transition-group(.tapa) {
+  animation-duration: 420ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+::view-transition-image-pair(.tapa) {
+  animation-name: tapa-blur;
+}
+@keyframes tapa-blur {
+  30% {
+    filter: blur(2px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(.tapa) {
+    animation-duration: 0s;
+  }
+}
+/* El resto de la página no se funde: siguen las animaciones de entrada propias de cada pantalla. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
 }

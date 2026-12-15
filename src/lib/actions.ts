@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabase";
+import type { Credit } from "@/lib/types";
 
 /*
   Escrituras de la app. Todas pasan por RLS: cada uno solo puede tocar lo propio.
@@ -65,8 +66,12 @@ export async function addComment(c: {
   fb_mix?: number | null;
   fb_melody?: number | null;
   fb_drums?: number | null;
+  /** Segundo marcado en la onda. Solo se manda si hay marca (así anda aunque la base no tenga la columna). */
+  at_seconds?: number | null;
 }) {
-  check(await supabase.from("comments").insert(c));
+  const { at_seconds, ...rest } = c;
+  const row: typeof rest & { at_seconds?: number } = at_seconds == null ? rest : { ...rest, at_seconds };
+  check(await supabase.from("comments").insert(row));
 }
 
 export async function deleteComment(id: string) {
@@ -147,10 +152,23 @@ export type TrackEditable = {
   price_wav_ars: number | null;
   master_mp3_path?: string | null;
   master_wav_path?: string | null;
+  is_private?: boolean;
+  credits?: Credit[];
+  version_of?: string | null;
+  version_label?: string | null;
 };
 
-export async function createTrack(row: TrackEditable & { user_id: string; audio_path: string }) {
-  const { data } = check(await supabase.from("tracks").insert(row).select("id").single());
+export async function createTrack(
+  row: TrackEditable & { user_id: string; audio_path: string; loudness_lufs?: number | null },
+) {
+  let res = await supabase.from("tracks").insert(row).select("id").single();
+  // Si la base todavía no tiene la columna del volumen, se guarda el tema sin la medición.
+  if (res.error && "loudness_lufs" in row && /loudness_lufs/.test(res.error.message)) {
+    const rest = { ...row };
+    delete rest.loudness_lufs;
+    res = await supabase.from("tracks").insert(rest).select("id").single();
+  }
+  const { data } = check(res);
   return (data as { id: string }).id;
 }
 
@@ -195,4 +213,50 @@ export async function deletePostReply(id: string) {
 
 export async function markNotificationsRead(uid: string) {
   check(await supabase.from("notifications").update({ read: true }).eq("user_id", uid).eq("read", false));
+}
+
+/* ---------- Playlists ---------- */
+
+export type PlaylistInput = { name: string; description: string | null; cover_path: string | null; is_public: boolean };
+
+export async function createPlaylist(uid: string, p: PlaylistInput) {
+  const { data } = check(await supabase.from("playlists").insert({ ...p, user_id: uid }).select("id").single());
+  return (data as { id: string }).id;
+}
+
+export async function updatePlaylist(id: string, p: Partial<PlaylistInput>) {
+  check(await supabase.from("playlists").update({ ...p, updated_at: new Date().toISOString() }).eq("id", id));
+}
+
+export async function deletePlaylist(id: string) {
+  check(await supabase.from("playlists").delete().eq("id", id));
+}
+
+/** Suma un tema al final de la playlist. */
+export async function addToPlaylist(playlistId: string, trackId: string) {
+  const { data: last } = await supabase
+    .from("playlist_tracks")
+    .select("position")
+    .eq("playlist_id", playlistId)
+    .order("position", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  check(
+    await supabase
+      .from("playlist_tracks")
+      .insert({ playlist_id: playlistId, track_id: trackId, position: ((last?.position as number | undefined) ?? -1) + 1 }),
+  );
+}
+
+export async function removeFromPlaylist(playlistId: string, trackId: string) {
+  check(await supabase.from("playlist_tracks").delete().eq("playlist_id", playlistId).eq("track_id", trackId));
+}
+
+/** Guarda el orden nuevo (posición = lugar en la lista). */
+export async function reorderPlaylist(playlistId: string, trackIds: string[]) {
+  await Promise.all(
+    trackIds.map((trackId, position) =>
+      supabase.from("playlist_tracks").update({ position }).eq("playlist_id", playlistId).eq("track_id", trackId).then(check),
+    ),
+  );
 }

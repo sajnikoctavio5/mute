@@ -3,7 +3,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Bell, Bookmark, ChartColumn, House, LayoutList, LogIn, Megaphone, Plus, Search, ShoppingCart, User } from "lucide-react";
+import { Bell, Bookmark, ChartColumn, House, LayoutList, ListMusic, LogIn, Megaphone, Plus, Search, ShoppingCart, User } from "lucide-react";
 
 import { useAccountGate, type GateReason } from "@/components/auth/account-gate";
 import { Logo } from "@/components/mute/logo";
@@ -29,8 +29,9 @@ const items: Item[] = [
   { label: "Buscar", href: "/buscar", icon: Search },
   { label: "Tablón", href: "/tablon", icon: LayoutList },
   { label: "Notificaciones", href: "/notificaciones", icon: Bell, gate: "notificaciones" },
+  { label: "Playlists", href: "/playlists", icon: ListMusic, gate: "playlist", also: ["/playlist/"] },
   { label: "Guardados", href: "/guardados", icon: Bookmark },
-  { label: "Perfil", href: "/perfil", icon: User, gate: "perfil", also: ["/perfil"] },
+  { label: "Perfil", href: "/perfil", icon: User, also: ["/perfil"] },
   // Las páginas las arman los hilos de venta (/carrito) y de estadísticas (/estadisticas).
   { label: "Carrito", href: "/carrito", icon: ShoppingCart },
   { label: "Estadísticas", href: "/estadisticas", icon: ChartColumn },
@@ -75,13 +76,13 @@ function SideFrame({ pathname }: { pathname: string | null }) {
       </div>
 
       <div className="flex flex-col gap-2 px-4 pt-4">
-        <Button className="w-full justify-start" onClick={() => requireAccount("subir", () => router.push("/subir"))}>
+        <Button className="w-full justify-start" onClick={() => router.push("/subir")}>
           <Plus strokeWidth={2} /> Subí tu beat
         </Button>
         <Button
           variant="outline"
           className="w-full justify-start"
-          onClick={() => requireAccount("postear", () => router.push("/postear"))}
+          onClick={() => router.push("/postear")}
         >
           <Megaphone strokeWidth={1.5} /> Postear en el tablón
         </Button>

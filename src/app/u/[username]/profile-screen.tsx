@@ -23,8 +23,7 @@ import {
   ShoppingCart,
   ShieldCheck,
   UserCheck,
-  UserPlus,
-} from "lucide-react";
+  UserPlus, ListMusic, Lock } from "lucide-react";
 import { toast } from "sonner";
 
 import { useAccountGate } from "@/components/auth/account-gate";
@@ -36,6 +35,7 @@ import { TopBar } from "@/components/layout/top-bar";
 import { Tag } from "@/components/mute/tag";
 import { PlayButton } from "@/components/player/play-button";
 import { toPlayerTrack, usePlayer, type PlayerTrack } from "@/components/player/player-provider";
+import { PreviewBadge, useHoverPreview } from "@/components/player/hover-preview";
 import { Cover } from "@/components/tracks/cover";
 import { Equalizer } from "@/components/tracks/equalizer";
 import { EmptyState, ErrorState } from "@/components/tracks/states";
@@ -48,6 +48,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { ProfileScreenSkeleton } from "@/components/tracks/screen-skeleton";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatNumber, friendlyError } from "@/lib/format";
 import { getProfileByUsername, getProfileStats, getTracksByUser } from "@/lib/queries";
@@ -187,11 +188,7 @@ export function ProfileScreen() {
 
       <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-gutter pt-4 lg:max-w-[935px] lg:pt-8">
         {profile.loading ? (
-          <div className="flex flex-col gap-5">
-            <Skeleton className="size-24 rounded-lg bg-card" />
-            <Skeleton className="h-10 w-2/3 bg-card" />
-            <Skeleton className="h-20 w-full bg-card" />
-          </div>
+          <ProfileScreenSkeleton />
         ) : profile.error ? (
           <ErrorState message={profile.error} onRetry={profile.reload} />
         ) : !p ? (
@@ -330,6 +327,7 @@ export function ProfileScreen() {
                 <div className="-mx-gutter flex gap-5 overflow-x-auto px-gutter pt-2 pb-1 scrollbar-none">
                   {[
                     { label: "Subir", icon: Plus, href: "/subir" },
+                    { label: "Playlists", icon: ListMusic, href: "/playlists" },
                     { label: "Estadísticas", icon: ChartColumn, href: "/estadisticas" },
                     { label: "Carrito", icon: ShoppingCart, href: "/carrito" },
                     { label: "Guardados", icon: CloudDownload, href: "/guardados" },
@@ -437,6 +435,7 @@ export function ProfileScreen() {
 function GridTile({ track, index, queue }: { track: Track; index: number; queue: PlayerTrack[] }) {
   const { current, isPlaying, playOrToggle } = usePlayer();
   const pt = toPlayerTrack(track);
+  const preview = useHoverPreview(pt);
   const isCurrent = current?.id === track.id;
   const playing = isCurrent && isPlaying;
   return (
@@ -446,7 +445,13 @@ function GridTile({ track, index, queue }: { track: Track; index: number; queue:
       transition={{ duration: 0.3, delay: Math.min(index, 9) * 0.03 }}
       className="group relative aspect-square overflow-hidden bg-elevated"
     >
-      <Link href={`/tema/${track.id}`} className="block size-full" aria-label={track.title}>
+      <Link
+        href={`/tema/${track.id}`}
+        className="block size-full"
+        aria-label={track.title}
+        onPointerEnter={preview.onPointerEnter}
+        onPointerLeave={preview.onPointerLeave}
+      >
         {pt.coverUrl ? (
           <Cover src={pt.coverUrl} alt="" className="size-full rounded-none border-0 transition-transform duration-300 group-hover:scale-[1.03]" />
         ) : (
@@ -463,6 +468,12 @@ function GridTile({ track, index, queue }: { track: Track; index: number; queue:
           {formatNumber(track.plays)}
         </span>
         {isCurrent && <span className="pointer-events-none absolute inset-0 border-2 border-primary" aria-hidden />}
+        {track.is_private && (
+          <span className="pointer-events-none absolute top-1.5 left-1.5 flex items-center gap-1 rounded-xs bg-black/70 px-1.5 py-0.5 text-[10px] text-white">
+            <Lock className="size-2.5" strokeWidth={2} /> Privado
+          </span>
+        )}
+        <PreviewBadge active={preview.active} />
       </Link>
       {/* Se escucha sin entrar al tema */}
       <PlayButton

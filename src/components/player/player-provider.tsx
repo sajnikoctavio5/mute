@@ -2,6 +2,8 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
+import { practiceOnLoad, registerAudioElement } from "@/lib/audio-fx";
+import { knownGain, loadLoudness } from "@/lib/loudness-cache";
 import { isSaved, savedAudioUrl } from "@/lib/offline";
 import { publicUrl, supabase } from "@/lib/supabase";
 import type { Track } from "@/lib/types";
@@ -12,6 +14,8 @@ export type PlayerTrack = {
   username: string;
   coverUrl: string | null;
   audioUrl: string;
+  /** Para que el logo lata al ritmo del tema. */
+  bpm?: number | null;
 };
 
 export function toPlayerTrack(t: Track): PlayerTrack {
@@ -21,6 +25,7 @@ export function toPlayerTrack(t: Track): PlayerTrack {
     username: t.profile?.username ?? "anónimo",
     coverUrl: publicUrl("covers", t.cover_path),
     audioUrl: publicUrl("audio", t.audio_path) ?? "",
+    bpm: t.bpm ?? null,
   };
 }
 
@@ -36,6 +41,14 @@ type PlayerState = {
   prev: () => void;
   seek: (seconds: number) => void;
   hasNext: boolean;
+  hasPrev: boolean;
+  /** Lo que sigue después del tema que suena, en orden. */
+  upNext: PlayerTrack[];
+  /** Pone un tema para que suene justo después del actual (si no suena nada, lo reproduce). */
+  playNext: (track: PlayerTrack) => void;
+  /** Nuevo orden de "a continuación" (ids de upNext). */
+  reorderUpNext: (ids: string[]) => void;
+  removeFromQueue: (id: string) => void;
 };
 
 type TimeState = { time: number; duration: number };
@@ -99,11 +112,18 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     const start = (src: string) => {
       if (id !== loadId.current) return; // ya se pidió otro tema
       audio.src = src;
+      // Si se estaba practicando otro tema, tono, tempo y loop vuelven a la normalidad.
+      practiceOnLoad(track.id);
+      // Volumen parejo: los temas más fuertes que la referencia suenan un poco más bajo.
+      audio.volume = knownGain(track.id);
       if (startAt > 0) {
         audio.addEventListener("loadedmetadata", () => (audio.currentTime = startAt), { once: true });
       }
       void audio.play().catch(() => setIsPlaying(false));
     };
+    void loadLoudness([track.id]).then(() => {
+      if (id === loadId.current) audio.volume = knownGain(track.id);
+    });
     if (blobUrl.current) {
       URL.revokeObjectURL(blobUrl.current);
       blobUrl.current = null;
@@ -142,8 +162,13 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const audio = new Audio();
+    // Pedido con CORS desde el principio: así el audio puede pasar por el procesador de tono
+    // sin recargar el tema (en iPhone esa recarga se quedaba colgada y el tono no cambiaba).
+    audio.crossOrigin = "anonymous";
     audio.preload = "metadata";
     audioRef.current = audio;
+    // El sinte 3D puede pasar este audio por sus efectos (filtro, eco, volumen).
+    registerAudioElement(audio);
 
     const onTime = () => setTime({ time: audio.currentTime, duration: audio.duration || 0 });
     const onPlay = () => setIsPlaying(true);
@@ -171,6 +196,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       audio.removeEventListener("pause", onPause);
       audio.removeEventListener("playing", onPlaying);
       audio.removeEventListener("ended", onEnded);
+      registerAudioElement(null);
       audioRef.current = null;
     };
   }, [next]);
@@ -179,6 +205,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     (track: PlayerTrack, q?: PlayerTrack[], startAt?: number) => {
       setQueue(q && q.length ? q : [track]);
       load(track, startAt);
+      // Se trae el volumen medido de lo que sigue, así cada tema arranca ya emparejado.
+      if (q?.length) void loadLoudness(q.map((t) => t.id));
     },
     [load],
   );
@@ -229,9 +257,49 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     return i >= 0 && i < queue.length - 1;
   }, [current, queue]);
 
+  const hasPrev = useMemo(() => !!current && queue.findIndex((t) => t.id === current.id) > 0, [current, queue]);
+
+  // ---------- Cola: lo que viene, "que suene después", ordenar y sacar ----------
+  const upNext = useMemo(() => {
+    if (!current) return [];
+    const i = queue.findIndex((t) => t.id === current.id);
+    return i >= 0 ? queue.slice(i + 1) : [];
+  }, [current, queue]);
+
+  const playNext = useCallback(
+    (track: PlayerTrack) => {
+      const cur = stateRef.current.current;
+      if (!cur) return play(track, [track]);
+      if (track.id === cur.id) return;
+      setQueue((q) => {
+        const rest = q.filter((t) => t.id !== track.id);
+        const i = rest.findIndex((t) => t.id === cur.id);
+        return [...rest.slice(0, i + 1), track, ...rest.slice(i + 1)];
+      });
+    },
+    [play],
+  );
+
+  const reorderUpNext = useCallback((ids: string[]) => {
+    const cur = stateRef.current.current;
+    if (!cur) return;
+    setQueue((q) => {
+      const i = q.findIndex((t) => t.id === cur.id);
+      const tail = q.slice(i + 1);
+      const byId = new Map(tail.map((t) => [t.id, t]));
+      const ordered = ids.map((id) => byId.get(id)).filter((t): t is PlayerTrack => !!t);
+      return [...q.slice(0, i + 1), ...ordered, ...tail.filter((t) => !ids.includes(t.id))];
+    });
+  }, []);
+
+  const removeFromQueue = useCallback((id: string) => {
+    if (stateRef.current.current?.id === id) return;
+    setQueue((q) => q.filter((t) => t.id !== id));
+  }, []);
+
   const value = useMemo<PlayerState>(
-    () => ({ current, isPlaying, play, toggle, playOrToggle, next, prev, seek, hasNext }),
-    [current, isPlaying, play, toggle, playOrToggle, next, prev, seek, hasNext],
+    () => ({ current, isPlaying, play, toggle, playOrToggle, next, prev, seek, hasNext, hasPrev, upNext, playNext, reorderUpNext, removeFromQueue }),
+    [current, isPlaying, play, toggle, playOrToggle, next, prev, seek, hasNext, hasPrev, upNext, playNext, reorderUpNext, removeFromQueue],
   );
 
   return (

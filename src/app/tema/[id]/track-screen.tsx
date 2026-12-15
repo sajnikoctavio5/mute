@@ -2,13 +2,15 @@
 
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { motion } from "framer-motion";
-import { ArrowRight, Check, Download, Flag, Heart, MessageCircle, MoreHorizontal, Pencil, Share2, ShoppingBag, ShoppingCart, Trash2, X } from "lucide-react";
+import { ArrowRight, Check, Download, Flag, ListPlus, Lock, MessageCircle, MoreHorizontal, Pencil, Share2, ShoppingBag, ShoppingCart, SlidersHorizontal, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 
 import { useAccountGate } from "@/components/auth/account-gate";
 import { ConfirmDialog } from "@/components/forms/confirm-dialog";
+import { LikePad } from "@/components/mute/like-pad";
+import { PracticePanel } from "@/components/practice/practice-panel";
 import { ContactSheet } from "@/components/social/contact-sheet";
 import { ReportDialog } from "@/components/social/report-dialog";
 import { deleteTrack, getMyLike, getMyRating, getTrackStats, rateTrack, setLike } from "@/lib/actions";
@@ -24,7 +26,14 @@ import { PlayButton } from "@/components/player/play-button";
 import { RealWaveform } from "@/components/player/real-waveform";
 import { toPlayerTrack, usePlayer, usePlayerTime } from "@/components/player/player-provider";
 import { Comments } from "@/components/tracks/comments";
+import { useAddToPlaylist } from "@/components/playlists/playlist-picker";
+import { MARKS_ROW, WaveMarkLines, WaveMarks } from "@/components/tracks/wave-marks";
 import { Cover } from "@/components/tracks/cover";
+import { FeedbackFaders } from "@/components/tracks/feedback-faders";
+import { SimilarTracks } from "@/components/tracks/similar-tracks";
+import { CreditsList } from "@/components/tracks/credits";
+import { VersionsAB } from "@/components/tracks/versions-ab";
+import { peekCover, SharedCover } from "@/components/tracks/shared-cover";
 import { StarsInput } from "@/components/tracks/stars";
 import { EmptyState, ErrorState } from "@/components/tracks/states";
 import { Button } from "@/components/ui/button";
@@ -35,9 +44,10 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Skeleton } from "@/components/ui/skeleton";
+import { TrackScreenSkeleton } from "@/components/tracks/screen-skeleton";
 import { formatNumber, formatPrice, priceLabel, formatStars, formatTime, friendlyError, timeAgo } from "@/lib/format";
-import { getTrack } from "@/lib/queries";
+import { coverUsedElsewhere, getComments, getTrack } from "@/lib/queries";
+import type { Comment } from "@/lib/types";
 import { shareLink } from "@/lib/share";
 import { useAsync } from "@/lib/use-async";
 
@@ -45,10 +55,18 @@ export function TrackScreen() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const { data: track, loading, error, reload, setData } = useAsync(() => getTrack(id), [id]);
+  // Tapa ya vista en el feed: se dibuja apenas se entra, para que viaje a su lugar.
+  const [peek] = useState(() => peekCover(id));
   const { requireAccount, session, isAdmin } = useAccountGate();
-  const { current, isPlaying, playOrToggle } = usePlayer();
+  const { current, isPlaying, playOrToggle, play, seek } = usePlayer();
+  const comments = useAsync(() => getComments(id), [id]);
+  const addToPlaylist = useAddToPlaylist();
+  const [waveDuration, setWaveDuration] = useState(0);
+  const [highlightId, setHighlightId] = useState<string | null>(null);
   const { time, duration } = usePlayerTime();
   const [zoom, setZoom] = useState(false);
+  const [view, setView] = useState<"escuchar" | "practicar">("escuchar");
+  const editing = view === "practicar";
   const [contactOpen, setContactOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -64,6 +82,26 @@ export function TrackScreen() {
   const pt = useMemo(() => (track ? toPlayerTrack(track) : null), [track]);
   const isCurrent = !!pt && current?.id === pt.id;
   const isOwner = !!uid && track?.user_id === uid;
+  const marked = (comments.data ?? []).filter((c) => c.at_seconds != null && !c.parent_id);
+  const total = (isCurrent && duration) || waveDuration;
+
+  /** Escuchar desde un segundo: si ya suena, salta; si no, arranca desde ahí. */
+  const seekTo = useCallback(
+    (t: number) => {
+      if (!pt) return;
+      if (isCurrent) seek(t);
+      else play(pt, undefined, t);
+    },
+    [pt, isCurrent, seek, play],
+  );
+
+  /** Al tocar un puntito de la onda: salta a ese segundo y baja al comentario. */
+  function pickMark(c: Comment) {
+    if (c.at_seconds != null) seekTo(c.at_seconds);
+    setHighlightId(c.id);
+    document.getElementById(`c-${c.id}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+    window.setTimeout(() => setHighlightId((h) => (h === c.id ? null : h)), 2200);
+  }
 
   // Like dado desde la barra de reproducción o el feed: se refleja acá sin recargar.
   useLikeEvents("track", (e) => {
@@ -141,7 +179,8 @@ export function TrackScreen() {
       await deleteTrack(track.id);
       // Limpieza de archivos (el dueño en su carpeta; un admin puede borrar en cualquiera).
       await removeOwnFile("audio", track.audio_path, uid, !isOwner && isAdmin);
-      await removeOwnFile("covers", track.cover_path, uid, !isOwner && isAdmin);
+      if (track.cover_path && !(await coverUsedElsewhere(track.cover_path, track.id)))
+        await removeOwnFile("covers", track.cover_path, uid, !isOwner && isAdmin);
       await removeOwnFile("masters", track.master_mp3_path, uid, !isOwner && isAdmin);
       await removeOwnFile("masters", track.master_wav_path, uid, !isOwner && isAdmin);
       toast.success("Tema borrado.");
@@ -170,7 +209,7 @@ export function TrackScreen() {
                 </DropdownMenuItem>
                 {isOwner && (
                   <DropdownMenuItem onClick={() => router.push(`/tema/${track.id}/editar`)}>
-                    <Pencil strokeWidth={1.5} /> Editar
+                    <Pencil strokeWidth={1.5} /> Editar datos
                   </DropdownMenuItem>
                 )}
                 {(isOwner || isAdmin) && (
@@ -191,13 +230,17 @@ export function TrackScreen() {
         }
       />
 
-      <main className="mx-auto flex w-full max-w-3xl flex-col gap-section px-gutter pt-4 lg:max-w-6xl lg:px-8 lg:pt-8">
+      <main className="mx-auto flex w-full max-w-3xl flex-col gap-12 px-gutter pt-4 sm:gap-section lg:max-w-6xl lg:px-8 lg:pt-8">
         {loading ? (
-          <div className="flex flex-col items-center gap-6">
-            <Skeleton className="aspect-square w-[80%] max-w-[340px] rounded-lg bg-card" />
-            <Skeleton className="h-10 w-2/3 bg-card" />
-            <Skeleton className="h-24 w-full bg-card" />
-          </div>
+          <TrackScreenSkeleton
+            cover={
+              peek !== undefined ? (
+                <SharedCover trackId={id}>
+                  <Cover src={peek} alt="" className="w-full rounded-lg" iconSize="size-16" />
+                </SharedCover>
+              ) : undefined
+            }
+          />
         ) : error ? (
           <ErrorState message={error} onRetry={reload} />
         ) : !track || !pt ? (
@@ -211,23 +254,40 @@ export function TrackScreen() {
           />
         ) : (
           <>
-            {/* ---------- Portada + datos (en compu: portada fija a la izquierda, datos a la derecha) ---------- */}
-            <section className="flex flex-col gap-7 lg:grid lg:grid-cols-[minmax(0,360px)_minmax(0,1fr)] lg:items-start lg:gap-12">
+            {/* ---------- Portada + datos ----------
+                Escuchar: en compu, portada fija a la izquierda y datos a la derecha.
+                Editar tema: la portada se achica al lado del título (celu y compu) y el editor usa todo el ancho,
+                así arranca más arriba en la pantalla. */}
+            <section
+              className={cn(
+                editing
+                  ? "grid grid-cols-[88px_minmax(0,1fr)] items-center gap-x-4 gap-y-7 sm:grid-cols-[120px_minmax(0,1fr)] sm:gap-x-6 lg:grid-cols-[160px_minmax(0,1fr)] lg:gap-x-8"
+                  : "flex flex-col gap-7 lg:@feed:grid lg:@feed:grid-cols-[minmax(0,240px)_minmax(0,1fr)] lg:@feed:items-start lg:@feed:gap-8 lg:@split:grid-cols-[minmax(0,360px)_minmax(0,1fr)] lg:@split:gap-12",
+              )}
+            >
               <motion.button
                 type="button"
                 onClick={() => pt.coverUrl && setZoom(true)}
-                initial={{ opacity: 0, scale: 0.97 }}
+                // Si la tapa viene viajando desde el feed, no se agrega otra animación de entrada.
+                initial={peek !== undefined ? false : { opacity: 0, scale: 0.97 }}
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-                className="mx-auto w-[80%] max-w-[340px] lg:sticky lg:top-24 lg:mx-0 lg:w-full lg:max-w-none"
+                className={cn(
+                  editing ? "w-full self-start" : "mx-auto w-[80%] max-w-[340px] lg:@feed:sticky lg:@feed:top-24 lg:@feed:mx-0 lg:@feed:w-full lg:@feed:max-w-none",
+                )}
                 aria-label={pt.coverUrl ? "Ver portada en pantalla completa" : "Sin portada"}
               >
-                <Cover src={pt.coverUrl} alt={`Portada de ${track.title}`} className="w-full rounded-lg" iconSize="size-16" />
+                <SharedCover trackId={track.id}>
+                  <Cover src={pt.coverUrl} alt={`Portada de ${track.title}`} className="w-full rounded-lg" iconSize={editing ? "size-8" : "size-16"} />
+                </SharedCover>
               </motion.button>
 
-              <div className="flex min-w-0 flex-col gap-7">
-                <div className="flex flex-col gap-3">
-                  <h1 className="font-display-expanded text-title break-words">{track.title}</h1>
+              {/* En "Editar tema" este bloque se "disuelve" (contents) y sus partes ocupan las dos columnas de la grilla. */}
+              <div className={cn(editing ? "contents" : "flex min-w-0 flex-col gap-7")}>
+                <div className={cn("flex min-w-0 flex-col", editing ? "gap-2 sm:gap-3" : "gap-3")}>
+                  <h1 className={cn("font-display-expanded break-words", editing ? "text-xl leading-tight sm:text-title" : "text-title")}>
+                    {track.title}
+                  </h1>
                   <div className="flex items-center gap-2 text-sm text-muted-foreground">
                     <Link href={`/u/${pt.username}`} className="font-medium text-chip hover:underline">
                       @{pt.username}
@@ -236,6 +296,11 @@ export function TrackScreen() {
                     <span className="data text-xs">{timeAgo(track.created_at)}</span>
                   </div>
                   <div className="flex flex-wrap gap-1.5 pt-1">
+                    {track.is_private && (
+                      <Tag className="gap-1 border-primary/60 text-primary">
+                        <Lock className="size-3" strokeWidth={1.5} /> Privado: solo vos
+                      </Tag>
+                    )}
                     {track.style && <Tag>{track.style}</Tag>}
                     {track.mood && <Tag>{track.mood}</Tag>}
                     {track.bpm && <Tag mono>{track.bpm} BPM</Tag>}
@@ -250,15 +315,53 @@ export function TrackScreen() {
                   </div>
                 </div>
 
+                {/* ---------- Pestañas: escuchar el tema o editarlo (tono, tempo, letra, bucle, tomas) ---------- */}
+                <div role="tablist" aria-label="Vistas del tema" className={cn("-mb-3 flex gap-6 border-b border-border", editing && "col-span-2")}>
+                  {(
+                    [
+                      ["escuchar", "Escuchar"],
+                      ["practicar", "Editar tema"],
+                    ] as const
+                  ).map(([id, label]) => (
+                    <button
+                      key={id}
+                      type="button"
+                      role="tab"
+                      id={`tab-${id}`}
+                      aria-selected={view === id}
+                      aria-controls={`panel-${id}`}
+                      onClick={() => setView(id)}
+                      className={cn(
+                        "-mb-px flex h-11 items-center gap-2 border-b-2 text-[15px] transition-colors",
+                        view === id ? "border-primary font-semibold text-foreground" : "border-transparent text-muted-foreground hover:text-chip",
+                      )}
+                    >
+                      {id === "practicar" && <SlidersHorizontal className="size-4" strokeWidth={1.5} />}
+                      {label}
+                    </button>
+                  ))}
+                </div>
+
                 {/* ---------- Reproductor con onda real ---------- */}
-                <div className="flex flex-col gap-4 rounded-lg border border-border bg-card p-4 sm:p-5">
-                  <RealWaveform track={pt} height={84} />
+                <div className={cn("flex flex-col gap-4 rounded-lg border border-border bg-card p-4 sm:p-5", editing && "col-span-2")}>
+                  <div className="relative" style={{ paddingTop: marked.length ? MARKS_ROW + 6 : 0 }}>
+                    <WaveMarks comments={marked} duration={total} isCurrent={isCurrent} onPick={pickMark} />
+                    <div className="relative">
+                      <RealWaveform track={pt} height={84} onDuration={setWaveDuration} />
+                      <WaveMarkLines comments={marked} duration={total} />
+                    </div>
+                  </div>
                   <div className="flex items-center gap-4">
                     <PlayButton size="lg" playing={isCurrent && isPlaying} onClick={() => playOrToggle(pt)} />
                     <div className="data flex flex-1 justify-between text-xs text-muted-foreground">
                       <span className={isCurrent ? "text-chip" : undefined}>{isCurrent ? formatTime(time) : "00:00"}</span>
-                      <span>{isCurrent && duration ? formatTime(duration) : "—"}</span>
+                      <span>{isCurrent && duration ? formatTime(duration) : waveDuration ? formatTime(waveDuration) : "—"}</span>
                     </div>
+                    {marked.length > 0 && (
+                      <span className="data hidden text-[11px] text-muted-foreground sm:inline">
+                        {marked.length} {marked.length === 1 ? "marca" : "marcas"}
+                      </span>
+                    )}
                   </div>
                 </div>
 
@@ -311,26 +414,21 @@ export function TrackScreen() {
                   </div>
                 )}
 
+                {view === "practicar" ? (
+                  <div role="tabpanel" id="panel-practicar" aria-labelledby="tab-practicar" className="col-span-2">
+                    <PracticePanel track={track} pt={pt} canDownload={track.allow_download || isOwner} />
+                  </div>
+                ) : (
+                <div role="tabpanel" id="panel-escuchar" aria-labelledby="tab-escuchar" className="flex flex-col gap-7">
                 {/* ---------- Acciones ---------- */}
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                  <Button
-                    variant="outline"
-                    aria-pressed={liked}
-                    aria-label={liked ? "Sacar like" : "Dar like"}
-                    className={cn(liked && "border-primary/60 text-primary hover:text-primary")}
-                    onClick={() => requireAccount("like", toggleLike)}
-                  >
-                    <motion.span key={String(liked)} initial={{ scale: liked ? 0.6 : 1 }} animate={{ scale: 1 }} transition={{ type: "spring", stiffness: 500, damping: 15 }}>
-                      <Heart strokeWidth={1.5} className={cn("size-4", liked && "fill-primary")} />
-                    </motion.span>
-                    <span className="data">{formatNumber(track.likes_count)}</span>
-                  </Button>
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-2 lg:@split:grid-cols-4">
+                  <LikePad liked={liked} count={track.likes_count} onPress={() => requireAccount("like", toggleLike)} className="justify-center" />
                   <Button variant="outline" onClick={() => shareLink(track.title, `/tema/${track.id}`)}>
                     <Share2 strokeWidth={1.5} /> Compartir
                   </Button>
                   {isOwner ? (
                     <Button variant="outline" onClick={() => router.push(`/tema/${track.id}/editar`)}>
-                      <Pencil strokeWidth={1.5} /> Editar
+                      <Pencil strokeWidth={1.5} /> Editar datos
                     </Button>
                   ) : (
                     <Button variant="outline" onClick={() => requireAccount("contactar", () => setContactOpen(true))}>
@@ -351,7 +449,13 @@ export function TrackScreen() {
                     )
                   ) : track.allow_download ? (
                     <Button variant="outline" asChild>
-                      <a href={`${pt.audioUrl}?download=${encodeURIComponent(`${track.title}.mp3`)}`}>
+                      <a
+                        href={`${pt.audioUrl}?download=${encodeURIComponent(`${track.title}.mp3`)}`}
+                        // Sin cuenta no se descarga: se pide la cuenta.
+                        onClick={(e) => {
+                          if (!requireAccount("descargar")) e.preventDefault();
+                        }}
+                      >
                         <Download strokeWidth={1.5} /> Descargar
                       </a>
                     </Button>
@@ -360,7 +464,10 @@ export function TrackScreen() {
                       <Download strokeWidth={1.5} /> Sin descarga
                     </Button>
                   )}
-                  <SaveOfflineButton track={track} className="col-span-2 sm:col-span-4" />
+                  <Button variant="outline" className="sm:col-span-2" onClick={() => addToPlaylist(pt)}>
+                    <ListPlus strokeWidth={1.5} /> Agregar a…
+                  </Button>
+                  <SaveOfflineButton track={track} className="sm:col-span-2" />
                 </div>
 
                 {/* ---------- Calificación ---------- */}
@@ -381,14 +488,36 @@ export function TrackScreen() {
                     </div>
                   )}
                 </div>
+
+                {/* ---------- Versiones (A/B) y créditos ---------- */}
+                <VersionsAB track={track} isOwner={isOwner} />
+                <CreditsList credits={track.credits ?? []} />
+                </div>
+                )}
               </div>
             </section>
 
             {/* ---------- Comentarios (en compu, alineados con la columna de datos) ---------- */}
-            <section id="comentarios" className="flex scroll-mt-20 flex-col gap-8 lg:pl-[calc(360px+3rem)]">
+            <section
+              id="comentarios"
+              className={cn("flex scroll-mt-20 flex-col gap-5 sm:gap-8", editing ? "lg:max-w-3xl" : "lg:@feed:pl-[calc(240px+2rem)] lg:@split:pl-[calc(360px+3rem)]")}
+            >
               <SectionHeader label="Feedback" title="Comentarios" />
-              <Comments trackId={track.id} />
+              <FeedbackFaders comments={comments.data ?? []} />
+              <Comments
+                trackId={track.id}
+                list={comments}
+                isCurrent={isCurrent}
+                highlightId={highlightId}
+                onSeek={(t) => {
+                  seekTo(t);
+                  window.scrollTo({ top: 0, behavior: "smooth" });
+                }}
+              />
             </section>
+
+            {/* ---------- Temas parecidos ---------- */}
+            <SimilarTracks track={track} />
 
             {/* Portada a pantalla completa */}
             <Dialog open={zoom} onOpenChange={setZoom}>

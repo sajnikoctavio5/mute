@@ -9,6 +9,10 @@ if (!url || !key) {
   );
 }
 
+/** URL del proyecto y clave pública (las usa la subida con barra de progreso). */
+export const SUPABASE_URL = url;
+export const SUPABASE_KEY = key;
+
 /** Cliente de Supabase para el navegador (clave pública: solo puede lo que permite RLS). */
 export const supabase = createClient(url, key, {
   auth: { persistSession: true, autoRefreshToken: true },

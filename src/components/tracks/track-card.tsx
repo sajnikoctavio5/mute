@@ -7,7 +7,9 @@ import { Headphones, Heart, Star } from "lucide-react";
 import { Tag } from "@/components/mute/tag";
 import { PlayButton } from "@/components/player/play-button";
 import { toPlayerTrack, usePlayer, type PlayerTrack } from "@/components/player/player-provider";
+import { useHoverPreview } from "@/components/player/hover-preview";
 import { Cover } from "@/components/tracks/cover";
+import { rememberCover, SharedCover } from "@/components/tracks/shared-cover";
 import { Equalizer } from "@/components/tracks/equalizer";
 import { formatNumber, priceLabel, formatStars } from "@/lib/format";
 import type { Track } from "@/lib/types";
@@ -31,6 +33,8 @@ export function TrackCard({
 }) {
   const { current, isPlaying, playOrToggle } = usePlayer();
   const pt = toPlayerTrack(track);
+  rememberCover(track.id, pt.coverUrl); // para que la tapa viaje a la página del tema
+  const preview = useHoverPreview(pt);
   const isCurrent = current?.id === track.id;
 
   return (
@@ -46,7 +50,16 @@ export function TrackCard({
         isCurrent ? "border-primary/50" : "border-border hover:border-wave",
       )}
     >
-      <Cover src={pt.coverUrl} alt={`Portada de ${track.title}`} className="size-[76px] rounded-sm" />
+      <div className="relative shrink-0" onPointerEnter={preview.onPointerEnter} onPointerLeave={preview.onPointerLeave}>
+        <SharedCover trackId={track.id}>
+          <Cover src={pt.coverUrl} alt={`Portada de ${track.title}`} className="size-[76px] rounded-sm" />
+        </SharedCover>
+        {preview.active && (
+          <span aria-hidden className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-sm bg-background/60">
+            <Equalizer playing />
+          </span>
+        )}
+      </div>
 
       <div className="flex min-w-0 flex-1 flex-col justify-between gap-2 py-0.5">
         <div className="flex min-w-0 flex-col gap-0.5">

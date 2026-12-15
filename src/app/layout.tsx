@@ -33,16 +33,22 @@ export const metadata: Metadata = {
   description: "Beats y voces de la escena underground argentina.",
   applicationName: "MUTE",
   // Imagen y texto que aparecen al compartir un link por WhatsApp, IG, etc.
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "https://mute-ar.vercel.app"),
+  // En las vistas previas de Vercel apunta a la dirección de la rama, así se pueden probar las tarjetas.
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_SITE_URL ??
+      (process.env.VERCEL_ENV === "preview" && process.env.VERCEL_BRANCH_URL
+        ? `https://${process.env.VERCEL_BRANCH_URL}`
+        : "https://mute-ar.vercel.app"),
+  ),
   openGraph: {
     type: "website",
     siteName: "MUTE",
     locale: "es_AR",
     title: "MUTE — beats y voces del under",
     description: "Subí tus beats, recibí feedback y conectá con cantantes y productores del under.",
-    images: [{ url: "/og.png", width: 1200, height: 630, alt: "MUTE" }],
+    // La imagen sale de app/opengraph-image.tsx; cada tema y perfil tiene la suya.
   },
-  twitter: { card: "summary_large_image", images: ["/og.png"] },
+  twitter: { card: "summary_large_image" },
   appleWebApp: { capable: true, title: "MUTE", statusBarStyle: "black-translucent" },
   formatDetection: { telephone: false },
 };

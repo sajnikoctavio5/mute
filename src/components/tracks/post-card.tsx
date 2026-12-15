@@ -4,6 +4,7 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import { ArrowUpRight, MessageSquare, Music2 } from "lucide-react";
 
+import { kindIcon } from "@/components/mute/studio-icons";
 import { Tag } from "@/components/mute/tag";
 import { formatNumber, timeAgo } from "@/lib/format";
 import type { Post } from "@/lib/types";
@@ -19,6 +20,7 @@ export const kindLabel: Record<Post["kind"], string> = {
 /** Posteo del tablón (en el feed y en /tablon). Toda la tarjeta lleva al detalle con las respuestas. */
 export function PostCard({ post, index = 0 }: { post: Post; index?: number }) {
   const replies = post.replies?.[0]?.count;
+  const KindIcon = kindIcon[post.kind];
   return (
     <motion.article
       initial={{ opacity: 0, y: 14 }}
@@ -32,7 +34,8 @@ export function PostCard({ post, index = 0 }: { post: Post; index?: number }) {
       )}
     >
       <div className="flex items-center justify-between gap-3">
-        <span className={cn("section-label", post.closed ? "text-muted-foreground" : "text-primary")}>
+        <span className={cn("section-label flex items-center gap-2", post.closed ? "text-muted-foreground" : "text-primary")}>
+          <KindIcon className="size-4" />
           {kindLabel[post.kind]}
         </span>
         <span className="flex items-center gap-2">

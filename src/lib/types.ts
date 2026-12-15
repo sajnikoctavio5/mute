@@ -27,9 +27,20 @@ export type Track = {
   /** Archivos de venta en el bucket privado `masters` (el navegador solo puede leer los propios). */
   master_mp3_path: string | null;
   master_wav_path: string | null;
+  /** Solo lo ve su dueño. Puede faltar si la base todavía no tiene la columna. */
+  is_private?: boolean;
   created_at: string;
   profile: ProfileLite | null;
+  /** Créditos opcionales (producción, voz, mezcla…). Faltan si la base todavía no tiene la columna. */
+  credits?: Credit[];
+  /** Si es una versión nueva (v2…), el id de la primera versión. */
+  version_of?: string | null;
+  version_label?: string | null;
 };
+
+export type CreditRole = "produccion" | "voz" | "mezcla" | "master" | "letra" | "otro";
+/** Un crédito: con `username` enlaza a un perfil de MUTE (@); con `name`, alguien sin cuenta. */
+export type Credit = { role: CreditRole; username?: string; name?: string };
 
 /** Perfil público: SIN la columna city (es privada). */
 export type Profile = ProfileLite & {
@@ -50,6 +61,8 @@ export type Comment = {
   fb_mix: number | null;
   fb_melody: number | null;
   fb_drums: number | null;
+  /** Segundo del tema al que apunta el comentario ("en 0:42…"). Solo comentarios principales. */
+  at_seconds?: number | null;
   created_at: string;
   user_id: string;
   author: ProfileLite | null;
@@ -88,4 +101,20 @@ export type Notification = {
   created_at: string;
   actor: ProfileLite | null;
   track: { title: string } | null;
+};
+
+export type Playlist = {
+  id: string;
+  user_id: string;
+  name: string;
+  description: string | null;
+  cover_path: string | null;
+  is_public: boolean;
+  created_at: string;
+  updated_at: string;
+  owner: ProfileLite | null;
+  /** Cantidad de temas (viene de playlist_tracks(count)). */
+  items?: { count: number }[];
+  /** Tapas de los primeros temas, para el mosaico automático. */
+  preview?: { track: { cover_path: string | null } | null }[];
 };

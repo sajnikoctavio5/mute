@@ -17,6 +17,21 @@ import { createPost } from "@/lib/actions";
 import { friendlyError, GENRES } from "@/lib/format";
 import type { Post } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { kindIcon } from "@/components/mute/studio-icons";
+
+const DRAFT_KEY = "mute:borrador-posteo";
+
+type PostDraft = { kind: Post["kind"]; body: string; style: string | null };
+
+function readPostDraft(): PostDraft | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = localStorage.getItem(DRAFT_KEY);
+    return raw ? (JSON.parse(raw) as PostDraft) : null;
+  } catch {
+    return null; // borrador roto o sin localStorage: se empieza de cero
+  }
+}
 
 const KINDS: { value: Post["kind"]; label: string; hint: string; placeholder: string }[] = [
   { value: "cantante", label: "Busco cantante", hint: "Tengo el beat", placeholder: "Tengo un beat de drill oscuro a 142, busco alguien que le meta voz…" },
@@ -27,25 +42,41 @@ const KINDS: { value: Post["kind"]; label: string; hint: string; placeholder: st
 
 export default function PostearPage() {
   const router = useRouter();
-  const { ready, me, session } = useAccountGate();
-  const [kind, setKind] = useState<Post["kind"]>("cantante");
-  const [body, setBody] = useState("");
-  const [style, setStyle] = useState<string | null>(null);
+  const { ready, me, session, requireAccount } = useAccountGate();
+  // Si lo escribiste sin cuenta y después entraste, se recupera tal cual.
+  const [draft] = useState(readPostDraft);
+  const [kind, setKind] = useState<Post["kind"]>(draft?.kind ?? "cantante");
+  const [body, setBody] = useState(draft?.body ?? "");
+  const [style, setStyle] = useState<string | null>(draft?.style ?? null);
   const [trackId, setTrackId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (ready && !me) router.replace("/entrar");
-  }, [ready, me, router]);
+    if (draft) toast.success("Recuperamos el posteo que dejaste escrito.");
+  }, [draft]);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
-    if (!session) return;
     if (!body.trim()) return setError("Escribí qué buscás.");
+    // Sin cuenta: el posteo queda guardado y recién ahí se pide la cuenta.
+    if (!session || !me) {
+      try {
+        localStorage.setItem(DRAFT_KEY, JSON.stringify({ kind, body, style }));
+      } catch {
+        /* sin lugar: igual se pide la cuenta */
+      }
+      requireAccount("postear", undefined, "/postear");
+      return;
+    }
     setBusy(true);
     try {
       const id = await createPost({ user_id: session.user.id, body: body.trim(), kind, style: style?.trim() || null, track_id: trackId });
+      try {
+        localStorage.removeItem(DRAFT_KEY);
+      } catch {
+        /* no pasa nada */
+      }
       toast.success("Posteado en el tablón.");
       router.replace(`/tablon/${id}`);
     } catch (err) {
@@ -54,7 +85,7 @@ export default function PostearPage() {
     }
   }
 
-  if (!ready || !me) return <ScreenSkeleton />;
+  if (!ready) return <ScreenSkeleton />;
   const current = KINDS.find((k) => k.value === kind)!;
 
   return (
@@ -83,7 +114,13 @@ export default function PostearPage() {
                     kind === k.value ? "border-primary bg-primary/10" : "border-border bg-card hover:border-wave",
                   )}
                 >
-                  <span className="text-sm font-semibold">{k.label}</span>
+                  <span className="flex items-center gap-2 text-sm font-semibold">
+                    {(() => {
+                      const Icon = kindIcon[k.value];
+                      return <Icon className={cn("size-4", kind === k.value ? "text-primary" : "text-muted-foreground")} />;
+                    })()}
+                    {k.label}
+                  </span>
                   <span className="text-xs text-muted-foreground">{k.hint}</span>
                 </button>
               ))}
@@ -108,9 +145,11 @@ export default function PostearPage() {
             <ChoiceWithOther label="Estilo" options={GENRES} value={style} onChange={setStyle} />
           </Field>
 
-          <Field label="Tema adjunto" optional hint="Sumá uno de tus temas para que escuchen lo que hacés.">
-            <TrackPicker value={trackId} onChange={setTrackId} />
-          </Field>
+          {me && (
+            <Field label="Tema adjunto" optional hint="Sumá uno de tus temas para que escuchen lo que hacés.">
+              <TrackPicker value={trackId} onChange={setTrackId} />
+            </Field>
+          )}
 
           <Button type="submit" size="lg" disabled={busy}>
             {busy && <Loader2 className="animate-spin" />} Publicar
