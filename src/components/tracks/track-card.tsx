@@ -4,7 +4,6 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import { Headphones, Heart, Star } from "lucide-react";
 
-import { Tag } from "@/components/mute/tag";
 import { PlayButton } from "@/components/player/play-button";
 import { toPlayerTrack, usePlayer, type PlayerTrack } from "@/components/player/player-provider";
 import { useHoverPreview } from "@/components/player/hover-preview";
@@ -43,16 +42,14 @@ export function TrackCard({
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: "-40px" }}
       transition={{ duration: 0.4, ease, delay: Math.min(index, 6) * 0.05 }}
-      whileHover={{ y: -2 }}
-      whileTap={{ scale: 0.985 }}
       className={cn(
-        "group relative flex gap-4 rounded-lg border bg-card p-3.5 transition-colors duration-200",
-        isCurrent ? "border-primary/50" : "border-border hover:border-wave",
+        "group relative -mx-2 flex items-center gap-3.5 rounded-md p-2 transition-colors duration-150",
+        isCurrent ? "bg-card" : "hover:bg-card",
       )}
     >
       <div className="relative shrink-0" onPointerEnter={preview.onPointerEnter} onPointerLeave={preview.onPointerLeave}>
         <SharedCover trackId={track.id}>
-          <Cover src={pt.coverUrl} alt={`Portada de ${track.title}`} className="size-[76px] rounded-sm" />
+          <Cover src={pt.coverUrl} alt={`Portada de ${track.title}`} className="size-16 rounded-sm" />
         </SharedCover>
         {preview.active && (
           <span aria-hidden className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-sm bg-background/60">
@@ -61,7 +58,7 @@ export function TrackCard({
         )}
       </div>
 
-      <div className="flex min-w-0 flex-1 flex-col justify-between gap-2 py-0.5">
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
         <div className="flex min-w-0 flex-col gap-0.5">
           <h3 className="flex items-center gap-2 truncate text-[15px] leading-tight font-semibold">
             {isCurrent && <Equalizer playing={isPlaying} />}
@@ -72,28 +69,27 @@ export function TrackCard({
           <span className="truncate text-[13px] text-muted-foreground">@{pt.username}</span>
         </div>
 
-        <div className="flex items-center gap-1.5 overflow-hidden">
-          {track.style && <Tag>{track.style}</Tag>}
-          {track.bpm && <Tag mono>{track.bpm} BPM</Tag>}
-          {track.musical_key && <Tag mono className="hidden min-[380px]:inline-flex">{track.musical_key}</Tag>}
-        </div>
-
-        <div className="data flex items-center gap-3 text-[11px] text-muted-foreground">
+        <div className="data flex items-center gap-3 truncate text-[11px] text-muted-foreground">
+          {[track.style, track.bpm && `${track.bpm} BPM`, track.musical_key].filter(Boolean).length > 0 && (
+            <span className="truncate text-chip">{[track.style, track.bpm && `${track.bpm} BPM`, track.musical_key].filter(Boolean).join(" · ")}</span>
+          )}
           <span className="flex items-center gap-1">
             <Headphones className="size-3" strokeWidth={1.5} /> {formatNumber(track.plays)}
           </span>
           <span className="flex items-center gap-1">
             <Heart className="size-3" strokeWidth={1.5} /> {formatNumber(track.likes_count)}
           </span>
-          <span className="flex items-center gap-1">
-            <Star className="size-3" strokeWidth={1.5} /> {formatStars(track.avg_stars, track.ratings_count)}
-          </span>
+          {track.ratings_count > 0 && (
+            <span className="flex items-center gap-1">
+              <Star className="size-3" strokeWidth={1.5} /> {formatStars(track.avg_stars, track.ratings_count)}
+            </span>
+          )}
         </div>
       </div>
 
       <PlayButton
         size="sm"
-        className="self-center"
+        className={cn("self-center", !isCurrent && "bg-elevated hover:bg-primary group-hover:bg-primary")}
         playing={isCurrent && isPlaying}
         label={isCurrent && isPlaying ? `Pausar ${track.title}` : `Reproducir ${track.title}`}
         onClick={() => playOrToggle(pt, queue)}
