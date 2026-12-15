@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
-import { Ban, Crosshair, Dices, Loader2, Pencil, Plus, Shuffle, Undo2 } from "lucide-react";
+import { Ban, Crosshair, Dices, Loader2, Maximize2, Pencil, Plus, Shuffle, Undo2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { IconEditor, IconGlyph } from "@/components/tracks/cover-icon-editor";
@@ -940,6 +940,8 @@ export function CoverMaker({
   const lastPush = useRef(0);
   const drag = useRef<{ x: number; y: number; dx: number; dy: number; scale: number } | null>(null);
   const [canUndo, setCanUndo] = useState(false);
+  // Al bajar, la vista previa se achica para dejarle más pantalla a los controles
+  const [compact, setCompact] = useState(false);
 
   // Al abrir: trae la última portada armada y los íconos propios guardados
   const [wasOpen, setWasOpen] = useState(false);
@@ -950,15 +952,31 @@ export function CoverMaker({
       setDesign(loadDesign());
       setCanUndo(false);
       setEditing(null);
+      setCompact(false);
     }
   }
   useEffect(() => {
     if (open) history.current = [];
   }, [open]);
   // Al cambiar de pestaña o abrir el editor, vuelve arriba (la vista previa queda fija)
+  // (si la vista previa estaba chica, sigue chica)
+  const programmatic = useRef(false);
   useEffect(() => {
-    scroller.current?.scrollTo({ top: 0 });
+    const el = scroller.current;
+    if (!el || el.scrollTop === 0) return;
+    programmatic.current = true;
+    el.scrollTo({ top: 0 });
   }, [tab, editing]);
+  function onScroll(e: React.UIEvent<HTMLDivElement>) {
+    const t = e.currentTarget.scrollTop;
+    if (programmatic.current) {
+      // vuelta arriba al cambiar de pestaña: la vista previa no se agranda sola
+      if (t === 0) programmatic.current = false;
+      return;
+    }
+    if (!compact && t > 40) setCompact(true);
+    else if (compact && t < 4) setCompact(false);
+  }
 
   const allIcons = useMemo(() => [...COVER_ICONS, ...custom.map(customToCoverIcon)], [custom]);
   const icon = design.icon ? (allIcons.find((i) => i.id === design.icon) ?? COVER_ICONS[0]) : null;
@@ -1067,19 +1085,19 @@ export function CoverMaker({
 
   return (
     <Drawer open={open} onOpenChange={onOpenChange}>
-      <DrawerContent className="mx-auto flex max-h-[94dvh] max-w-lg flex-col">
-        <DrawerHeader className="items-start gap-1 px-gutter pt-4 pb-2 text-left">
-          <DrawerTitle className="font-display-expanded text-left text-2xl">Crear portada</DrawerTitle>
-          <DrawerDescription className="text-left">
+      <DrawerContent className="mx-auto mt-0! flex h-[96dvh]! max-h-[96dvh]! max-w-lg flex-col">
+        <DrawerHeader className="items-start gap-1 px-gutter pt-3 pb-1 text-left">
+          <DrawerTitle className="font-display-expanded text-left text-xl">Crear portada</DrawerTitle>
+          <DrawerDescription className="sr-only">
             Elegí o dibujá un ícono, acomodalo y dale textura. Arrastrá la portada para moverlo.
           </DrawerDescription>
         </DrawerHeader>
 
-        <div ref={scroller} className="flex min-h-0 flex-1 flex-col overflow-y-auto px-gutter">
+        <div ref={scroller} onScroll={onScroll} className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-gutter">
           {/* Vista previa fija arriba, con las pestañas */}
           <div className="sticky top-0 z-10 -mx-gutter flex flex-col gap-3 border-b border-border bg-popover px-gutter pt-1 pb-3">
             {/* Mientras dibujás un ícono, la portada se esconde para dejarle lugar a la grilla */}
-            <div className={cn("flex items-end gap-3", editing && "hidden")}>
+            <div className={cn("flex gap-3", compact ? "items-center" : "items-end", editing && "hidden")}>
               <canvas
                 ref={canvas}
                 width={SIZE}
@@ -1090,26 +1108,42 @@ export function CoverMaker({
                 onPointerUp={onCanvasUp}
                 onPointerCancel={onCanvasUp}
                 className={cn(
-                  "aspect-square w-[52%] max-w-[240px] touch-none rounded-md border border-border",
+                  "aspect-square touch-none rounded-md border border-border motion-safe:transition-[width] motion-safe:duration-200",
+                  compact ? "w-[84px]" : "w-[52%] max-w-[240px]",
                   icon && "cursor-grab active:cursor-grabbing",
                 )}
                 aria-label="Vista previa de la portada. Arrastrá para mover el ícono."
               />
-              <div className="flex flex-col gap-2">
+              <div className={cn("flex gap-2", compact ? "flex-row flex-wrap" : "flex-col")}>
                 <Button
                   type="button"
                   variant="outline"
                   size="sm"
+                  aria-label="Al azar"
                   onClick={() => set(randomDesign(design, allIcons.map((i) => i.id)))}
                 >
-                  <Dices strokeWidth={1.5} /> Al azar
+                  <Dices strokeWidth={1.5} /> <span className={cn(compact && "sr-only")}>Al azar</span>
                 </Button>
-                <Button type="button" variant="outline" size="sm" onClick={undo} disabled={!canUndo}>
-                  <Undo2 strokeWidth={1.5} /> Deshacer
+                <Button type="button" variant="outline" size="sm" aria-label="Deshacer" onClick={undo} disabled={!canUndo}>
+                  <Undo2 strokeWidth={1.5} /> <span className={cn(compact && "sr-only")}>Deshacer</span>
                 </Button>
                 {(design.dx !== 0 || design.dy !== 0) && (
-                  <Button type="button" variant="outline" size="sm" onClick={() => set({ dx: 0, dy: 0 })}>
-                    <Crosshair strokeWidth={1.5} /> Centrar
+                  <Button type="button" variant="outline" size="sm" aria-label="Centrar" onClick={() => set({ dx: 0, dy: 0 })}>
+                    <Crosshair strokeWidth={1.5} /> <span className={cn(compact && "sr-only")}>Centrar</span>
+                  </Button>
+                )}
+                {compact && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    aria-label="Ver la portada grande"
+                    onClick={() => {
+                      setCompact(false);
+                      scroller.current?.scrollTo({ top: 0, behavior: "smooth" });
+                    }}
+                  >
+                    <Maximize2 strokeWidth={1.5} />
                   </Button>
                 )}
               </div>
@@ -1136,7 +1170,7 @@ export function CoverMaker({
             </div>
           </div>
 
-          <div className="flex flex-col gap-5 py-4">
+          <div className="flex min-h-[calc(96dvh-180px)] flex-col gap-5 py-4">
             {tab === "icono" && editing && (
               <IconEditor
                 key={editing.icon?.id ?? "nuevo"}
