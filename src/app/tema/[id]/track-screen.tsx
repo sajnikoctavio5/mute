@@ -64,6 +64,7 @@ export function TrackScreen() {
   const { time, duration } = usePlayerTime();
   const [zoom, setZoom] = useState(false);
   const [view, setView] = useState<"escuchar" | "practicar">("escuchar");
+  const editing = view === "practicar";
   const [contactOpen, setContactOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
@@ -209,8 +210,17 @@ export function TrackScreen() {
           />
         ) : (
           <>
-            {/* ---------- Portada + datos (en compu: portada fija a la izquierda, datos a la derecha) ---------- */}
-            <section className="flex flex-col gap-7 lg:grid lg:grid-cols-[minmax(0,360px)_minmax(0,1fr)] lg:items-start lg:gap-12">
+            {/* ---------- Portada + datos ----------
+                Escuchar: en compu, portada fija a la izquierda y datos a la derecha.
+                Editar tema: la portada se achica al lado del título (celu y compu) y el editor usa todo el ancho,
+                así arranca más arriba en la pantalla. */}
+            <section
+              className={cn(
+                editing
+                  ? "grid grid-cols-[88px_minmax(0,1fr)] items-center gap-x-4 gap-y-7 sm:grid-cols-[120px_minmax(0,1fr)] sm:gap-x-6 lg:grid-cols-[160px_minmax(0,1fr)] lg:gap-x-8"
+                  : "flex flex-col gap-7 lg:grid lg:grid-cols-[minmax(0,360px)_minmax(0,1fr)] lg:items-start lg:gap-12",
+              )}
+            >
               <motion.button
                 type="button"
                 onClick={() => pt.coverUrl && setZoom(true)}
@@ -218,17 +228,22 @@ export function TrackScreen() {
                 initial={peek !== undefined ? false : { opacity: 0, scale: 0.97 }}
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-                className="mx-auto w-[80%] max-w-[340px] lg:sticky lg:top-24 lg:mx-0 lg:w-full lg:max-w-none"
+                className={cn(
+                  editing ? "w-full self-start" : "mx-auto w-[80%] max-w-[340px] lg:sticky lg:top-24 lg:mx-0 lg:w-full lg:max-w-none",
+                )}
                 aria-label={pt.coverUrl ? "Ver portada en pantalla completa" : "Sin portada"}
               >
                 <SharedCover trackId={track.id}>
-                  <Cover src={pt.coverUrl} alt={`Portada de ${track.title}`} className="w-full rounded-lg" iconSize="size-16" />
+                  <Cover src={pt.coverUrl} alt={`Portada de ${track.title}`} className="w-full rounded-lg" iconSize={editing ? "size-8" : "size-16"} />
                 </SharedCover>
               </motion.button>
 
-              <div className="flex min-w-0 flex-col gap-7">
-                <div className="flex flex-col gap-3">
-                  <h1 className="font-display-expanded text-title break-words">{track.title}</h1>
+              {/* En "Editar tema" este bloque se "disuelve" (contents) y sus partes ocupan las dos columnas de la grilla. */}
+              <div className={cn(editing ? "contents" : "flex min-w-0 flex-col gap-7")}>
+                <div className={cn("flex min-w-0 flex-col", editing ? "gap-2 sm:gap-3" : "gap-3")}>
+                  <h1 className={cn("font-display-expanded break-words", editing ? "text-xl leading-tight sm:text-title" : "text-title")}>
+                    {track.title}
+                  </h1>
                   <div className="flex items-center gap-2 text-sm text-muted-foreground">
                     <Link href={`/u/${pt.username}`} className="font-medium text-chip hover:underline">
                       @{pt.username}
@@ -250,7 +265,7 @@ export function TrackScreen() {
                 </div>
 
                 {/* ---------- Pestañas: escuchar el tema o editarlo (tono, tempo, letra, bucle, tomas) ---------- */}
-                <div role="tablist" aria-label="Vistas del tema" className="-mb-3 flex gap-6 border-b border-border">
+                <div role="tablist" aria-label="Vistas del tema" className={cn("-mb-3 flex gap-6 border-b border-border", editing && "col-span-2")}>
                   {(
                     [
                       ["escuchar", "Escuchar"],
@@ -277,7 +292,7 @@ export function TrackScreen() {
                 </div>
 
                 {/* ---------- Reproductor con onda real ---------- */}
-                <div className="flex flex-col gap-4 rounded-lg border border-border bg-card p-4 sm:p-5">
+                <div className={cn("flex flex-col gap-4 rounded-lg border border-border bg-card p-4 sm:p-5", editing && "col-span-2")}>
                   <div className="relative" style={{ paddingTop: marked.length ? MARKS_ROW + 6 : 0 }}>
                     <WaveMarks comments={marked} duration={total} isCurrent={isCurrent} onPick={pickMark} />
                     <div className="relative">
@@ -300,7 +315,7 @@ export function TrackScreen() {
                 </div>
 
                 {view === "practicar" ? (
-                  <div role="tabpanel" id="panel-practicar" aria-labelledby="tab-practicar">
+                  <div role="tabpanel" id="panel-practicar" aria-labelledby="tab-practicar" className="col-span-2">
                     <PracticePanel track={track} pt={pt} canDownload={track.allow_download || isOwner} />
                   </div>
                 ) : (
@@ -371,7 +386,10 @@ export function TrackScreen() {
             </section>
 
             {/* ---------- Comentarios (en compu, alineados con la columna de datos) ---------- */}
-            <section id="comentarios" className="flex scroll-mt-20 flex-col gap-5 sm:gap-8 lg:pl-[calc(360px+3rem)]">
+            <section
+              id="comentarios"
+              className={cn("flex scroll-mt-20 flex-col gap-5 sm:gap-8", editing ? "lg:max-w-3xl" : "lg:pl-[calc(360px+3rem)]")}
+            >
               <SectionHeader label="Feedback" title="Comentarios" />
               <FeedbackFaders comments={comments.data ?? []} />
               <Comments

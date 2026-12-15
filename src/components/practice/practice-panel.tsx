@@ -242,8 +242,9 @@ export function PracticePanel({ track, pt, canDownload }: { track: Track; pt: Pl
   const changed = semitones !== 0 || tempo !== 1 || !!loop;
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    // Celu: una columna. Compu: grilla de 12 (tono · tempo · loop arriba; letra ancha con stems y tomas al costado).
+    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-12">
+      <div className="flex flex-wrap items-center justify-between gap-3 sm:col-span-2 lg:col-span-12">
         <p className="text-sm text-muted-foreground">Solo cambia lo que escuchás vos: el tema original no se toca.</p>
         {changed && (
           <Button variant="ghost" size="sm" onClick={() => resetPractice()}>
@@ -253,7 +254,7 @@ export function PracticePanel({ track, pt, canDownload }: { track: Track; pt: Pl
       </div>
 
       {!isCurrent && (
-        <div className="flex items-center justify-between gap-3 rounded-lg border border-dashed border-wave px-4 py-3">
+        <div className="flex items-center justify-between gap-3 rounded-lg border border-dashed border-wave px-4 py-3 sm:col-span-2 lg:col-span-12">
           <span className="text-sm">Dale play y practicá arriba del beat.</span>
           <Button size="sm" onClick={() => play(pt)}>
             <Play strokeWidth={1.5} /> Reproducir
@@ -261,9 +262,8 @@ export function PracticePanel({ track, pt, canDownload }: { track: Track; pt: Pl
         </div>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        {/* ---------- Tono ---------- */}
-        <section className={cardClass} aria-labelledby="p-tono">
+      {/* ---------- Tono ---------- */}
+        <section className={cn(cardClass, "lg:col-span-4")} aria-labelledby="p-tono">
           <div className="flex items-baseline justify-between gap-2">
             <h3 id="p-tono" className="font-semibold">Tono</h3>
             <span className="text-xs text-muted-foreground">Sin cambiar la velocidad</span>
@@ -319,7 +319,7 @@ export function PracticePanel({ track, pt, canDownload }: { track: Track; pt: Pl
         </section>
 
         {/* ---------- Tempo ---------- */}
-        <section className={cardClass} aria-labelledby="p-tempo">
+        <section className={cn(cardClass, "lg:col-span-4")} aria-labelledby="p-tempo">
           <div className="flex items-baseline justify-between gap-2">
             <h3 id="p-tempo" className="font-semibold">Tempo</h3>
             <span className="text-xs text-muted-foreground">Sin cambiar el tono</span>
@@ -349,13 +349,9 @@ export function PracticePanel({ track, pt, canDownload }: { track: Track; pt: Pl
             aria-label="Tempo en porcentaje"
           />
         </section>
-      </div>
-
-      {/* ---------- Stems ---------- */}
-      <StemsCard trackId={track.id} title={track.title} pt={pt} canDownload={canDownload} />
 
       {/* ---------- Loop ---------- */}
-      <section className={cardClass} aria-labelledby="p-loop">
+      <section className={cn(cardClass, "sm:col-span-2 lg:col-span-4")} aria-labelledby="p-loop">
         <div className="flex items-center justify-between gap-3">
           <div className="flex flex-col gap-0.5">
             <h3 id="p-loop" className="flex items-center gap-2 font-semibold">
@@ -404,7 +400,7 @@ export function PracticePanel({ track, pt, canDownload }: { track: Track; pt: Pl
       </section>
 
       {/* ---------- Letra ---------- */}
-      <section className={cardClass} aria-labelledby="p-letra">
+      <section className={cn(cardClass, "sm:col-span-2 lg:col-span-8 lg:row-span-2")} aria-labelledby="p-letra">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 id="p-letra" className="font-semibold">Letra</h3>
           <div className="flex gap-2">
@@ -448,8 +444,11 @@ export function PracticePanel({ track, pt, canDownload }: { track: Track; pt: Pl
         </p>
       </section>
 
+      {/* ---------- Stems ---------- */}
+      <StemsCard trackId={track.id} title={track.title} pt={pt} canDownload={canDownload} className="sm:col-span-2 lg:col-span-4" />
+
       {/* ---------- Tomas ---------- */}
-      <section className={cardClass} aria-labelledby="p-tomas">
+      <section className={cn(cardClass, "sm:col-span-2 lg:col-span-4")} aria-labelledby="p-tomas">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-col gap-0.5">
             <h3 id="p-tomas" className="font-semibold">Grabar una toma</h3>

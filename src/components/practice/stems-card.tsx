@@ -49,7 +49,19 @@ const STAGE_TEXT: Record<string, string> = {
 };
 
 /** Separar el tema en voz, batería, bajo y resto, y armar tu propia mezcla. */
-export function StemsCard({ trackId, title, pt, canDownload }: { trackId: string; title: string; pt: PlayerTrack; canDownload: boolean }) {
+export function StemsCard({
+  trackId,
+  title,
+  pt,
+  canDownload,
+  className,
+}: {
+  trackId: string;
+  title: string;
+  pt: PlayerTrack;
+  canDownload: boolean;
+  className?: string;
+}) {
   const s = useSyncExternalStore(subscribeStems, getStems, getStems);
   const { current, play } = usePlayer();
   const { requireAccount } = useAccountGate();
@@ -122,7 +134,7 @@ export function StemsCard({ trackId, title, pt, canDownload }: { trackId: string
 
   if (phone && !phoneTest) {
     return (
-      <section className={cardClass} aria-labelledby="p-stems">
+      <section className={cn(cardClass, className)} aria-labelledby="p-stems">
         <h3 id="p-stems" className="flex items-center gap-2 font-semibold">
           <AudioLines className="size-4" strokeWidth={1.5} /> Separar stems
         </h3>
@@ -135,7 +147,7 @@ export function StemsCard({ trackId, title, pt, canDownload }: { trackId: string
   }
 
   return (
-    <section className={cardClass} aria-labelledby="p-stems">
+    <section className={cn(cardClass, className)} aria-labelledby="p-stems">
       <div className="flex items-start justify-between gap-3">
         <div className="flex flex-col gap-0.5">
           <h3 id="p-stems" className="flex items-center gap-2 font-semibold">
