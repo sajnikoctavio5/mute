@@ -16,12 +16,12 @@ export function ScreenSkeleton() {
 /** Esqueleto de la pantalla de un tema (va dentro de su <main>). */
 export function TrackScreenSkeleton({ cover }: { cover?: React.ReactNode }) {
   return (
-    <div className="flex flex-col items-center gap-6 lg:grid lg:grid-cols-[minmax(0,360px)_minmax(0,1fr)] lg:items-start lg:gap-12">
+    <div className="flex flex-col items-center gap-6 lg:@split:grid lg:@split:grid-cols-[minmax(0,360px)_minmax(0,1fr)] lg:@split:items-start lg:@split:gap-12">
       {/* Si ya se conoce la tapa (venís del feed), se muestra enseguida: así puede "viajar" a su lugar. */}
       {cover ? (
-        <div className="mx-auto w-[80%] max-w-[340px] lg:mx-0 lg:w-full lg:max-w-none">{cover}</div>
+        <div className="mx-auto w-[80%] max-w-[340px] lg:@split:mx-0 lg:@split:w-full lg:@split:max-w-none">{cover}</div>
       ) : (
-        <Skeleton className="aspect-square w-[80%] max-w-[340px] rounded-lg bg-card lg:w-full lg:max-w-none" />
+        <Skeleton className="aspect-square w-[80%] max-w-[340px] rounded-lg bg-card lg:@split:w-full lg:@split:max-w-none" />
       )}
       <div className="flex w-full flex-col items-center gap-6 lg:items-stretch lg:gap-5 lg:pt-2">
         <Skeleton className="hidden h-4 w-24 bg-card lg:block" />

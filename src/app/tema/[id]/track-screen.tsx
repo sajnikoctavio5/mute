@@ -218,7 +218,7 @@ export function TrackScreen() {
               className={cn(
                 editing
                   ? "grid grid-cols-[88px_minmax(0,1fr)] items-center gap-x-4 gap-y-7 sm:grid-cols-[120px_minmax(0,1fr)] sm:gap-x-6 lg:grid-cols-[160px_minmax(0,1fr)] lg:gap-x-8"
-                  : "flex flex-col gap-7 lg:grid lg:grid-cols-[minmax(0,360px)_minmax(0,1fr)] lg:items-start lg:gap-12",
+                  : "flex flex-col gap-7 lg:@split:grid lg:@split:grid-cols-[minmax(0,360px)_minmax(0,1fr)] lg:@split:items-start lg:@split:gap-12",
               )}
             >
               <motion.button
@@ -229,7 +229,7 @@ export function TrackScreen() {
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
                 className={cn(
-                  editing ? "w-full self-start" : "mx-auto w-[80%] max-w-[340px] lg:sticky lg:top-24 lg:mx-0 lg:w-full lg:max-w-none",
+                  editing ? "w-full self-start" : "mx-auto w-[80%] max-w-[340px] lg:@split:sticky lg:@split:top-24 lg:@split:mx-0 lg:@split:w-full lg:@split:max-w-none",
                 )}
                 aria-label={pt.coverUrl ? "Ver portada en pantalla completa" : "Sin portada"}
               >
@@ -388,7 +388,7 @@ export function TrackScreen() {
             {/* ---------- Comentarios (en compu, alineados con la columna de datos) ---------- */}
             <section
               id="comentarios"
-              className={cn("flex scroll-mt-20 flex-col gap-5 sm:gap-8", editing ? "lg:max-w-3xl" : "lg:pl-[calc(360px+3rem)]")}
+              className={cn("flex scroll-mt-20 flex-col gap-5 sm:gap-8", editing ? "lg:max-w-3xl" : "lg:@split:pl-[calc(360px+3rem)]")}
             >
               <SectionHeader label="Feedback" title="Comentarios" />
               <FeedbackFaders comments={comments.data ?? []} />

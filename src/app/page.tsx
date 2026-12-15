@@ -177,7 +177,7 @@ function HomeFeed({ genre, ranking, posts }: { genre: string | null; ranking: Ra
               if (f.type === "post")
                 // En compu los posteos del tablón van en la columna de la derecha.
                 return (
-                  <div key={`p-${f.item.id}`} className="lg:hidden">
+                  <div key={`p-${f.item.id}`} className="lg:@wide:hidden">
                     <PostCard post={f.item} />
                   </div>
                 );
@@ -204,7 +204,7 @@ function HomeFeed({ genre, ranking, posts }: { genre: string | null; ranking: Ra
               if (!ranking?.length) return null;
               const rankQueue = ranking.map((r) => toPlayerTrack(r.track));
               return (
-                <section key={`ranking-${i}`} className="my-3 flex flex-col gap-3 lg:hidden">
+                <section key={`ranking-${i}`} className="my-3 flex flex-col gap-3 lg:@wide:hidden">
                   <div className="flex items-baseline justify-between">
                     <h2 className="font-display-expanded text-lg">Ranking de la semana</h2>
                     <span className="section-label hidden sm:inline">Likes + plays</span>
@@ -274,7 +274,7 @@ function SideColumn({ ranking, posts }: { ranking: RankRow[] | null; posts: Post
 
   return (
     <aside
-      className="sticky hidden flex-col gap-10 lg:flex"
+      className="sticky hidden flex-col gap-10 lg:@wide:flex"
       // Misma altura que la fila de géneros: los dos encabezados quedan en la misma línea al bajar.
       style={{ top: "calc(4rem + env(safe-area-inset-top))" }}
       aria-label="Ranking y tablón"
@@ -471,7 +471,7 @@ export default function HomePage() {
         <PianoRoll className="mt-12 mb-10 md:mt-16" />
 
         {/* En compu: feed a la izquierda y columna fija a la derecha (ranking y tablón) */}
-        <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start lg:gap-12 xl:grid-cols-[minmax(0,1fr)_360px]">
+        <div className="lg:@wide:grid lg:@wide:grid-cols-[minmax(0,1fr)_320px] lg:@wide:items-start lg:@wide:gap-12 xl:@wide:grid-cols-[minmax(0,1fr)_360px]">
           <div className="min-w-0">
             {/* ---------- Géneros (quedan fijos arriba al bajar) ---------- */}
             <div

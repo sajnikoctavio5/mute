@@ -78,6 +78,11 @@
 }
 
 @theme inline {
+  /* Anchos del área de contenido (sin barra lateral ni cola). Se usan con @feed: @split: @wide:
+     para que el diseño de compu dependa del lugar que queda, no del ancho de la ventana. */
+  --container-feed: 38rem;
+  --container-split: 56rem;
+  --container-wide: 62rem;
   /* ---------- Colores (shadcn + MUTE) ---------- */
   --color-background: var(--background);
   --color-foreground: var(--foreground);

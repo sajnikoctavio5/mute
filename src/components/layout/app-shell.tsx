@@ -20,7 +20,8 @@ function Content({ children }: { children: ReactNode }) {
   return (
     <div
       // Con la cola abierta en la compu, el contenido se corre para no quedar tapado.
-      className={cn("flex flex-1 flex-col transition-[padding] duration-300 lg:pl-sidebar", queue.visible && "lg:pr-queue")}
+      // Es un contenedor (@container): las pantallas acomodan su diseño de compu según el lugar que queda.
+      className={cn("@container flex flex-1 flex-col transition-[padding] duration-300 lg:pl-sidebar", queue.visible && "lg:pr-queue")}
       // Deja lugar abajo para la barra de navegación (y el reproductor mini si está abierto).
       // En compu deja lugar a la izquierda para la barra lateral.
       style={{
