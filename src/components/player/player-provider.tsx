@@ -14,6 +14,8 @@ export type PlayerTrack = {
   username: string;
   coverUrl: string | null;
   audioUrl: string;
+  /** Para que el logo lata al ritmo del tema. */
+  bpm?: number | null;
 };
 
 export function toPlayerTrack(t: Track): PlayerTrack {
@@ -23,6 +25,7 @@ export function toPlayerTrack(t: Track): PlayerTrack {
     username: t.profile?.username ?? "anónimo",
     coverUrl: publicUrl("covers", t.cover_path),
     audioUrl: publicUrl("audio", t.audio_path) ?? "",
+    bpm: t.bpm ?? null,
   };
 }
 

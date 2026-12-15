@@ -2,15 +2,17 @@
 
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { Headphones, Heart, MessageCircle, Send, Star, ListPlus } from "lucide-react";
+import { Headphones, MessageCircle, Send, Star, ListPlus } from "lucide-react";
 import { useMemo } from "react";
 
+import { LikePad } from "@/components/mute/like-pad";
 import { PreviewBadge, useHoverPreview } from "@/components/player/hover-preview";
 import { useAddToPlaylist } from "@/components/playlists/playlist-picker";
 import { Tag } from "@/components/mute/tag";
 import { PlayButton } from "@/components/player/play-button";
 import { toPlayerTrack, usePlayer, usePlayerTime, type PlayerTrack } from "@/components/player/player-provider";
 import { Cover } from "@/components/tracks/cover";
+import { rememberCover, SharedCover } from "@/components/tracks/shared-cover";
 import { Equalizer } from "@/components/tracks/equalizer";
 import { formatNumber, formatStars, formatTime, isNew, timeAgo } from "@/lib/format";
 import { shareLink } from "@/lib/share";
@@ -102,6 +104,7 @@ export function FeedPost({
   const { time } = usePlayerTime();
   const addToPlaylist = useAddToPlaylist();
   const pt = toPlayerTrack(track);
+  rememberCover(track.id, pt.coverUrl); // para que la tapa viaje a la página del tema
   const preview = useHoverPreview(pt);
   const isCurrent = current?.id === track.id;
   const name = track.profile?.display_name || pt.username;
@@ -147,7 +150,9 @@ export function FeedPost({
         onPointerLeave={preview.onPointerLeave}
         className="relative block border-y border-border lg:col-start-1 lg:row-span-4 lg:row-start-1 lg:h-[220px] lg:border-y-0 lg:border-r" aria-label={`Abrir ${track.title}`}>
         {pt.coverUrl ? (
-          <Cover src={pt.coverUrl} alt={`Portada de ${track.title}`} className="w-full rounded-none border-0 lg:size-[220px]" />
+          <SharedCover trackId={track.id}>
+            <Cover src={pt.coverUrl} alt={`Portada de ${track.title}`} className="w-full rounded-none border-0 lg:size-[220px]" />
+          </SharedCover>
         ) : (
           <NoCoverArt track={track} />
         )}
@@ -170,18 +175,7 @@ export function FeedPost({
 
       {/* Acciones */}
       <div className="flex items-center gap-1 px-2 pt-2 lg:col-start-2 lg:row-start-4 lg:self-end lg:pt-0 lg:pb-1">
-        <button
-          type="button"
-          onClick={onLike}
-          aria-pressed={liked}
-          aria-label={liked ? "Sacar like" : "Dar like"}
-          className="flex h-10 items-center gap-1.5 rounded-md px-2 text-sm hover:bg-elevated"
-        >
-          <motion.span key={String(liked)} initial={{ scale: liked ? 0.6 : 1 }} animate={{ scale: 1 }} transition={{ type: "spring", stiffness: 500, damping: 15 }}>
-            <Heart className={cn("size-5", liked ? "fill-primary text-primary" : "")} strokeWidth={1.5} />
-          </motion.span>
-          <span className="data text-xs">{formatNumber(track.likes_count)}</span>
-        </button>
+        <LikePad liked={liked} count={track.likes_count} onPress={onLike} size="sm" quiet />
         <Link
           href={`/tema/${track.id}#comentarios`}
           aria-label="Comentar"

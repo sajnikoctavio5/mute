@@ -228,3 +228,53 @@
     color: var(--primary-foreground);
   }
 }
+
+/* Avisos tipo display de consola: un ">" adelante y un cursor que titila al final del texto. */
+.mute-console [data-title]::before {
+  content: "> ";
+  color: var(--primary);
+}
+.mute-console [data-title]::after {
+  content: "";
+  display: inline-block;
+  width: 0.55em;
+  height: 1em;
+  margin-left: 0.25em;
+  vertical-align: -0.15em;
+  background: var(--primary);
+  animation: mute-cursor 1s steps(1) infinite;
+}
+@keyframes mute-cursor {
+  50% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mute-console [data-title]::after {
+    animation: none;
+  }
+}
+
+/* La tapa que viaja del feed a la página del tema: un poco más lenta que el resto y con desenfoque leve. */
+::view-transition-group(.tapa) {
+  animation-duration: 420ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+::view-transition-image-pair(.tapa) {
+  animation-name: tapa-blur;
+}
+@keyframes tapa-blur {
+  30% {
+    filter: blur(2px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(.tapa) {
+    animation-duration: 0s;
+  }
+}
+/* El resto de la página no se funde: siguen las animaciones de entrada propias de cada pantalla. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+}

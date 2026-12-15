@@ -4,11 +4,12 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
 import { motion } from "framer-motion";
-import { Download, Flag, Heart, ListPlus, Lock, MessageCircle, MoreHorizontal, Pencil, Share2, SlidersHorizontal, Trash2, X } from "lucide-react";
+import { Download, Flag, ListPlus, Lock, MessageCircle, MoreHorizontal, Pencil, Share2, SlidersHorizontal, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 
 import { useAccountGate } from "@/components/auth/account-gate";
 import { ConfirmDialog } from "@/components/forms/confirm-dialog";
+import { LikePad } from "@/components/mute/like-pad";
 import { PracticePanel } from "@/components/practice/practice-panel";
 import { ContactSheet } from "@/components/social/contact-sheet";
 import { ReportDialog } from "@/components/social/report-dialog";
@@ -26,6 +27,7 @@ import { Comments } from "@/components/tracks/comments";
 import { useAddToPlaylist } from "@/components/playlists/playlist-picker";
 import { MARKS_ROW, WaveMarkLines, WaveMarks } from "@/components/tracks/wave-marks";
 import { Cover } from "@/components/tracks/cover";
+import { peekCover, SharedCover } from "@/components/tracks/shared-cover";
 import { StarsInput } from "@/components/tracks/stars";
 import { EmptyState, ErrorState } from "@/components/tracks/states";
 import { Button } from "@/components/ui/button";
@@ -47,6 +49,8 @@ export function TrackScreen() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const { data: track, loading, error, reload, setData } = useAsync(() => getTrack(id), [id]);
+  // Tapa ya vista en el feed: se dibuja apenas se entra, para que viaje a su lugar.
+  const [peek] = useState(() => peekCover(id));
   const { requireAccount, session, isAdmin } = useAccountGate();
   const { current, isPlaying, playOrToggle, play, seek } = usePlayer();
   const comments = useAsync(() => getComments(id), [id]);
@@ -178,7 +182,15 @@ export function TrackScreen() {
 
       <main className="mx-auto flex w-full max-w-3xl flex-col gap-12 px-gutter pt-4 sm:gap-section lg:max-w-6xl lg:px-8 lg:pt-8">
         {loading ? (
-          <TrackScreenSkeleton />
+          <TrackScreenSkeleton
+            cover={
+              peek !== undefined ? (
+                <SharedCover trackId={id}>
+                  <Cover src={peek} alt="" className="w-full rounded-lg" iconSize="size-16" />
+                </SharedCover>
+              ) : undefined
+            }
+          />
         ) : error ? (
           <ErrorState message={error} onRetry={reload} />
         ) : !track || !pt ? (
@@ -197,13 +209,16 @@ export function TrackScreen() {
               <motion.button
                 type="button"
                 onClick={() => pt.coverUrl && setZoom(true)}
-                initial={{ opacity: 0, scale: 0.97 }}
+                // Si la tapa viene viajando desde el feed, no se agrega otra animación de entrada.
+                initial={peek !== undefined ? false : { opacity: 0, scale: 0.97 }}
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
                 className="mx-auto w-[80%] max-w-[340px] lg:sticky lg:top-24 lg:mx-0 lg:w-full lg:max-w-none"
                 aria-label={pt.coverUrl ? "Ver portada en pantalla completa" : "Sin portada"}
               >
-                <Cover src={pt.coverUrl} alt={`Portada de ${track.title}`} className="w-full rounded-lg" iconSize="size-16" />
+                <SharedCover trackId={track.id}>
+                  <Cover src={pt.coverUrl} alt={`Portada de ${track.title}`} className="w-full rounded-lg" iconSize="size-16" />
+                </SharedCover>
               </motion.button>
 
               <div className="flex min-w-0 flex-col gap-7">
@@ -287,18 +302,7 @@ export function TrackScreen() {
                 <div role="tabpanel" id="panel-escuchar" aria-labelledby="tab-escuchar" className="flex flex-col gap-7">
                 {/* ---------- Acciones ---------- */}
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                  <Button
-                    variant="outline"
-                    aria-pressed={liked}
-                    aria-label={liked ? "Sacar like" : "Dar like"}
-                    className={cn(liked && "border-primary/60 text-primary hover:text-primary")}
-                    onClick={() => requireAccount("like", toggleLike)}
-                  >
-                    <motion.span key={String(liked)} initial={{ scale: liked ? 0.6 : 1 }} animate={{ scale: 1 }} transition={{ type: "spring", stiffness: 500, damping: 15 }}>
-                      <Heart strokeWidth={1.5} className={cn("size-4", liked && "fill-primary")} />
-                    </motion.span>
-                    <span className="data">{formatNumber(track.likes_count)}</span>
-                  </Button>
+                  <LikePad liked={liked} count={track.likes_count} onPress={() => requireAccount("like", toggleLike)} className="justify-center" />
                   <Button variant="outline" onClick={() => shareLink(track.title, `/tema/${track.id}`)}>
                     <Share2 strokeWidth={1.5} /> Compartir
                   </Button>

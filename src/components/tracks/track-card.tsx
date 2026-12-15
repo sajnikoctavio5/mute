@@ -9,6 +9,7 @@ import { PlayButton } from "@/components/player/play-button";
 import { toPlayerTrack, usePlayer, type PlayerTrack } from "@/components/player/player-provider";
 import { useHoverPreview } from "@/components/player/hover-preview";
 import { Cover } from "@/components/tracks/cover";
+import { rememberCover, SharedCover } from "@/components/tracks/shared-cover";
 import { Equalizer } from "@/components/tracks/equalizer";
 import { formatNumber, formatStars } from "@/lib/format";
 import type { Track } from "@/lib/types";
@@ -32,6 +33,7 @@ export function TrackCard({
 }) {
   const { current, isPlaying, playOrToggle } = usePlayer();
   const pt = toPlayerTrack(track);
+  rememberCover(track.id, pt.coverUrl); // para que la tapa viaje a la página del tema
   const preview = useHoverPreview(pt);
   const isCurrent = current?.id === track.id;
 
@@ -49,7 +51,9 @@ export function TrackCard({
       )}
     >
       <div className="relative shrink-0" onPointerEnter={preview.onPointerEnter} onPointerLeave={preview.onPointerLeave}>
-        <Cover src={pt.coverUrl} alt={`Portada de ${track.title}`} className="size-[76px] rounded-sm" />
+        <SharedCover trackId={track.id}>
+          <Cover src={pt.coverUrl} alt={`Portada de ${track.title}`} className="size-[76px] rounded-sm" />
+        </SharedCover>
         {preview.active && (
           <span aria-hidden className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-sm bg-background/60">
             <Equalizer playing />

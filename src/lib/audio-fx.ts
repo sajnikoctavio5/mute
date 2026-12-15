@@ -34,6 +34,19 @@ export function registerAudioElement(el: HTMLAudioElement | null) {
   audioEl = el;
 }
 
+/** El <audio> del reproductor (para el logo que late con el tema). */
+export function getAudioElement() {
+  return audioEl;
+}
+
+/** Nivel del audio de 0 a 1 si el sonido ya pasa por Web Audio (efectos o Editar tema); si no, null. */
+let levelBuf: Uint8Array<ArrayBuffer> | null = null;
+export function currentLevel(): number | null {
+  if (!graph) return null;
+  if (!levelBuf || levelBuf.length !== graph.analyser.fftSize) levelBuf = new Uint8Array(graph.analyser.fftSize);
+  return readLevel(levelBuf);
+}
+
 /** Contexto de audio compartido (también lo usan las teclas del sinte). */
 export function getAudioContext() {
   if (typeof window === "undefined") return null;

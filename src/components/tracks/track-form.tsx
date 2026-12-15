@@ -15,7 +15,9 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { createTrack, updateTrack } from "@/lib/actions";
+import { RenderBar } from "@/components/mute/render-bar";
 import { clearDraft, loadDraft, saveDraft } from "@/lib/drafts";
+import { haptic } from "@/lib/haptics";
 import { measureLoudness } from "@/lib/loudness";
 import { friendlyError, GENRES, MOODS, mergeOptions } from "@/lib/format";
 import { compressImage } from "@/lib/images";
@@ -100,6 +102,8 @@ export function TrackForm({ track }: { track?: Track }) {
   const [makerOpen, setMakerOpen] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [step, setStep] = useState<Step>(null);
+  /** Avance total de la publicación (0 a 1): tapa 0–8 %, mp3 8–92 %, guardar 92–100 %. */
+  const [progress, setProgress] = useState(0);
   const audioInput = useRef<HTMLInputElement>(null);
   const coverInput = useRef<HTMLInputElement>(null);
   const loudness = useRef<Promise<number | null> | null>(null);
@@ -213,10 +217,15 @@ export function TrackForm({ track }: { track?: Track }) {
     const uploaded: { bucket: "audio" | "covers"; path: string }[] = [];
     try {
       let coverPath: string | null | undefined = undefined;
+      setProgress(0);
       if (coverFile) {
         setStep("cover");
         const blob = await compressImage(coverFile, 1000);
-        coverPath = await uploadOwnFile("covers", uid, blob, { ext: "jpg", contentType: "image/jpeg" });
+        coverPath = await uploadOwnFile("covers", uid, blob, {
+          ext: "jpg",
+          contentType: "image/jpeg",
+          onProgress: editing ? undefined : (f) => setProgress(f * 0.08),
+        });
         uploaded.push({ bucket: "covers", path: coverPath });
       } else if (removeCover) {
         coverPath = null;
@@ -256,7 +265,11 @@ export function TrackForm({ track }: { track?: Track }) {
         }
         // Con el tipo explícito: Storage solo acepta audio/mpeg y toma el tipo del archivo, no la opción.
         const mp3 = new Blob([bytes], { type: "audio/mpeg" });
-        const audioPath = await uploadOwnFile("audio", uid, mp3, { ext: "mp3", contentType: "audio/mpeg" });
+        const audioPath = await uploadOwnFile("audio", uid, mp3, {
+          ext: "mp3",
+          contentType: "audio/mpeg",
+          onProgress: (f) => setProgress(0.08 + f * 0.84),
+        });
         uploaded.push({ bucket: "audio", path: audioPath });
         setStep("save");
         // Si la medición tarda mucho (archivo largo, celu lento), se sube igual sin ella.
@@ -270,6 +283,8 @@ export function TrackForm({ track }: { track?: Track }) {
           audio_path: audioPath,
           ...(lufs != null ? { loudness_lufs: lufs } : {}),
         });
+        setProgress(1);
+        haptic([10, 40, 18]);
         await clearDraft(DRAFT_KEY);
         toast.success(isPrivate ? "Subido en privado: solo lo escuchás vos." : "¡Tu tema ya está sonando en MUTE!");
         router.replace(`/tema/${id}`);
@@ -460,6 +475,14 @@ export function TrackForm({ track }: { track?: Track }) {
         </span>
         <Switch checked={isPrivate} onCheckedChange={setIsPrivate} aria-label="Tema privado" />
       </label>
+
+      {busy && !editing && (
+        <RenderBar
+          fileName={audio ? `${title.trim() || "tema"} → ${audio.name}` : title.trim() || "tema"}
+          stage={step === "cover" ? "Render portada" : step === "audio" ? "Render audio" : "Guardando en MUTE"}
+          progress={progress}
+        />
+      )}
 
       <Button type="submit" size="lg" disabled={busy}>
         {busy ? (

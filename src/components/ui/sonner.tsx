@@ -3,7 +3,7 @@
 import { Toaster as Sonner, type ToasterProps } from "sonner"
 import { CircleCheckIcon, InfoIcon, TriangleAlertIcon, OctagonXIcon, Loader2Icon } from "lucide-react"
 
-// MUTE es siempre oscuro: los avisos usan los colores de tarjeta y borde fino.
+// Avisos como el display de una consola: fondo casi negro, letra mono y borde naranja.
 const Toaster = ({ ...props }: ToasterProps) => {
   return (
     <Sonner
@@ -18,15 +18,17 @@ const Toaster = ({ ...props }: ToasterProps) => {
       }}
       style={
         {
-          "--normal-bg": "var(--card)",
+          "--normal-bg": "var(--background)",
           "--normal-text": "var(--foreground)",
-          "--normal-border": "var(--border)",
-          "--border-radius": "8px",
+          "--normal-border": "var(--primary)",
+          "--border-radius": "4px",
         } as React.CSSProperties
       }
       toastOptions={{
         classNames: {
-          toast: "cn-toast font-sans",
+          toast: "cn-toast mute-console font-mono text-[13px] shadow-[0_0_24px_-10px_var(--primary)]",
+          title: "font-mono font-medium tracking-tight",
+          description: "font-mono text-muted-foreground",
         },
       }}
       {...props}
