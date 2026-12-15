@@ -132,8 +132,8 @@ export default function AdminPage() {
     <>
       <TopBar back title="Admin" right={<span className="size-10" />} />
       <main className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-gutter pt-6 pb-10">
-        <h1 className="font-display-expanded text-title">
-          Panel <span className="text-primary">admin</span>
+        <h1 className="font-heading text-title">
+          Panel admin
         </h1>
 
         <Tabs defaultValue="reports" className="gap-6">

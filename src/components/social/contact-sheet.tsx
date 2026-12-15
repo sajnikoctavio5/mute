@@ -66,7 +66,7 @@ export function ContactSheet({
     <Drawer open={open} onOpenChange={onOpenChange}>
       <DrawerContent className="mx-auto max-w-lg">
         <DrawerHeader className="items-start gap-2 px-gutter pt-6 text-left">
-          <DrawerTitle className="font-display-expanded text-left text-2xl">
+          <DrawerTitle className="font-heading text-left text-2xl">
             Contactar{data ? <span className="text-primary"> @{data.username}</span> : null}
           </DrawerTitle>
           <DrawerDescription className="text-left">Escribile directo. Buena onda y al grano.</DrawerDescription>

@@ -37,14 +37,14 @@ function Subir() {
       <TopBar back title={version ? "Versión nueva" : "Subir"} right={<span className="size-10" />} />
       <main className="mx-auto flex w-full max-w-xl flex-col gap-8 px-gutter pt-6 pb-12">
         <header className="flex flex-col gap-3">
-          <h1 className="font-display-expanded text-title">
+          <h1 className="font-heading text-title">
             {version ? (
               <>
                 Subí la <span className="text-primary">v{version.next}</span>
               </>
             ) : (
               <>
-                Subí tu <span className="text-primary">beat</span>
+                Subí tu beat
               </>
             )}
           </h1>

@@ -241,27 +241,55 @@ export function TrackScreen() {
               {/* En "Editar tema" este bloque se "disuelve" (contents) y sus partes ocupan las dos columnas de la grilla. */}
               <div className={cn(editing ? "contents" : "flex min-w-0 flex-col gap-7")}>
                 <div className={cn("flex min-w-0 flex-col", editing ? "gap-2 sm:gap-3" : "gap-3")}>
-                  <h1 className={cn("font-display-expanded break-words", editing ? "text-xl leading-tight sm:text-title" : "text-title")}>
+                  <h1 className={cn("font-heading break-words", editing ? "text-xl leading-tight sm:text-title" : "text-title")}>
                     {track.title}
                   </h1>
-                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                    <Link href={`/u/${pt.username}`} className="font-medium text-chip hover:underline">
-                      @{pt.username}
-                    </Link>
-                    <span className="text-wave">·</span>
-                    <span className="data text-xs">{timeAgo(track.created_at)}</span>
-                  </div>
-                  <div className="flex flex-wrap gap-1.5 pt-1">
-                    {track.is_private && (
-                      <Tag className="gap-1 border-primary/60 text-primary">
-                        <Lock className="size-3" strokeWidth={1.5} /> Privado: solo vos
-                      </Tag>
-                    )}
-                    {track.style && <Tag>{track.style}</Tag>}
-                    {track.mood && <Tag>{track.mood}</Tag>}
-                    {track.bpm && <Tag mono>{track.bpm} BPM</Tag>}
-                    {track.musical_key && <Tag mono>{track.musical_key}</Tag>}
-                  </div>
+                  <Link href={`/u/${pt.username}`} className="group flex items-center gap-2.5 self-start">
+                    <span className="flex size-7 shrink-0 items-center justify-center overflow-hidden rounded-full bg-elevated text-xs font-semibold text-chip">
+                      {track.profile?.avatar_url ? (
+                        // eslint-disable-next-line @next/next/no-img-element -- fotos de Supabase Storage
+                        <img src={track.profile.avatar_url} alt="" className="size-full object-cover" />
+                      ) : (
+                        (track.profile?.display_name || pt.username).charAt(0).toUpperCase()
+                      )}
+                    </span>
+                    <span className="flex flex-col leading-tight">
+                      <span className="text-sm font-semibold group-hover:underline">{track.profile?.display_name || pt.username}</span>
+                      <span className="text-xs text-muted-foreground">
+                        @{pt.username} · {timeAgo(track.created_at)}
+                      </span>
+                    </span>
+                  </Link>
+                  {track.is_private && (
+                    <Tag className="gap-1 self-start border-primary/60 text-primary">
+                      <Lock className="size-3" strokeWidth={1.5} /> Privado: solo vos
+                    </Tag>
+                  )}
+                  {/* Ficha de estudio: los datos del tema como la hoja de una sesión */}
+                  {(() => {
+                    const sheet = (
+                      [
+                        ["estilo", track.style],
+                        ["mood", track.mood],
+                        ["bpm", track.bpm ? String(track.bpm) : null],
+                        ["tono", track.musical_key],
+                      ] as const
+                    ).filter(([, v]) => v);
+                    if (!sheet.length) return null;
+                    return (
+                      <dl
+                        className="mt-2 grid divide-x divide-border border-y border-border"
+                        style={{ gridTemplateColumns: `repeat(${sheet.length}, minmax(0, 1fr))` }}
+                      >
+                        {sheet.map(([k, v]) => (
+                          <div key={k} className="flex min-w-0 flex-col gap-0.5 py-2.5 pl-3 first:pl-0">
+                            <dt className="data text-[10px] text-muted-foreground">{k}</dt>
+                            <dd className="data truncate text-sm">{v}</dd>
+                          </div>
+                        ))}
+                      </dl>
+                    );
+                  })()}
                 </div>
 
                 {/* ---------- Pestañas: escuchar el tema o editarlo (tono, tempo, letra, bucle, tomas) ---------- */}
@@ -292,7 +320,7 @@ export function TrackScreen() {
                 </div>
 
                 {/* ---------- Reproductor con onda real ---------- */}
-                <div className={cn("flex flex-col gap-4 rounded-lg border border-border bg-card p-4 sm:p-5", editing && "col-span-2")}>
+                <div className={cn("flex flex-col gap-4", editing && "col-span-2 rounded-lg border border-border bg-card p-4 sm:p-5")}>
                   <div className="relative" style={{ paddingTop: marked.length ? MARKS_ROW + 6 : 0 }}>
                     <WaveMarks comments={marked} duration={total} isCurrent={isCurrent} onPick={pickMark} />
                     <div className="relative">
@@ -321,22 +349,22 @@ export function TrackScreen() {
                 ) : (
                 <div role="tabpanel" id="panel-escuchar" aria-labelledby="tab-escuchar" className="flex flex-col gap-7">
                 {/* ---------- Acciones ---------- */}
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-2 lg:@split:grid-cols-4">
-                  <LikePad liked={liked} count={track.likes_count} onPress={() => requireAccount("like", toggleLike)} className="justify-center" />
-                  <Button variant="outline" onClick={() => shareLink(track.title, `/tema/${track.id}`)}>
+                <div className="grid grid-cols-5 gap-1 [&>*]:h-16 [&>*]:flex-col [&>*]:justify-center [&>*]:gap-1.5 [&>*]:border-0 [&>*]:bg-transparent [&>*]:px-0 [&>*]:text-xs [&>*]:font-normal [&>*]:text-chip [&>*:hover]:bg-card [&_svg]:size-5!">
+                  <LikePad liked={liked} count={track.likes_count} onPress={() => requireAccount("like", toggleLike)} quiet />
+                  <Button variant="ghost" onClick={() => shareLink(track.title, `/tema/${track.id}`)}>
                     <Share2 strokeWidth={1.5} /> Compartir
                   </Button>
                   {isOwner ? (
-                    <Button variant="outline" onClick={() => router.push(`/tema/${track.id}/editar`)}>
-                      <Pencil strokeWidth={1.5} /> Editar datos
+                    <Button variant="ghost" onClick={() => router.push(`/tema/${track.id}/editar`)}>
+                      <Pencil strokeWidth={1.5} /> Editar
                     </Button>
                   ) : (
-                    <Button variant="outline" onClick={() => requireAccount("contactar", () => setContactOpen(true))}>
+                    <Button variant="ghost" onClick={() => requireAccount("contactar", () => setContactOpen(true))}>
                       <MessageCircle strokeWidth={1.5} /> Contactar
                     </Button>
                   )}
                   {track.allow_download ? (
-                    <Button variant="outline" asChild>
+                    <Button variant="ghost" asChild>
                       <a
                         href={`${pt.audioUrl}?download=${encodeURIComponent(`${track.title}.mp3`)}`}
                         // Sin cuenta no se descarga: se pide la cuenta.
@@ -348,15 +376,15 @@ export function TrackScreen() {
                       </a>
                     </Button>
                   ) : (
-                    <Button variant="outline" disabled title="El productor no habilitó la descarga">
+                    <Button variant="ghost" disabled title="El productor no habilitó la descarga">
                       <Download strokeWidth={1.5} /> Sin descarga
                     </Button>
                   )}
-                  <Button variant="outline" className="sm:col-span-2" onClick={() => addToPlaylist(pt)}>
-                    <ListPlus strokeWidth={1.5} /> Agregar a…
+                  <Button variant="ghost" onClick={() => addToPlaylist(pt)}>
+                    <ListPlus strokeWidth={1.5} /> Playlist
                   </Button>
-                  <SaveOfflineButton track={track} className="sm:col-span-2" />
                 </div>
+                <SaveOfflineButton track={track} className="-mt-3" />
 
                 {/* ---------- Calificación ---------- */}
                 <div className="flex items-center justify-between gap-4 border-y border-border py-4">
@@ -390,7 +418,7 @@ export function TrackScreen() {
               id="comentarios"
               className={cn("flex scroll-mt-20 flex-col gap-5 sm:gap-8", editing ? "lg:max-w-3xl" : "lg:@feed:pl-[calc(240px+2rem)] lg:@split:pl-[calc(360px+3rem)]")}
             >
-              <SectionHeader label="Feedback" title="Comentarios" />
+              <SectionHeader title="Comentarios" />
               <FeedbackFaders comments={comments.data ?? []} />
               <Comments
                 trackId={track.id}

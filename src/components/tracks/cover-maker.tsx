@@ -1087,7 +1087,7 @@ export function CoverMaker({
     <Drawer open={open} onOpenChange={onOpenChange}>
       <DrawerContent className="mx-auto mt-0! flex h-[96dvh]! max-h-[96dvh]! max-w-lg flex-col">
         <DrawerHeader className="items-start gap-1 px-gutter pt-3 pb-1 text-left">
-          <DrawerTitle className="font-display-expanded text-left text-xl">Crear portada</DrawerTitle>
+          <DrawerTitle className="font-heading text-left text-xl">Crear portada</DrawerTitle>
           <DrawerDescription className="sr-only">
             Elegí o dibujá un ícono, acomodalo y dale textura. Arrastrá la portada para moverlo.
           </DrawerDescription>

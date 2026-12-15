@@ -192,14 +192,14 @@ export default function CompletarPerfilPage() {
       <TopBar back={!isNew} title={isNew ? "Paso final" : "Editar perfil"} right={<span className="size-10" />} />
       <main className="mx-auto flex w-full max-w-xl flex-col gap-10 px-gutter pt-6 pb-12">
         <header className="flex flex-col gap-3">
-          <h1 className="font-display-expanded text-title">
+          <h1 className="font-heading text-title">
             {isNew ? (
               <>
-                Armá tu <span className="text-primary">perfil</span>
+                Armá tu perfil
               </>
             ) : (
               <>
-                Editar <span className="text-primary">perfil</span>
+                Editar perfil
               </>
             )}
           </h1>
@@ -219,7 +219,7 @@ export default function CompletarPerfilPage() {
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={shownAvatar} alt="" className="size-full object-cover" />
               ) : (
-                <span className="font-display-expanded flex size-full items-center justify-center text-2xl text-muted-foreground">
+                <span className="font-heading flex size-full items-center justify-center text-2xl text-muted-foreground">
                   {(displayName || username || "?").slice(0, 2)}
                 </span>
               )}

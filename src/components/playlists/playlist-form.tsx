@@ -123,7 +123,7 @@ export function PlaylistForm({
     <Drawer open={open} onOpenChange={onOpenChange}>
       <DrawerContent className="mx-auto max-h-[92dvh] max-w-lg">
         <DrawerHeader className="items-start gap-2 px-gutter pt-6 text-left">
-          <DrawerTitle className="font-display-expanded text-left text-2xl">
+          <DrawerTitle className="font-heading text-left text-2xl">
             {playlist ? "Editar playlist" : "Nueva playlist"}
           </DrawerTitle>
           <DrawerDescription className="text-left">

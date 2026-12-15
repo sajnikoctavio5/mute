@@ -15,8 +15,8 @@ export default function NotFound() {
         </span>
         <VolumeX aria-hidden className="size-12 text-primary sm:size-16" strokeWidth={1.25} />
       </div>
-      <h1 className="font-display-expanded text-title">
-        Este tema está <span className="text-primary">muteado</span>
+      <h1 className="font-heading text-title">
+        Este tema está muteado
       </h1>
       <p className="max-w-md text-lead text-muted-foreground">
         La página que buscás no suena por ningún lado: o la bajaron, o el link vino con el volumen en cero.

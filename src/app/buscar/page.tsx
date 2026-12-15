@@ -83,8 +83,8 @@ export default function SearchPage() {
       <TopBar title="Buscar" />
       <main className="mx-auto flex w-full max-w-3xl flex-col gap-10 px-gutter pt-6">
         <section className="flex flex-col gap-6">
-          <h1 className="font-display-expanded text-title">
-            Encontrá tu <span className="text-primary">sonido</span>
+          <h1 className="font-heading text-title">
+            Encontrá tu sonido
           </h1>
 
           <div className="relative">

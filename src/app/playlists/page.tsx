@@ -33,8 +33,8 @@ export default function PlaylistsPage() {
       <main className="mx-auto flex w-full max-w-3xl flex-col gap-8 px-gutter pt-6 pb-10 lg:max-w-5xl">
         <header className="flex flex-wrap items-end justify-between gap-4">
           <div className="flex flex-col gap-3">
-            <h1 className="font-display-expanded text-title">
-              Tus <span className="text-primary">playlists</span>
+            <h1 className="font-heading text-title">
+              Tus playlists
             </h1>
             <p className="text-lead text-muted-foreground">
               Juntá beats por estilo, por proyecto o por lo que quieras.

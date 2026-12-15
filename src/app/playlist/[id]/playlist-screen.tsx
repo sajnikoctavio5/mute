@@ -205,7 +205,7 @@ export function PlaylistScreen() {
                   )}
                   {playlist.is_public ? "Playlist" : "Playlist privada"}
                 </span>
-                <h1 className="font-display-expanded text-title break-words">
+                <h1 className="font-heading text-title break-words">
                   {playlist.name}
                 </h1>
                 {playlist.description && (

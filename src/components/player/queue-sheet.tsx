@@ -148,7 +148,7 @@ export function QueueSheet({
     <Drawer open={open} onOpenChange={onOpenChange}>
       <DrawerContent className="mx-auto max-h-[85dvh] max-w-lg">
         <DrawerHeader className="items-start gap-2 px-gutter pt-6 text-left">
-          <DrawerTitle className="font-display-expanded text-left text-2xl">
+          <DrawerTitle className="font-heading text-left text-2xl">
             Cola
           </DrawerTitle>
           <DrawerDescription className="text-left">

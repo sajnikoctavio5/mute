@@ -218,7 +218,7 @@ export function ProfileScreen() {
                 >
                   <Avatar className="size-[84px] border-[3px] border-background sm:size-28">
                     {p.avatar_url && <AvatarImage src={p.avatar_url} alt={`Foto de ${name}`} className="object-cover" />}
-                    <AvatarFallback className="font-display-expanded bg-elevated text-2xl">{name.slice(0, 2)}</AvatarFallback>
+                    <AvatarFallback className="font-heading bg-elevated text-2xl">{name.slice(0, 2)}</AvatarFallback>
                   </Avatar>
                 </div>
 

@@ -122,8 +122,8 @@ export default function EntrarPage() {
       <TopBar back right={<span className="size-10" />} />
       <main className="mx-auto flex w-full max-w-md flex-col gap-8 px-gutter pt-6 pb-10">
         <header className="flex flex-col gap-3">
-          <h1 className="font-display-expanded text-title">
-            {titles[mode][0]} <span className="text-primary">{titles[mode][1]}</span>
+          <h1 className="font-heading text-title">
+            {titles[mode][0]} {titles[mode][1]}
           </h1>
           <p className="text-lead text-muted-foreground">
             {mode === "recuperar"
