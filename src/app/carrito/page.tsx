@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Trash2 } from "lucide-react";
+import { Loader2, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { useAccountGate } from "@/components/auth/account-gate";
@@ -15,6 +15,7 @@ import { EmptyState, ErrorState, TrackCardSkeleton } from "@/components/tracks/s
 import { Button } from "@/components/ui/button";
 import { getCart, itemPrice, removeFromCart, type CartItem } from "@/lib/cart";
 import { formatPrice, friendlyError } from "@/lib/format";
+import { sellersCanCharge, startCheckout } from "@/lib/payments";
 import { publicUrl } from "@/lib/supabase";
 import { useAsync } from "@/lib/use-async";
 
@@ -53,6 +54,22 @@ export default function CarritoPage() {
     return { groups, gone, total: groups.reduce((s, g) => s + g.subtotal, 0) };
   }, [cart.data]);
 
+  const sellerIds = groups.map((g) => g.sellerId).sort().join(",");
+  const canCharge = useAsync(() => sellersCanCharge(sellerIds ? sellerIds.split(",") : []), [sellerIds]);
+  const [paying, setPaying] = useState<string | null>(null);
+
+  /** Arma el pago de un productor en el servidor (precios de la base) y abre Mercado Pago. */
+  async function pay(sellerId: string) {
+    setPaying(sellerId);
+    try {
+      const { initPoint } = await startCheckout(sellerId);
+      window.location.assign(initPoint);
+    } catch (err) {
+      setPaying(null);
+      toast.error(err instanceof Error ? err.message : "No pudimos armar el pago. Intentá nuevamente.");
+    }
+  }
+
   async function remove(item: CartItem) {
     if (!uid) return;
     cart.setData((list) => (list ?? []).filter((x) => !(x.track_id === item.track_id && x.format === item.format)));
@@ -76,7 +93,7 @@ export default function CarritoPage() {
           <h1 className="font-display-expanded text-title">
             Tu <span className="text-primary">carrito</span>
           </h1>
-          <p className="text-lead text-muted-foreground">Lo que elegiste para comprar. Se paga por productor.</p>
+          <p className="text-lead text-muted-foreground">Lo que elegiste para comprar. Se paga por productor, con Mercado Pago.</p>
         </header>
 
         {cart.loading && <TrackCardSkeleton />}
@@ -151,9 +168,27 @@ export default function CarritoPage() {
                 <span className="text-sm text-muted-foreground">Subtotal</span>
                 <span className="data text-base font-semibold">{formatPrice(g.subtotal)}</span>
               </div>
-              <Button disabled title="Los cobros con Mercado Pago se activan muy pronto">
-                Pagar con Mercado Pago · muy pronto
-              </Button>
+              {canCharge.data && !canCharge.data.has(g.sellerId) ? (
+                <p className="rounded-md border border-dashed border-wave px-3 py-2.5 text-sm text-muted-foreground">
+                  @{g.username} todavía no conectó Mercado Pago, así que por ahora no puede cobrar. Escribile desde su perfil.
+                </p>
+              ) : (
+                <Button
+                  data-mp-marketplace-checkout="checkout-pro"
+                  disabled={paying !== null || canCharge.loading}
+                  onClick={() => void pay(g.sellerId)}
+                >
+                  {paying === g.sellerId ? (
+                    <>
+                      <Loader2 className="animate-spin" strokeWidth={1.5} /> Abriendo Mercado Pago…
+                    </>
+                  ) : (
+                    <>
+                      Pagar <span className="data">{formatPrice(g.subtotal)}</span> con Mercado Pago
+                    </>
+                  )}
+                </Button>
+              )}
             </motion.section>
           ))}
         </AnimatePresence>

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { AnimatePresence, motion } from "framer-motion";
@@ -691,8 +692,11 @@ export function TrackForm({ track, versionOf, nextVersion = 2 }: { track?: Track
           </Field>
 
           <p className="rounded-md border border-border bg-card px-4 py-3 text-sm text-muted-foreground">
-            Tip: subí el mp3 para escuchar con tu tag de voz. Los cobros con Mercado Pago se activan en la próxima
-            actualización; mientras tanto el beat se ve con su precio.
+            Tip: subí el mp3 para escuchar con tu tag de voz. Para cobrar, conectá tu Mercado Pago en{" "}
+            <Link href="/vender" className="text-chip underline underline-offset-4">
+              Cobros
+            </Link>
+            .
           </p>
         </>
       ) : (

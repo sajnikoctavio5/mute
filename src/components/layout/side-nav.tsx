@@ -3,7 +3,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Bell, Bookmark, ChartColumn, House, LayoutList, ListMusic, LogIn, Megaphone, Plus, Search, ShoppingCart, User } from "lucide-react";
+import { Bell, Bookmark, ChartColumn, House, LayoutList, ListMusic, LogIn, Megaphone, Package, Plus, Search, ShoppingCart, User, Wallet } from "lucide-react";
 
 import { useAccountGate, type GateReason } from "@/components/auth/account-gate";
 import { Logo } from "@/components/mute/logo";
@@ -34,6 +34,8 @@ const items: Item[] = [
   { label: "Perfil", href: "/perfil", icon: User, also: ["/perfil"] },
   // Las páginas las arman los hilos de venta (/carrito) y de estadísticas (/estadisticas).
   { label: "Carrito", href: "/carrito", icon: ShoppingCart },
+  { label: "Mis compras", href: "/compras", icon: Package, gate: "comprar" },
+  { label: "Cobros", href: "/vender", icon: Wallet, gate: "cobrar" },
   { label: "Estadísticas", href: "/estadisticas", icon: ChartColumn },
 ];
 

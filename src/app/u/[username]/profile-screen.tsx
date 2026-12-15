@@ -4,26 +4,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
-import {
-  ArrowUpRight,
-  Ban,
-  Bell,
-  ChartColumn,
-  Headphones,
-  CloudDownload,
-  Flag,
-  Grid3x3,
-  List,
-  MessageSquareText,
-  LogOut,
-  MoreHorizontal,
-  Pencil,
-  Plus,
-  Share2,
-  ShoppingCart,
-  ShieldCheck,
-  UserCheck,
-  UserPlus, ListMusic, Lock } from "lucide-react";
+import { ArrowUpRight, Ban, Bell, ChartColumn, CloudDownload, Flag, Grid3x3, Headphones, List, ListMusic, Lock, LogOut, MessageSquareText, MoreHorizontal, Package, Pencil, Plus, Share2, ShieldCheck, ShoppingCart, UserCheck, UserPlus, Wallet } from "lucide-react";
 import { toast } from "sonner";
 
 import { useAccountGate } from "@/components/auth/account-gate";
@@ -330,6 +311,8 @@ export function ProfileScreen() {
                     { label: "Playlists", icon: ListMusic, href: "/playlists" },
                     { label: "Estadísticas", icon: ChartColumn, href: "/estadisticas" },
                     { label: "Carrito", icon: ShoppingCart, href: "/carrito" },
+                    { label: "Compras", icon: Package, href: "/compras" },
+                    { label: "Cobros", icon: Wallet, href: "/vender" },
                     { label: "Guardados", icon: CloudDownload, href: "/guardados" },
                     { label: "Avisos", icon: Bell, href: "/notificaciones" },
                     { label: "Feedback", icon: MessageSquareText, href: "/beta" },
