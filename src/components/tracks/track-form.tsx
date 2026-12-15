@@ -3,12 +3,13 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Check, Disc3, FileAudio, ImagePlus, Loader2, Lock, Palette, RefreshCw } from "lucide-react";
+import { Check, Disc3, FileAudio, GitBranch, ImagePlus, Loader2, Lock, Palette, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 
 import { useAccountGate } from "@/components/auth/account-gate";
 import { ChoiceWithOther } from "@/components/forms/choice-with-other";
 import { CoverMaker } from "@/components/tracks/cover-maker";
+import { creditText, CreditsEditor, toCredit } from "@/components/tracks/credits";
 import { Field, inputClass } from "@/components/forms/field";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -21,10 +22,10 @@ import { haptic } from "@/lib/haptics";
 import { measureLoudness } from "@/lib/loudness";
 import { friendlyError, GENRES, MOODS, mergeOptions } from "@/lib/format";
 import { compressImage } from "@/lib/images";
-import { getUsedStylesAndMoods } from "@/lib/queries";
+import { coverUsedElsewhere, getUsedStylesAndMoods } from "@/lib/queries";
 import { removeOwnFile, uploadOwnFile } from "@/lib/storage";
 import { publicUrl } from "@/lib/supabase";
-import type { Track } from "@/lib/types";
+import type { Credit, CreditRole, Track } from "@/lib/types";
 import { useAsync } from "@/lib/use-async";
 import { cn } from "@/lib/utils";
 
@@ -82,7 +83,7 @@ async function fromStored(s: StoredFile | File | null): Promise<File | null> {
 const LOST_AUDIO = "El mp3 que habías elegido se perdió al entrar a tu cuenta. Elegilo de nuevo y tocá Publicar.";
 
 /** Formulario para subir un tema nuevo o editar uno propio (en edición no se cambia el mp3). */
-export function TrackForm({ track }: { track?: Track }) {
+export function TrackForm({ track, versionOf, nextVersion = 2 }: { track?: Track; versionOf?: Track; nextVersion?: number }) {
   const router = useRouter();
   const { session, me, requireAccount } = useAccountGate();
   const uid = session?.user.id;
@@ -92,11 +93,19 @@ export function TrackForm({ track }: { track?: Track }) {
   const [coverFile, setCoverFile] = useState<File | null>(null);
   const [coverPreview, setCoverPreview] = useState<string | null>(null);
   const [removeCover, setRemoveCover] = useState(false);
-  const [title, setTitle] = useState(track?.title ?? "");
-  const [bpm, setBpm] = useState(track?.bpm ? String(track.bpm) : "");
-  const [musicalKey, setMusicalKey] = useState<string | null>(track?.musical_key ?? null);
-  const [style, setStyle] = useState<string | null>(track?.style ?? null);
-  const [mood, setMood] = useState<string | null>(track?.mood ?? null);
+  // Una versión nueva arranca con los datos del tema original (se pueden cambiar).
+  const base = track ?? versionOf;
+  const [title, setTitle] = useState(base?.title ?? "");
+  const [bpm, setBpm] = useState(base?.bpm ? String(base.bpm) : "");
+  const [musicalKey, setMusicalKey] = useState<string | null>(base?.musical_key ?? null);
+  const [style, setStyle] = useState<string | null>(base?.style ?? null);
+  const [mood, setMood] = useState<string | null>(base?.mood ?? null);
+  const [credits, setCredits] = useState<{ role: CreditRole; text: string }[]>(
+    (base?.credits ?? []).map((c) => ({ role: c.role, text: creditText(c) })),
+  );
+  const [versionLabel, setVersionLabel] = useState(versionOf ? `v${nextVersion}` : (track?.version_label ?? ""));
+  /** En una versión nueva, si no elegís otra tapa se usa la del original. */
+  const [reuseCover, setReuseCover] = useState(!!versionOf?.cover_path);
   const [allowDownload, setAllowDownload] = useState(track?.allow_download ?? false);
   const [isPrivate, setIsPrivate] = useState(track?.is_private ?? false);
   const [makerOpen, setMakerOpen] = useState(false);
@@ -114,7 +123,9 @@ export function TrackForm({ track }: { track?: Track }) {
 
   useEffect(() => () => void (coverPreview && URL.revokeObjectURL(coverPreview)), [coverPreview]);
 
-  const currentCover = removeCover ? null : (coverPreview ?? publicUrl("covers", track?.cover_path));
+  const currentCover = removeCover
+    ? null
+    : (coverPreview ?? publicUrl("covers", track?.cover_path ?? (reuseCover ? versionOf?.cover_path : null)));
 
   function pickAudio(f: File | undefined) {
     if (!f) return;
@@ -138,6 +149,7 @@ export function TrackForm({ track }: { track?: Track }) {
     if (!f.type.startsWith("image/")) return toast.error("La portada tiene que ser una imagen.");
     setCoverFile(f);
     setRemoveCover(false);
+    setReuseCover(false);
     setCoverPreview(URL.createObjectURL(f));
   }
 
@@ -147,13 +159,14 @@ export function TrackForm({ track }: { track?: Track }) {
     if (!title.trim()) e.title = "Ponele un título.";
     const n = Number(bpm);
     if (bpm && (!Number.isInteger(n) || n < 40 || n > 250)) e.bpm = "Entre 40 y 250.";
+    if (credits.some((c) => c.text.trim() && !toCredit(c.role, c.text))) e.credits = "Revisá los créditos: después de la @ va el usuario.";
     setErrors(e);
     return Object.keys(e).length === 0;
   }
 
   // Si cargaste un tema sin cuenta y después entraste, se recupera tal cual lo dejaste.
   useEffect(() => {
-    if (editing) return;
+    if (editing || versionOf) return;
     let cancelled = false;
     void loadDraft<TrackDraft>(DRAFT_KEY).then(async (d) => {
       if (!d || cancelled) return;
@@ -214,6 +227,7 @@ export function TrackForm({ track }: { track?: Track }) {
       requireAccount("subir", undefined, "/subir");
       return;
     }
+    const creditList = credits.map((c) => toCredit(c.role, c.text)).filter((c): c is Credit => !!c);
     const uploaded: { bucket: "audio" | "covers"; path: string }[] = [];
     try {
       let coverPath: string | null | undefined = undefined;
@@ -229,6 +243,8 @@ export function TrackForm({ track }: { track?: Track }) {
         uploaded.push({ bucket: "covers", path: coverPath });
       } else if (removeCover) {
         coverPath = null;
+      } else if (versionOf && reuseCover && versionOf.cover_path) {
+        coverPath = versionOf.cover_path;
       }
 
       const fields = {
@@ -241,12 +257,19 @@ export function TrackForm({ track }: { track?: Track }) {
         ...(coverPath !== undefined ? { cover_path: coverPath } : {}),
         // Solo se manda si cambió (así anda aunque la base todavía no tenga la columna)
         ...(isPrivate !== (track?.is_private ?? false) ? { is_private: isPrivate } : {}),
+        // Créditos: solo si hay o si antes había (así anda aunque la base todavía no tenga la columna)
+        ...(creditList.length || track?.credits?.length ? { credits: creditList } : {}),
+        ...(editing && track?.version_of && versionLabel.trim() !== (track.version_label ?? "")
+          ? { version_label: versionLabel.trim().slice(0, 20) || null }
+          : {}),
       };
 
       if (editing && track) {
         setStep("save");
         await updateTrack(track.id, fields);
-        if (coverPath !== undefined && track.cover_path) await removeOwnFile("covers", track.cover_path, uid);
+        // La tapa vieja se borra salvo que otra versión la siga usando.
+        if (coverPath !== undefined && track.cover_path && !(await coverUsedElsewhere(track.cover_path, track.id)))
+          await removeOwnFile("covers", track.cover_path, uid);
         toast.success("Cambios guardados.");
         router.replace(`/tema/${track.id}`);
       } else if (audio) {
@@ -281,12 +304,15 @@ export function TrackForm({ track }: { track?: Track }) {
           ...fields,
           user_id: uid,
           audio_path: audioPath,
+          ...(versionOf
+            ? { version_of: versionOf.id, version_label: versionLabel.trim().slice(0, 20) || `v${nextVersion}` }
+            : {}),
           ...(lufs != null ? { loudness_lufs: lufs } : {}),
         });
         setProgress(1);
         haptic([10, 40, 18]);
-        await clearDraft(DRAFT_KEY);
-        toast.success(isPrivate ? "Subido en privado: solo lo escuchás vos." : "¡Tu tema ya está sonando en MUTE!");
+        if (!versionOf) await clearDraft(DRAFT_KEY);
+        toast.success(versionOf ? "Versión nueva subida. Ya la podés comparar con la anterior." : isPrivate ? "Subido en privado: solo lo escuchás vos." : "¡Tu tema ya está sonando en MUTE!");
         router.replace(`/tema/${id}`);
       }
     } catch (err) {
@@ -302,6 +328,15 @@ export function TrackForm({ track }: { track?: Track }) {
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-8" noValidate>
+      {versionOf && (
+        <div className="flex items-start gap-3 rounded-md border border-primary/40 bg-primary/5 px-4 py-3.5 text-sm">
+          <GitBranch className="mt-0.5 size-4 shrink-0 text-primary" strokeWidth={1.5} />
+          <span>
+            Versión nueva de <span className="font-medium">{versionOf.title}</span>. Subí el mp3 nuevo: después las comparás A/B
+            en la página del tema.
+          </span>
+        </div>
+      )}
       {/* ---------- MP3 ---------- */}
       {!editing && (
         <Field label="Archivo" error={errors.audio} hint="Solo mp3, hasta 15 MB.">
@@ -400,6 +435,7 @@ export function TrackForm({ track }: { track?: Track }) {
                 setCoverFile(null);
                 setCoverPreview(null);
                 setRemoveCover(!!track?.cover_path);
+                setReuseCover(false);
               }}
             >
               <Disc3 strokeWidth={1.5} /> Sin portada (gris)
@@ -456,6 +492,22 @@ export function TrackForm({ track }: { track?: Track }) {
         <ChoiceWithOther label="Mood" options={moodOptions} value={mood} onChange={setMood} placeholder="Ej.: Calle" />
       </Field>
 
+      {(versionOf || track?.version_of) && (
+        <Field label="Nombre de la versión" htmlFor="version-label" optional hint="Ej.: v2, mezcla nueva, con voz.">
+          <Input
+            id="version-label"
+            maxLength={20}
+            value={versionLabel}
+            onChange={(e) => setVersionLabel(e.target.value)}
+            className={inputClass}
+          />
+        </Field>
+      )}
+
+      <Field label="Créditos" optional error={errors.credits} hint="Quién hizo qué. Con @ enlaza al perfil de MUTE.">
+        <CreditsEditor value={credits} onChange={setCredits} />
+      </Field>
+
       <label className="flex items-center justify-between gap-4 rounded-md border border-border bg-card px-4 py-3.5">
         <span className="flex flex-col gap-0.5">
           <span className="text-sm font-medium">Permitir descarga</span>
@@ -491,6 +543,8 @@ export function TrackForm({ track }: { track?: Track }) {
           </>
         ) : editing ? (
           "Guardar cambios"
+        ) : versionOf ? (
+          "Subir versión"
         ) : isPrivate ? (
           "Subir en privado"
         ) : (

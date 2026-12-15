@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabase";
+import type { Credit } from "@/lib/types";
 
 /*
   Escrituras de la app. Todas pasan por RLS: cada uno solo puede tocar lo propio.
@@ -148,6 +149,9 @@ export type TrackEditable = {
   cover_path?: string | null;
   allow_download: boolean;
   is_private?: boolean;
+  credits?: Credit[];
+  version_of?: string | null;
+  version_label?: string | null;
 };
 
 export async function createTrack(

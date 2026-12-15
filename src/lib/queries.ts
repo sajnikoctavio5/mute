@@ -181,7 +181,15 @@ async function withPrivacy(tracks: Track[]) {
 }
 
 export async function getTrack(id: string) {
-  const { data, error } = await supabase.from("tracks").select(TRACK_COLUMNS).eq("id", id).maybeSingle();
+  // Con créditos y versiones; si la base todavía no tiene esas columnas, sin ellas.
+  let { data, error } = await supabase
+    .from("tracks")
+    .select(`${TRACK_COLUMNS},credits,version_of,version_label`)
+    .eq("id", id)
+    .maybeSingle();
+  if (error && /credits|version_of|version_label/.test(error.message)) {
+    ({ data, error } = await supabase.from("tracks").select(TRACK_COLUMNS).eq("id", id).maybeSingle());
+  }
   fail(error);
   if (!data) return null;
   const [track] = await withPrivacy([data as unknown as Track]);
@@ -348,4 +356,80 @@ export async function getPlaylistsWithTrack(userId: string, trackId: string) {
     .eq("playlists.user_id", userId);
   fail(error);
   return new Set((data ?? []).map((r) => r.playlist_id as string));
+}
+
+/**
+ * Temas parecidos: mismo estilo y/o BPM cercano (±8, o la mitad/el doble: un trap a 140 y uno a 70
+ * se sienten igual). Trae candidatos y los ordena por parecido: estilo igual pesa más, después qué tan
+ * cerca está el BPM, y suma un poco si coinciden la tonalidad o el mood.
+ */
+export async function getSimilarTracks(track: Pick<Track, "id" | "style" | "bpm" | "musical_key" | "mood">, limit = 6) {
+  const ors: string[] = [];
+  const style = track.style ? safeTerm(track.style) : "";
+  if (style) ors.push(`style.ilike."${style.replace(/"/g, "")}"`);
+  if (track.bpm) {
+    for (const b of [track.bpm, track.bpm / 2, track.bpm * 2]) {
+      ors.push(`and(bpm.gte.${Math.floor(b - 8)},bpm.lte.${Math.ceil(b + 8)})`);
+    }
+  }
+  if (!ors.length) return [];
+  const { data, error } = await supabase
+    .from("tracks")
+    .select(TRACK_COLUMNS)
+    .neq("id", track.id)
+    .or(ors.join(","))
+    .order("plays", { ascending: false })
+    .limit(40);
+  fail(error);
+  const bpmGap = (b: number | null) => {
+    if (!b || !track.bpm) return Infinity;
+    return Math.min(Math.abs(b - track.bpm), Math.abs(b - track.bpm / 2), Math.abs(b - track.bpm * 2));
+  };
+  const score = (t: Track) => {
+    let s = 0;
+    if (style && t.style?.toLowerCase() === track.style?.toLowerCase()) s += 3;
+    const gap = bpmGap(t.bpm);
+    if (gap <= 8) s += 2 - gap / 8; // 2 si es el mismo BPM, 1 si está a 8
+    if (track.musical_key && t.musical_key === track.musical_key) s += 0.5;
+    if (track.mood && t.mood?.toLowerCase() === track.mood.toLowerCase()) s += 0.5;
+    return s;
+  };
+  return ((data ?? []) as unknown as Track[])
+    .map((t) => ({ t, s: score(t) }))
+    .filter(({ s }) => s >= 1)
+    .sort((a, b) => b.s - a.s || b.t.plays - a.t.plays)
+    .slice(0, limit)
+    .map(({ t }) => t);
+}
+
+/** Todas las versiones de un beat (la primera y las que cuelgan de ella), de la más vieja a la más nueva. */
+export async function getVersions(rootId: string) {
+  const { data, error } = await supabase
+    .from("tracks")
+    .select(`${TRACK_COLUMNS},version_of,version_label`)
+    .or(`id.eq.${rootId},version_of.eq.${rootId}`)
+    .order("created_at", { ascending: true });
+  if (error && /version_of|version_label/.test(error.message)) return [];
+  fail(error);
+  return (data ?? []) as unknown as Track[];
+}
+
+/** Qué @usuarios de una lista existen en MUTE (para enlazar los créditos solo a perfiles reales). */
+export async function existingUsernames(usernames: string[]) {
+  const list = [...new Set(usernames.map((u) => u.toLowerCase()))].filter(Boolean).slice(0, 12);
+  if (!list.length) return new Set<string>();
+  const { data, error } = await supabase.from("profiles").select("username").in("username", list);
+  fail(error);
+  return new Set((data ?? []).map((p) => (p.username as string).toLowerCase()));
+}
+
+/** ¿Otro tema (por ejemplo, otra versión) usa esta misma tapa? Así no se borra al borrar uno. */
+export async function coverUsedElsewhere(coverPath: string, exceptId: string) {
+  const { count, error } = await supabase
+    .from("tracks")
+    .select("id", { count: "exact", head: true })
+    .eq("cover_path", coverPath)
+    .neq("id", exceptId);
+  if (error) return true; // ante la duda, no se borra
+  return (count ?? 0) > 0;
 }

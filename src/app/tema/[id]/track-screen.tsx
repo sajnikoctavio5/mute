@@ -27,6 +27,10 @@ import { Comments } from "@/components/tracks/comments";
 import { useAddToPlaylist } from "@/components/playlists/playlist-picker";
 import { MARKS_ROW, WaveMarkLines, WaveMarks } from "@/components/tracks/wave-marks";
 import { Cover } from "@/components/tracks/cover";
+import { FeedbackFaders } from "@/components/tracks/feedback-faders";
+import { SimilarTracks } from "@/components/tracks/similar-tracks";
+import { CreditsList } from "@/components/tracks/credits";
+import { VersionsAB } from "@/components/tracks/versions-ab";
 import { peekCover, SharedCover } from "@/components/tracks/shared-cover";
 import { StarsInput } from "@/components/tracks/stars";
 import { EmptyState, ErrorState } from "@/components/tracks/states";
@@ -40,7 +44,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { TrackScreenSkeleton } from "@/components/tracks/screen-skeleton";
 import { formatNumber, formatStars, formatTime, friendlyError, timeAgo } from "@/lib/format";
-import { getComments, getTrack } from "@/lib/queries";
+import { coverUsedElsewhere, getComments, getTrack } from "@/lib/queries";
 import type { Comment } from "@/lib/types";
 import { shareLink } from "@/lib/share";
 import { useAsync } from "@/lib/use-async";
@@ -132,7 +136,8 @@ export function TrackScreen() {
       await deleteTrack(track.id);
       // Limpieza de archivos (el dueño en su carpeta; un admin puede borrar en cualquiera).
       await removeOwnFile("audio", track.audio_path, uid, !isOwner && isAdmin);
-      await removeOwnFile("covers", track.cover_path, uid, !isOwner && isAdmin);
+      if (track.cover_path && !(await coverUsedElsewhere(track.cover_path, track.id)))
+        await removeOwnFile("covers", track.cover_path, uid, !isOwner && isAdmin);
       toast.success("Tema borrado.");
       router.replace(isOwner ? "/perfil" : "/");
     } catch (err) {
@@ -356,6 +361,10 @@ export function TrackScreen() {
                     </div>
                   )}
                 </div>
+
+                {/* ---------- Versiones (A/B) y créditos ---------- */}
+                <VersionsAB track={track} isOwner={isOwner} />
+                <CreditsList credits={track.credits ?? []} />
                 </div>
                 )}
               </div>
@@ -364,6 +373,7 @@ export function TrackScreen() {
             {/* ---------- Comentarios (en compu, alineados con la columna de datos) ---------- */}
             <section id="comentarios" className="flex scroll-mt-20 flex-col gap-5 sm:gap-8 lg:pl-[calc(360px+3rem)]">
               <SectionHeader label="Feedback" title="Comentarios" />
+              <FeedbackFaders comments={comments.data ?? []} />
               <Comments
                 trackId={track.id}
                 list={comments}
@@ -375,6 +385,9 @@ export function TrackScreen() {
                 }}
               />
             </section>
+
+            {/* ---------- Temas parecidos ---------- */}
+            <SimilarTracks track={track} />
 
             {/* Portada a pantalla completa */}
             <Dialog open={zoom} onOpenChange={setZoom}>

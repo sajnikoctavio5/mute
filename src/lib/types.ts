@@ -23,7 +23,16 @@ export type Track = {
   is_private?: boolean;
   created_at: string;
   profile: ProfileLite | null;
+  /** Créditos opcionales (producción, voz, mezcla…). Faltan si la base todavía no tiene la columna. */
+  credits?: Credit[];
+  /** Si es una versión nueva (v2…), el id de la primera versión. */
+  version_of?: string | null;
+  version_label?: string | null;
 };
+
+export type CreditRole = "produccion" | "voz" | "mezcla" | "master" | "letra" | "otro";
+/** Un crédito: con `username` enlaza a un perfil de MUTE (@); con `name`, alguien sin cuenta. */
+export type Credit = { role: CreditRole; username?: string; name?: string };
 
 /** Perfil público: SIN la columna city (es privada). */
 export type Profile = ProfileLite & {

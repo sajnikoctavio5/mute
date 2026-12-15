@@ -48,6 +48,8 @@ export function friendlyError(err: unknown) {
   const msg = (err instanceof Error ? err.message : e?.message) ?? String(err);
   const code = e?.code ?? "";
   if (msg.includes("rate_limit")) return "Vas muy rápido, esperá un ratito.";
+  if (msg.includes("version_invalida")) return "Esa versión no es válida: tiene que ser de un tema tuyo.";
+  if (/credits|version_of|version_label/.test(msg) && /column|schema cache|PGRST204|does not exist/i.test(msg + code)) return "Los créditos y versiones todavía no están activados en la base.";
   if (/is_private/.test(msg)) return "Los temas privados todavía no están activados en la base.";
   if (msg.includes("playlist_limit")) return msg.split("playlist_limit: ")[1] ?? "Llegaste al máximo de playlists.";
   if (msg.includes("playlist_tracks_pkey")) return "Ese tema ya está en la playlist.";
@@ -66,6 +68,7 @@ export function friendlyError(err: unknown) {
   }
   if (code === "42501" || /row-level security|permission denied/i.test(msg))
     return "No podés hacer eso (puede que esta persona te haya bloqueado).";
+  if (/tracks_credits/.test(msg)) return "Revisá los créditos: hasta 12.";
   if (code === "23514" || /violates check constraint/i.test(msg)) return "Revisá los datos: algún campo no es válido.";
   if (/exceeded the maximum allowed size|Payload too large|too large/i.test(msg)) return "El archivo es muy pesado.";
   if (/mime type|invalid_mime/i.test(msg)) return "Ese tipo de archivo no está permitido.";
