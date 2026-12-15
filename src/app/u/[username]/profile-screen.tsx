@@ -453,7 +453,7 @@ function GridTile({ track, index, queue }: { track: Track; index: number; queue:
         onPointerLeave={preview.onPointerLeave}
       >
         {pt.coverUrl ? (
-          <Cover src={pt.coverUrl} alt="" className="size-full rounded-none border-0 transition-transform duration-300 group-hover:scale-[1.03]" />
+          <Cover src={pt.coverUrl} alt="" className="size-full rounded-none border-0 transition-opacity duration-150 group-hover:opacity-90" />
         ) : (
           <div className="flex size-full flex-col gap-1.5 p-2.5 sm:gap-2.5 sm:p-4">
             <span className="data truncate text-[9px] text-muted-foreground uppercase sm:text-[10px]">
@@ -478,7 +478,7 @@ function GridTile({ track, index, queue }: { track: Track; index: number; queue:
       {/* Se escucha sin entrar al tema */}
       <PlayButton
         size="sm"
-        className="absolute right-1.5 bottom-1.5 size-7 sm:right-2 sm:bottom-2 sm:size-9 [&_svg]:size-3 sm:[&_svg]:size-3.5"
+        className={cn("absolute right-1.5 bottom-1.5 size-7 sm:right-2 sm:bottom-2 sm:size-9 [&_svg]:size-3 sm:[&_svg]:size-3.5", !isCurrent && "bg-black/60 hover:bg-primary group-hover:bg-primary")}
         playing={playing}
         label={playing ? `Pausar ${track.title}` : `Reproducir ${track.title}`}
         onClick={() => playOrToggle(pt, queue)}

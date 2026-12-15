@@ -204,7 +204,7 @@ export function FeedPost({
             <Headphones className="size-3.5" strokeWidth={1.5} /> {formatNumber(track.plays)}
           </span>
           <span className="flex items-center gap-1">
-            <Star className="size-3.5" strokeWidth={1.5} /> {formatStars(track.avg_stars)}
+            <Star className="size-3.5" strokeWidth={1.5} /> {formatStars(track.avg_stars, track.ratings_count)}
           </span>
         </div>
       </div>

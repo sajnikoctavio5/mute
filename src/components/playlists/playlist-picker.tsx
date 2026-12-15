@@ -89,7 +89,7 @@ function PickerSheet({ track, onClose }: { track: PlayerTrack | null; onClose: (
                 className={row}
                 onClick={() => {
                   playNext(track);
-                  toast.success(current ? "Suena después del tema actual." : "Sonando.");
+                  toast.success(current ? "Suena después del tema actual" : "Sonando");
                   onClose();
                 }}
               >

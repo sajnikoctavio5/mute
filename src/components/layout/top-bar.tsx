@@ -29,7 +29,7 @@ export function TopBar({ back, title, right }: { back?: boolean; title?: string;
       className="sticky top-0 z-30 border-b border-transparent bg-background/90 backdrop-blur-md"
       style={{ paddingTop: "env(safe-area-inset-top)" }}
     >
-      <div className="mx-auto flex h-16 max-w-3xl items-center justify-between gap-3 px-gutter lg:max-w-none lg:px-8">
+      <div className="relative mx-auto flex h-16 max-w-3xl items-center justify-between gap-3 px-gutter lg:max-w-none lg:px-8">
         {back ? (
           <button
             type="button"
@@ -53,7 +53,16 @@ export function TopBar({ back, title, right }: { back?: boolean; title?: string;
             </Link>
           </>
         )}
-        {title && <span className="section-label truncate">{title}</span>}
+        {title && (
+          <span
+            className={cn(
+              "section-label truncate py-1 leading-normal",
+              back && "pointer-events-none absolute inset-x-0 mx-auto w-fit max-w-[50%] lg:static lg:mx-0 lg:max-w-none",
+            )}
+          >
+            {title}
+          </span>
+        )}
         {right ?? (
           <button
             type="button"

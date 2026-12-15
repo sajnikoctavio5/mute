@@ -103,7 +103,7 @@ export default function CompletarPerfilPage() {
 
   function pickFile(file: File | undefined) {
     if (!file) return;
-    if (!file.type.startsWith("image/")) return toast.error("Elegí una imagen.");
+    if (!file.type.startsWith("image/")) return toast.error("Elegí una imagen");
     setCropSrc(URL.createObjectURL(file));
   }
 
@@ -150,7 +150,7 @@ export default function CompletarPerfilPage() {
       if (error) throw error;
       if (newAvatar && me?.avatar_url && me.avatar_url !== nextAvatar) await removeOwnFile("covers", me.avatar_url, uid);
       await refreshMe();
-      toast.success(me ? "Perfil actualizado." : "¡Listo! Ya sos parte de MUTE.");
+      toast.success(me ? "Perfil actualizado" : "Listo, ya sos parte de MUTE");
       // Si venías de publicar algo (un tema, un posteo), volvés ahí.
       router.replace(readNext() ?? `/u/${username}`);
     } catch (err) {

@@ -124,7 +124,7 @@ export function TrackScreen() {
       await rateTrack(track.id, uid, stars);
       const stats = await getTrackStats(track.id);
       if (stats) setData((t) => (t ? { ...t, ...stats } : t));
-      toast.success(prev == null ? "¡Gracias por calificar!" : "Calificación actualizada.");
+      toast.success(prev == null ? "Gracias por calificar" : "Calificación actualizada");
     } catch (err) {
       mine.setData((m) => ({ liked: m?.liked ?? false, stars: prev }));
       toast.error(friendlyError(err));
@@ -139,7 +139,7 @@ export function TrackScreen() {
       await removeOwnFile("audio", track.audio_path, uid, !isOwner && isAdmin);
       if (track.cover_path && !(await coverUsedElsewhere(track.cover_path, track.id)))
         await removeOwnFile("covers", track.cover_path, uid, !isOwner && isAdmin);
-      toast.success("Tema borrado.");
+      toast.success("Tema borrado");
       router.replace(isOwner ? "/perfil" : "/");
     } catch (err) {
       toast.error(friendlyError(err));
@@ -363,7 +363,7 @@ export function TrackScreen() {
                   <div className="flex flex-col gap-1.5">
                     <span className="section-label">Puntaje</span>
                     <span className="data text-lg font-medium">
-                      {formatStars(track.avg_stars)}
+                      {formatStars(track.avg_stars, track.ratings_count)}
                       <span className="text-xs text-muted-foreground"> / 5 · {formatNumber(track.ratings_count)} votos</span>
                     </span>
                   </div>

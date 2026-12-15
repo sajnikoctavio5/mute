@@ -33,7 +33,7 @@ export default function ClavePage() {
     const { error } = await supabase.auth.updateUser({ password });
     setBusy(false);
     if (error) return setError(friendlyError(error));
-    toast.success("Listo, ya tenés contraseña nueva.");
+    toast.success("Listo, ya tenés contraseña nueva");
     router.replace("/");
   }
 

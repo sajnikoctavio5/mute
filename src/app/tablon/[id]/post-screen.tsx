@@ -98,7 +98,7 @@ export function PostScreen() {
       setBody("");
       setTrackId(null);
       setComposing(false);
-      toast.success(p?.kind === "otro" ? "Respuesta enviada." : "¡Te postulaste!");
+      toast.success(p?.kind === "otro" ? "Respuesta enviada" : "Te postulaste");
       replies.reload();
     } catch (err) {
       toast.error(friendlyError(err));
@@ -112,7 +112,7 @@ export function PostScreen() {
     try {
       await updatePost(p.id, { closed: !p.closed });
       post.setData((x) => (x ? { ...x, closed: !x.closed } : x));
-      toast.success(p.closed ? "Lo reabriste." : "Marcado como resuelto. ¡Bien ahí!");
+      toast.success(p.closed ? "Lo reabriste" : "Marcado como resuelto. Bien ahí.");
     } catch (err) {
       toast.error(friendlyError(err));
     }
@@ -122,7 +122,7 @@ export function PostScreen() {
     if (!p) return;
     try {
       await deletePost(p.id);
-      toast.success("Posteo borrado.");
+      toast.success("Posteo borrado");
       router.replace("/tablon");
     } catch (err) {
       toast.error(friendlyError(err));

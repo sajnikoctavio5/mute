@@ -117,7 +117,7 @@ export function PlaylistScreen() {
         uid,
         !isOwner && isAdmin,
       );
-      toast.success("Playlist borrada.");
+      toast.success("Playlist borrada");
       router.replace("/playlists");
     } catch (err) {
       toast.error(friendlyError(err));

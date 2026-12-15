@@ -70,7 +70,7 @@ export default function BetaPage() {
 
         {sent ? (
           <section className="flex flex-col items-start gap-4 rounded-lg border border-border bg-card p-5">
-            <h2 className="text-subtitle font-semibold">¡Gracias! Nos llegó.</h2>
+            <h2 className="text-subtitle font-semibold">Gracias, nos llegó</h2>
             <p className="text-muted-foreground">Cada mensaje nos ayuda a mejorar la app para toda la escena.</p>
             <Button variant="outline" onClick={() => setSent(false)}>
               Mandar otro

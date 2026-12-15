@@ -88,7 +88,7 @@ export default function EntrarPage() {
           if (/Email not confirmed/i.test(error.message)) setNeedsConfirm(true);
           throw error;
         }
-        toast.success("¡Hola de nuevo!");
+        toast.success("Hola de nuevo");
       }
     } catch (err) {
       setError(friendlyError(err));

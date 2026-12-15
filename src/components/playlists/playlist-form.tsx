@@ -102,7 +102,7 @@ export function PlaylistForm({
       } else {
         id = await createPlaylist(uid, data);
       }
-      toast.success(playlist ? "Playlist actualizada." : "Playlist creada.");
+      toast.success(playlist ? "Playlist actualizada" : "Playlist creada");
       onSaved(id);
       onOpenChange(false);
     } catch (err) {
@@ -149,7 +149,7 @@ export function PlaylistForm({
                       const f = e.target.files?.[0];
                       if (!f) return;
                       if (f.size > 12 * 1024 * 1024)
-                        return toast.error("La imagen es muy pesada.");
+                        return toast.error("La imagen es muy pesada");
                       setFile(f);
                       setDropCover(false);
                       setPreview(URL.createObjectURL(f));

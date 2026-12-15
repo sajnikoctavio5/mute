@@ -53,7 +53,7 @@ export default function PostearPage() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (draft) toast.success("Recuperamos el posteo que dejaste escrito.");
+    if (draft) toast.success("Recuperamos el posteo que dejaste escrito");
   }, [draft]);
 
   async function submit(e: FormEvent) {
@@ -77,7 +77,7 @@ export default function PostearPage() {
       } catch {
         /* no pasa nada */
       }
-      toast.success("Posteado en el tablón.");
+      toast.success("Posteado en el tablón");
       router.replace(`/tablon/${id}`);
     } catch (err) {
       toast.error(friendlyError(err));

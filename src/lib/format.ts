@@ -22,8 +22,8 @@ export function timeAgo(iso: string) {
   return new Date(iso).toLocaleDateString("es-AR", { day: "numeric", month: "short" });
 }
 
-export function formatStars(avg: number | null | undefined) {
-  if (avg == null) return "—";
+export function formatStars(avg: number | null | undefined, count?: number | null) {
+  if (avg == null || count === 0) return "—";
   return Number(avg).toLocaleString("es-AR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 }
 

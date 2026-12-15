@@ -774,7 +774,7 @@ function Swatch({ hex, label, active, onClick }: { hex: string; label: string; a
       title={label}
       className={cn(
         "size-8 shrink-0 rounded-xs border transition-transform",
-        active ? "scale-110 border-chip ring-2 ring-primary ring-offset-2 ring-offset-popover" : "border-border hover:scale-105",
+        active ? "border-chip ring-2 ring-primary ring-offset-2 ring-offset-popover" : "border-border hover:border-wave",
       )}
       style={{ background: hex }}
     />
@@ -1063,7 +1063,7 @@ export function CoverMaker({
     try {
       setCustom(saveCustomIcon(ic));
     } catch {
-      toast.error("No se pudo guardar el ícono en este navegador.");
+      toast.error("No se pudo guardar el ícono en este navegador");
       return;
     }
     set({ icon: ic.id });
