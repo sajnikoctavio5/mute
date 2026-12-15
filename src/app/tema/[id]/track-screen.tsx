@@ -321,7 +321,7 @@ export function TrackScreen() {
                 ) : (
                 <div role="tabpanel" id="panel-escuchar" aria-labelledby="tab-escuchar" className="flex flex-col gap-7">
                 {/* ---------- Acciones ---------- */}
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-2 lg:@split:grid-cols-4">
                   <LikePad liked={liked} count={track.likes_count} onPress={() => requireAccount("like", toggleLike)} className="justify-center" />
                   <Button variant="outline" onClick={() => shareLink(track.title, `/tema/${track.id}`)}>
                     <Share2 strokeWidth={1.5} /> Compartir
