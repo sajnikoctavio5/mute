@@ -31,7 +31,8 @@ Nombre: **MUTE** (antes "Mismo Palo", ya no se usa). Logo: palabra **MUTE** + un
 | Barras de onda inactivas / bordes de tags | `#3A3A3F` |
 
 ### Tipografías
-- **Títulos y logo**: *Archivo* (variable), **ancho expandido** (`font-stretch: 125%`), peso 800–900, mayúsculas, letter-spacing negativo (≈ -0.02em).
+- **Logo, frase de Inicio y tapas tipográficas**: *Archivo* (variable), **ancho expandido** (`font-stretch: 125%`, utilidad `font-display-expanded`). La frase de Inicio va en minúscula, peso 700.
+- **Títulos de interfaz** (páginas, secciones, hojas, títulos de temas): *Instrument Sans* 600, en minúscula, tracking -0.02em (utilidad `font-heading`). Decidido con Octa el 15/12/2026 para que no parezca hecho por IA.
 - **Texto**: *Instrument Sans* (variable).
 - **Datos** (BPM, tonalidad, tiempos, contadores): *JetBrains Mono*.
 - Se cargan con `next/font/google` en `src/app/layout.tsx`.
@@ -41,7 +42,9 @@ Nombre: **MUTE** (antes "Mismo Palo", ya no se usa). Logo: palabra **MUTE** + un
 - Íconos de línea finos (usar `lucide-react` o SVG propios). Radios chicos (4–10 px).
 - Detalles tipo **estudio / DAW**: forma de onda con barras que se pintan de naranja al avanzar, datos en mono, tags con borde.
 - Botón play: círculo naranja con triángulo blanco.
-- Etiquetas de sección en mayúsculas chicas, gris, con letter-spacing amplio.
+- Etiquetas de sección chicas, grises y en minúscula (utilidad `section-label`, Instrument Sans 13 px). El mono queda para los datos. Nada de títulos con la última palabra en naranja.
+- El naranja va solo al play, al progreso de la onda, al like encendido, al #1 del ranking y a la acción principal. Listas y feed sin tarjetas con borde: filas y líneas finas.
+- "Ficha de estudio" en `/tema/[id]`: estilo · mood · bpm · tono en mono, en una grilla con líneas finas.
 - Portada en la página del tema: ~80% del ancho (máx. ~340 px), centrada; al tocarla se ve a pantalla completa.
 - Reproductor mini fijo abajo (encima de la barra de navegación): portada, título, @usuario, play, siguiente; debajo una barra **arrastrable con el dedo** con tiempo a cada lado (la bolita crece y se pone naranja al arrastrar).
 - Barra de navegación inferior: Inicio · Buscar · [+ Subir, botón naranja] · Postear · Perfil.
