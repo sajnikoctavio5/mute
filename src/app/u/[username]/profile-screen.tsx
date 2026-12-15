@@ -242,7 +242,7 @@ export function ProfileScreen() {
               <div className="flex flex-col gap-1.5">
                 <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
                   <h1 className="text-[17px] leading-tight font-semibold break-words">{name}</h1>
-                  {p.role && <span className="section-label text-primary">{roleLabel[p.role]}</span>}
+                  {p.role && <span className="section-label">{roleLabel[p.role]}</span>}
                 </div>
                 {/* En lugar de la bio: los links que la persona cargó (solo la palabra) */}
                 {links.length > 0 && (
