@@ -155,7 +155,7 @@ export function TrackScreen() {
           track ? (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="icon" aria-label="Más opciones">
+                <Button variant="ghost" size="icon" className="-mx-2 text-chip" aria-label="Más opciones">
                   <MoreHorizontal strokeWidth={1.5} />
                 </Button>
               </DropdownMenuTrigger>
@@ -390,10 +390,17 @@ export function TrackScreen() {
                 <div className="flex items-center justify-between gap-4 border-y border-border py-4">
                   <div className="flex flex-col gap-1.5">
                     <span className="section-label">Puntaje</span>
-                    <span className="data text-lg font-medium">
-                      {formatStars(track.avg_stars, track.ratings_count)}
-                      <span className="text-xs text-muted-foreground"> / 5 · {formatNumber(track.ratings_count)} votos</span>
-                    </span>
+                    {track.ratings_count > 0 ? (
+                      <span className="data text-lg font-medium">
+                        {formatStars(track.avg_stars, track.ratings_count)}
+                        <span className="text-xs text-muted-foreground">
+                          {" "}
+                          / 5 · {formatNumber(track.ratings_count)} {track.ratings_count === 1 ? "voto" : "votos"}
+                        </span>
+                      </span>
+                    ) : (
+                      <span className="text-sm text-muted-foreground">Sin votos todavía</span>
+                    )}
                   </div>
                   {isOwner ? (
                     <span className="text-right text-xs text-muted-foreground">Tu tema: lo califican los demás</span>

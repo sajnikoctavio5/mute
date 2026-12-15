@@ -147,7 +147,7 @@ export function PostScreen() {
           p ? (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="icon" aria-label="Más opciones">
+                <Button variant="ghost" size="icon" className="-mx-2 text-chip" aria-label="Más opciones">
                   <MoreHorizontal strokeWidth={1.5} />
                 </Button>
               </DropdownMenuTrigger>

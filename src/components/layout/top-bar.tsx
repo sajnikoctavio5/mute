@@ -11,7 +11,7 @@ import { useAsync } from "@/lib/use-async";
 import { cn } from "@/lib/utils";
 
 const iconButton =
-  "relative flex size-10 items-center justify-center rounded-md border border-border text-chip transition-colors hover:border-wave hover:bg-card";
+  "relative -mx-2 flex size-10 items-center justify-center rounded-md text-chip transition-colors hover:bg-card";
 
 /**
  * Barra superior. En Inicio muestra el logo; en las demás, flecha para volver.
@@ -37,7 +37,7 @@ export function TopBar({ back, title, right }: { back?: boolean; title?: string;
             className={iconButton}
             onClick={() => (window.history.length > 1 ? router.back() : router.push("/"))}
           >
-            <ArrowLeft className="size-[18px]" strokeWidth={1.5} />
+            <ArrowLeft className="size-5" strokeWidth={1.5} />
           </button>
         ) : (
           <>
@@ -70,9 +70,9 @@ export function TopBar({ back, title, right }: { back?: boolean; title?: string;
             className={cn(iconButton, "lg:hidden")}
             onClick={() => requireAccount("notificaciones", () => router.push("/notificaciones"))}
           >
-            <Bell className="size-[18px]" strokeWidth={1.5} />
+            <Bell className="size-5" strokeWidth={1.5} />
             {count > 0 && (
-              <span className="data absolute -top-1.5 -right-1.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-xs bg-primary px-1 text-[10px] font-medium text-white">
+              <span className="data absolute top-1 right-0.5 flex h-4 min-w-4 items-center justify-center rounded-xs bg-primary px-1 text-[10px] font-medium text-white">
                 {count > 99 ? "99+" : count}
               </span>
             )}
