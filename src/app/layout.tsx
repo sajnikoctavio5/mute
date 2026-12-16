@@ -5,6 +5,7 @@ import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
 import { AppShell } from "@/components/layout/app-shell";
 import { Intro, introScript } from "@/components/intro/intro";
+import { sideNavScript } from "@/lib/side-nav-state";
 import { cn } from "@/lib/utils";
 
 // Títulos y logo: Archivo variable con eje de ancho (wdth) para usar 125% (expandido)
@@ -71,6 +72,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: introScript }} />
+        <script dangerouslySetInnerHTML={{ __html: sideNavScript }} />
       </head>
       <body className="flex min-h-full flex-col bg-background font-sans text-foreground">
         <Intro />
