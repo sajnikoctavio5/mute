@@ -91,7 +91,9 @@ export default function CarritoPage() {
       <main className="mx-auto flex w-full max-w-xl flex-col gap-8 px-gutter pt-6 pb-12">
         <header className="flex flex-col gap-3">
           <h1 className="font-heading text-title">Tu carrito</h1>
-          <p className="text-lead text-muted-foreground">Lo que elegiste para comprar. Se paga por productor, con Mercado Pago.</p>
+          <p className="text-lead text-muted-foreground">Lo que elegiste para comprar. Se paga por productor, con Mercado Pago: tarjeta de crédito o débito,
+            dinero en cuenta o efectivo en Rapipago y Pago Fácil.
+          </p>
         </header>
 
         {cart.loading && <TrackCardSkeleton />}

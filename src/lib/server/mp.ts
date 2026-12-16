@@ -206,6 +206,8 @@ export async function createCheckout(buyer: { id: string; email?: string | null 
         currency_id: "ARS",
       })),
       marketplace_fee: fee,
+      // Todos los medios habilitados (tarjetas, dinero en cuenta, efectivo); hasta 12 cuotas si el banco las da.
+      payment_methods: { excluded_payment_types: [], excluded_payment_methods: [], installments: 12 },
       external_reference: order.id,
       payer: buyer.email ? { email: buyer.email } : undefined,
       back_urls: { success: back, pending: back, failure: back },
