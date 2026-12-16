@@ -312,11 +312,11 @@ export function ProfileScreen() {
               {isMe && (
                 <div className="-mx-gutter flex gap-5 overflow-x-auto px-gutter pt-2 pb-1 scrollbar-none">
                   {[
+                    { label: "Estadísticas", icon: ChartColumn, href: "/estadisticas" },
+                    { label: "Compras", icon: Package, href: "/compras" },
                     { label: "Subir", icon: Plus, href: "/subir" },
                     { label: "Playlists", icon: ListMusic, href: "/playlists" },
-                    { label: "Estadísticas", icon: ChartColumn, href: "/estadisticas" },
                     { label: "Carrito", icon: ShoppingCart, href: "/carrito" },
-                    { label: "Compras", icon: Package, href: "/compras" },
                     { label: "Cobros", icon: Wallet, href: "/vender" },
                     { label: "Guardados", icon: CloudDownload, href: "/guardados" },
                     { label: "Avisos", icon: Bell, href: "/notificaciones" },

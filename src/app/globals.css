@@ -3,6 +3,8 @@
 @import "shadcn/tailwind.css";
 
 @custom-variant dark (&:is(.dark *));
+/* Menú lateral achicado a solo íconos (compu). La clase la pone src/lib/side-nav-state.ts */
+@custom-variant navmini (&:where(.nav-mini *));
 
 /*
   MUTE — sistema visual (ver CLAUDE.md, sección 2).
@@ -84,6 +86,9 @@
     --sidebar-w: 248px;
     --queue-w: 320px;
     --section: 5.5rem;
+  }
+  :root.nav-mini {
+    --sidebar-w: 72px;
   }
 }
 
