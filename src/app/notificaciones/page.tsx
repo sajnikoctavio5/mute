@@ -198,7 +198,7 @@ export default function NotificacionesPage() {
         ) : (
           sections.map((sec) => (
             <section key={sec.title} className="border-b border-border pb-2 last:border-b-0">
-              <h2 className="px-gutter pt-5 pb-2 font-heading text-base">{sec.title.toLowerCase()}</h2>
+              <h2 className="section-label px-gutter pt-5 pb-2">{sec.title}</h2>
               <ul className="flex flex-col">
                 {sec.rows.map((row, i) => {
                   const n = row.items[0];
