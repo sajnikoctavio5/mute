@@ -7,6 +7,7 @@ import { toast } from "sonner";
 
 import { useAccountGate } from "@/components/auth/account-gate";
 import { SynthPanel } from "@/components/decor/synth-panel";
+import { InstallAppBanner } from "@/components/layout/install-app";
 import { TopBar } from "@/components/layout/top-bar";
 import { LogoStamp } from "@/components/mute/logo";
 import { ChipButton } from "@/components/mute/tag";
@@ -370,6 +371,7 @@ export default function HomePage() {
     <>
       <TopBar />
       <main className="mx-auto flex w-full max-w-3xl flex-col px-gutter pt-6 md:pt-12 lg:max-w-6xl lg:px-8 lg:pt-10">
+        <InstallAppBanner />
         {/* ---------- Portada ---------- */}
         <section className="flex flex-col pb-8 lg:pb-12">
           <h1 className="font-display-expanded text-[2.125rem] leading-[1.02] font-bold tracking-[-0.035em] normal-case sm:text-5xl lg:text-6xl">

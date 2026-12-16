@@ -6,6 +6,7 @@ import "./globals.css";
 import { AppShell } from "@/components/layout/app-shell";
 import { Intro, introScript } from "@/components/intro/intro";
 import { sideNavScript } from "@/lib/side-nav-state";
+import splashScreens from "@/lib/splash-screens.json";
 import { cn } from "@/lib/utils";
 
 // Títulos y logo: Archivo variable con eje de ancho (wdth) para usar 125% (expandido)
@@ -51,7 +52,9 @@ export const metadata: Metadata = {
     // La imagen sale de app/opengraph-image.tsx; cada tema y perfil tiene la suya.
   },
   twitter: { card: "summary_large_image" },
-  appleWebApp: { capable: true, title: "MUTE", statusBarStyle: "black-translucent" },
+  // iPhone: se abre a pantalla completa, sin barra de Safari, con pantalla de carga propia
+  // (las imágenes de public/splash se generan con scripts/pwa-assets.mjs).
+  appleWebApp: { capable: true, title: "MUTE", statusBarStyle: "black-translucent", startupImage: splashScreens },
   formatDetection: { telephone: false },
 };
 
