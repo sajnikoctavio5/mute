@@ -6,44 +6,54 @@
 
 /*
   MUTE — sistema visual (ver CLAUDE.md, sección 2).
+  Dirección "sinte analógico" (16/12/2026): colores secos y cálidos como un panel viejo
+  (Minimoog, TR-808, Juno, MS-20), sin brillos. Rótulos tipo serigrafía de panel.
   Los componentes de shadcn/ui usan nombres propios (primary, muted, accent…):
   acá esos nombres apuntan a la paleta de MUTE, así todo queda con la misma identidad.
 
   Equivalencias rápidas:
-    naranja MUTE  #FF4D2D → primary      (bg-primary, text-primary)
-    texto gris    #8E8E93 → muted-foreground
-    tarjetas      #1C1C1E → card
-    bordes        #2E2E32 → border / line
-    elevado       #242427 → elevated / muted / accent (fondos al pasar el mouse)
-    chips claros  #E5E5EA → chip / secondary
-    onda inactiva #3A3A3F → wave
-    verde señal   #3DDC84 → signal       (SOLO "nuevo" o "en vivo", identidad B)
+    carbón cálido   #141310 → background
+    panel           #1B1A17 → card
+    divisiones      #2D2A25 → border / line
+    elevado         #23211D → elevated / muted / accent
+    naranja quemado #E4572E → primary      (play, progreso, like, #1, acción principal)
+    crema de panel  #E3DCCB → chip / secondary / panel (tags activos, BPM, franjas claras)
+    texto           #ECE7DC → foreground
+    texto gris      #918B7F → muted-foreground
+    onda inactiva   #3B3832 → wave
+    verde LED       #8DBF6A → signal       (SOLO "nuevo" o "en vivo")
 */
 
 :root {
-  --background: #121212;
-  --foreground: #f5f5f7;
-  --card: #1c1c1e;
-  --card-foreground: #f5f5f7;
-  --popover: #1c1c1e;
-  --popover-foreground: #f5f5f7;
-  --primary: #ff4d2d;
+  --background: #141310;
+  --foreground: #ece7dc;
+  --card: #1b1a17;
+  --card-foreground: #ece7dc;
+  --popover: #1b1a17;
+  --popover-foreground: #ece7dc;
+  --primary: #e4572e;
   --primary-foreground: #ffffff;
-  --primary-press: #e8432a;
-  --secondary: #e5e5ea;
-  --secondary-foreground: #121212;
-  --muted: #242427;
-  --muted-foreground: #8e8e93;
-  --accent: #242427;
-  --accent-foreground: #f5f5f7;
-  --destructive: #e5484d;
-  --border: #2e2e32;
-  --input: #2e2e32;
-  --ring: #ff4d2d;
-  --elevated: #242427;
-  --chip: #e5e5ea;
-  --wave: #3a3a3f;
-  --signal: #3ddc84;
+  --primary-press: #c9481f;
+  --secondary: #e3dccb;
+  --secondary-foreground: #141310;
+  --muted: #23211d;
+  --muted-foreground: #918b7f;
+  --accent: #23211d;
+  --accent-foreground: #ece7dc;
+  --destructive: #d8473a;
+  --border: #2d2a25;
+  --input: #2d2a25;
+  --ring: #e4572e;
+  --elevated: #23211d;
+  --chip: #e3dccb;
+  --wave: #3b3832;
+  --signal: #8dbf6a;
+  /* Crema de panel (franjas claras tipo 808/Juno) y su tinta */
+  --panel: #e3dccb;
+  --panel-ink: #1a1916;
+  /* Tecla de sinte: cara y sombra inferior (sin brillos, solo volumen) */
+  --key: #2a2823;
+  --key-edge: #0d0c0a;
   --radius: 0.5rem;
 
   /* Layout */
@@ -108,6 +118,10 @@
   --color-chip: var(--chip);
   --color-wave: var(--wave);
   --color-signal: var(--signal);
+  --color-panel: var(--panel);
+  --color-panel-ink: var(--panel-ink);
+  --color-key: var(--key);
+  --color-key-edge: var(--key-edge);
 
   /* ---------- Tipografías (variables de next/font en layout.tsx) ---------- */
   --font-display: var(--font-archivo), "Arial Narrow", sans-serif;
@@ -178,14 +192,63 @@
   text-transform: none;
 }
 
-/* Etiquetas de sección: chicas, grises, en minúscula. El mono queda para los datos. */
+/* Etiquetas de sección y rótulos: serigrafía de panel de sinte (como "CUTOFF" o "DECAY" arriba de una perilla).
+   Mono chico, en mayúscula, con aire entre letras. line-height 1.3 para no cortar tildes con truncate. */
 @utility section-label {
-  font-family: var(--font-sans);
-  font-size: 0.8125rem;
+  font-family: var(--font-mono);
+  font-size: 0.6875rem;
   line-height: 1.3;
   font-weight: 500;
-  letter-spacing: 0;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
   color: var(--muted-foreground);
+}
+
+/* Igual que section-label pero más chico: rótulos de controles, LEDs y datos al pie. */
+@utility panel-label {
+  font-family: var(--font-mono);
+  font-size: 0.625rem;
+  line-height: 1.3;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+
+/* División de panel: línea fina con dos marcas en las puntas, como los cortes de un frente de sinte. */
+@utility panel-rule {
+  position: relative;
+  border-top: 1px solid var(--border);
+  &::before,
+  &::after {
+    content: "";
+    position: absolute;
+    top: -3px;
+    width: 1px;
+    height: 5px;
+    background: var(--wave);
+  }
+  &::before {
+    left: 0;
+  }
+  &::after {
+    right: 0;
+  }
+}
+
+/* Tecla tipo caja de ritmos: cara plana con un borde inferior más grueso que se hunde al tocar. */
+@utility key-face {
+  background: var(--key);
+  border: 1px solid var(--border);
+  border-bottom-width: 3px;
+  border-bottom-color: var(--key-edge);
+  transition:
+    transform 80ms ease-out,
+    border-bottom-width 80ms ease-out;
+  &:active {
+    transform: translateY(2px);
+    border-bottom-width: 1px;
+  }
 }
 
 /* Datos: BPM, tonalidad, tiempos, contadores */
@@ -222,7 +285,7 @@
     inset: 0;
     z-index: -1;
     pointer-events: none;
-    opacity: 0.045;
+    opacity: 0.05;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
     background-size: 180px 180px;
   }

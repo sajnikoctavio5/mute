@@ -53,10 +53,10 @@ export default async function Image({ params }: { params: Promise<{ username: st
                 width: AV,
                 height: AV,
                 background: BRAND.grafito,
-                border: "1px solid #2E2E32",
+                border: "1px solid #2D2A25",
                 borderRadius: 10,
                 fontSize: 110,
-                color: "#8E8E93",
+                color: "#918B7F",
               }}
             >
               {initials}

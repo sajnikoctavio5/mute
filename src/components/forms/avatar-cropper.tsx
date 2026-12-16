@@ -55,7 +55,7 @@ export function AvatarCropper({
               onCropChange={setCrop}
               onZoomChange={setZoom}
               onCropComplete={onComplete}
-              style={{ cropAreaStyle: { border: "1px solid #FF4D2D", color: "rgba(18,18,18,0.72)" } }}
+              style={{ cropAreaStyle: { border: "1px solid #E4572E", color: "rgba(18,18,18,0.72)" } }}
             />
           )}
         </div>

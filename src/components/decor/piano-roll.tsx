@@ -104,7 +104,7 @@ export function PianoRoll({ className }: { className?: string }) {
               className="block h-[150px] w-[104%] sm:h-[180px]"
             >
               {ROWS.map((n, r) => (
-                <rect key={n} x={0} y={r * H} width={STEPS * W} height={H} fill={BLACK.has(n) ? "#171719" : "#1c1c1e"} />
+                <rect key={n} x={0} y={r * H} width={STEPS * W} height={H} fill={BLACK.has(n) ? "#171719" : "#1B1A17"} />
               ))}
               {Array.from({ length: STEPS + 1 }, (_, s) => (
                 <line
@@ -113,7 +113,7 @@ export function PianoRoll({ className }: { className?: string }) {
                   x2={s * W}
                   y1={0}
                   y2={ROWS.length * H}
-                  stroke={s % 16 === 0 ? "#4a4a50" : s % 4 === 0 ? "#34343a" : "#242427"}
+                  stroke={s % 16 === 0 ? "#4a4a50" : s % 4 === 0 ? "#34343a" : "#23211D"}
                   strokeWidth={s % 4 === 0 ? 0.6 : 0.3}
                   vectorEffect="non-scaling-stroke"
                 />
@@ -129,8 +129,8 @@ export function PianoRoll({ className }: { className?: string }) {
                     width={l * W - 1.2}
                     height={H - 2.4}
                     rx={1.2}
-                    fill={playing ? "#ff4d2d" : played ? "#9e3523" : "#3a3a3f"}
-                    stroke={playing ? "#ffb4a6" : played ? "#ff4d2d" : "#55555c"}
+                    fill={playing ? "#E4572E" : played ? "#9e3523" : "#3B3832"}
+                    stroke={playing ? "#ffb4a6" : played ? "#E4572E" : "#55555c"}
                     strokeWidth={0.6}
                     vectorEffect="non-scaling-stroke"
                     style={{ transition: "fill 150ms, stroke 150ms" }}
@@ -162,7 +162,7 @@ export function PianoRoll({ className }: { className?: string }) {
                 y={24 - v * 20}
                 width={2.4}
                 height={v * 20}
-                fill={step >= s ? "#ff4d2d" : "#55555c"}
+                fill={step >= s ? "#E4572E" : "#55555c"}
                 style={{ transition: "fill 150ms" }}
               />
             ))}
