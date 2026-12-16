@@ -3,7 +3,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Bell, Bookmark, ChartColumn, Compass, House, LayoutList, ListMusic, LogIn, Megaphone, Package, Plus, Search, ShoppingCart, User, Wallet } from "lucide-react";
+import { Bell, Bookmark, ChartColumn, Compass, House, LayoutList, ListMusic, LogIn, Megaphone, MessageCircle, Package, Plus, Search, ShoppingCart, User, Wallet } from "lucide-react";
 
 import { useAccountGate, type GateReason } from "@/components/auth/account-gate";
 import { Logo } from "@/components/mute/logo";
@@ -11,8 +11,7 @@ import { usePlayer } from "@/components/player/player-provider";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { useCartCount } from "@/lib/cart";
-import { getUnreadCount } from "@/lib/queries";
-import { useAsync } from "@/lib/use-async";
+import { useActivity } from "@/lib/activity";
 import { cn } from "@/lib/utils";
 
 type Item = {
@@ -30,6 +29,7 @@ const items: Item[] = [
   { label: "Buscar", href: "/buscar", icon: Search },
   { label: "Tablón", href: "/tablon", icon: LayoutList },
   { label: "Notificaciones", href: "/notificaciones", icon: Bell, gate: "notificaciones" },
+  { label: "Mensajes", href: "/mensajes", icon: MessageCircle, gate: "mensajes" },
   { label: "Playlists", href: "/playlists", icon: ListMusic, gate: "playlist", also: ["/playlist/"] },
   { label: "Guardados", href: "/guardados", icon: Bookmark },
   { label: "Perfil", href: "/perfil", icon: User, also: ["/perfil"] },
@@ -61,8 +61,8 @@ function SideFrame({ pathname }: { pathname: string | null }) {
   const { requireAccount, me, session, ready } = useAccountGate();
   const { current } = usePlayer();
   const uid = session?.user.id;
-  const unread = useAsync(() => (uid ? getUnreadCount(uid) : Promise.resolve(0)), [uid, pathname]);
-  const count = unread.data ?? 0;
+  const activity = useActivity(uid);
+  const count = activity.notifications;
   const cartCount = useCartCount();
   const myProfile = me ? `/u/${me.username}` : null;
   const name = me?.display_name || me?.username || "";
@@ -113,6 +113,11 @@ function SideFrame({ pathname }: { pathname: string | null }) {
               {baseHref === "/carrito" && cartCount > 0 && (
                 <span className="data flex h-[18px] min-w-[18px] items-center justify-center rounded-xs bg-chip px-1 text-[10px] font-medium text-background">
                   {cartCount > 99 ? "99+" : cartCount}
+                </span>
+              )}
+              {baseHref === "/mensajes" && activity.messages > 0 && (
+                <span className="data flex h-[18px] min-w-[18px] items-center justify-center rounded-xs bg-primary px-1 text-[10px] font-medium text-white">
+                  {activity.messages > 99 ? "99+" : activity.messages}
                 </span>
               )}
               {baseHref === "/notificaciones" && count > 0 && (

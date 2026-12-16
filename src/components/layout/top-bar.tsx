@@ -2,13 +2,12 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Bell, Search, ShoppingCart } from "lucide-react";
+import { ArrowLeft, Bell, MessageCircle, Search, ShoppingCart } from "lucide-react";
 
 import { useAccountGate } from "@/components/auth/account-gate";
 import { Logo } from "@/components/mute/logo";
 import { useCartCount } from "@/lib/cart";
-import { getUnreadCount } from "@/lib/queries";
-import { useAsync } from "@/lib/use-async";
+import { useActivity } from "@/lib/activity";
 import { cn } from "@/lib/utils";
 
 const iconButton =
@@ -22,8 +21,9 @@ export function TopBar({ back, title, right }: { back?: boolean; title?: string;
   const router = useRouter();
   const { requireAccount, session } = useAccountGate();
   const uid = session?.user.id;
-  const unread = useAsync(() => (uid && right === undefined ? getUnreadCount(uid) : Promise.resolve(0)), [uid, right === undefined]);
-  const count = unread.data ?? 0;
+  const activity = useActivity(right === undefined ? uid : null);
+  const count = activity.notifications;
+  const messages = activity.messages;
   const cartCount = useCartCount();
 
   return (
@@ -85,6 +85,19 @@ export function TopBar({ back, title, right }: { back?: boolean; title?: string;
             {count > 0 && (
               <span className="data absolute top-1 right-0.5 flex h-4 min-w-4 items-center justify-center rounded-xs bg-primary px-1 text-[10px] font-medium text-white">
                 {count > 99 ? "99+" : count}
+              </span>
+            )}
+          </button>
+          <button
+            type="button"
+            aria-label={messages ? `Mensajes, ${messages} sin leer` : "Mensajes"}
+            className={iconButton}
+            onClick={() => requireAccount("mensajes", () => router.push("/mensajes"))}
+          >
+            <MessageCircle className="size-5" strokeWidth={1.5} />
+            {messages > 0 && (
+              <span className="data absolute top-1 right-0.5 flex h-4 min-w-4 items-center justify-center rounded-xs bg-primary px-1 text-[10px] font-medium text-white">
+                {messages > 99 ? "99+" : messages}
               </span>
             )}
           </button>

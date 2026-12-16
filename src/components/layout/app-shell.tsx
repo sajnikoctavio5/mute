@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { MotionConfig } from "framer-motion";
 
 import { AccountGateProvider } from "@/components/auth/account-gate";
+import { MessageToasts } from "@/components/chat/message-toasts";
 import { BottomNav } from "@/components/layout/bottom-nav";
 import { SideNav } from "@/components/layout/side-nav";
 import { ServiceWorkerRegister } from "@/components/layout/service-worker";
@@ -54,6 +55,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               <BottomNav />
               <Toaster position="top-center" />
               <ServiceWorkerRegister />
+              <MessageToasts />
             </QueuePanelProvider>
           </PlaylistPickerProvider>
         </AccountGateProvider>

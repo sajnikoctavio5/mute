@@ -43,6 +43,7 @@ export type GateReason =
   | "denunciar"
   | "responder"
   | "notificaciones"
+  | "mensajes"
   | "comprar"
   | "cobrar"
   | "playlist"
@@ -60,6 +61,7 @@ const copy: Record<GateReason, string> = {
   denunciar: "Para denunciar contenido necesitás una cuenta.",
   responder: "Para postularte necesitás una cuenta.",
   notificaciones: "Con una cuenta te avisamos cuando alguien escucha, comenta o te sigue.",
+  mensajes: "Para mandar y recibir mensajes necesitás una cuenta.",
   comprar: "Para comprar beats necesitás una cuenta. Así quedan guardados para descargarlos cuando quieras.",
   cobrar: "Para cobrar tus beats con Mercado Pago necesitás una cuenta.",
   playlist: "Para armar tus playlists necesitás una cuenta.",

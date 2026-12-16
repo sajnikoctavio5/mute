@@ -63,6 +63,10 @@ export function friendlyError(err: unknown) {
   const msg = (err instanceof Error ? err.message : e?.message) ?? String(err);
   const code = e?.code ?? "";
   if (msg.includes("rate_limit")) return "Vas muy rápido, esperá un ratito.";
+  if (msg.includes("chat_bloqueado")) return "No podés mandarle mensajes a esta persona.";
+  if (msg.includes("chat_invalido")) return msg.split("chat_invalido: ")[1] ?? "No se pudo abrir el chat.";
+  if (/conversation|start_conversation|messages/.test(msg) && /PGRST20[25]|does not exist|Could not find the (table|function)/.test(msg + code))
+    return "El chat todavía no está activado en la base.";
   if (msg.includes("version_invalida")) return "Esa versión no es válida: tiene que ser de un tema tuyo.";
   if (/credits|version_of|version_label/.test(msg) && /column|schema cache|PGRST204|does not exist/i.test(msg + code)) return "Los créditos y versiones todavía no están activados en la base.";
   if (/is_private/.test(msg)) return "Los temas privados todavía no están activados en la base.";
