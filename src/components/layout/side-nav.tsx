@@ -3,7 +3,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Bell, Bookmark, ChartColumn, House, LayoutList, ListMusic, LogIn, Megaphone, Package, Plus, Search, ShoppingCart, User, Wallet } from "lucide-react";
+import { Bell, Bookmark, ChartColumn, Compass, House, LayoutList, ListMusic, LogIn, Megaphone, Package, Plus, Search, ShoppingCart, User, Wallet } from "lucide-react";
 
 import { useAccountGate, type GateReason } from "@/components/auth/account-gate";
 import { Logo } from "@/components/mute/logo";
@@ -26,6 +26,7 @@ type Item = {
 
 const items: Item[] = [
   { label: "Inicio", href: "/", icon: House },
+  { label: "Descubrir", href: "/descubrir", icon: Compass },
   { label: "Buscar", href: "/buscar", icon: Search },
   { label: "Tablón", href: "/tablon", icon: LayoutList },
   { label: "Notificaciones", href: "/notificaciones", icon: Bell, gate: "notificaciones" },
