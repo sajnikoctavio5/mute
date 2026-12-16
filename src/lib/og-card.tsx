@@ -131,7 +131,7 @@ export function OgTypeCover({
         height: size,
         padding: size * 0.07,
         background: BRAND.grafito,
-        border: "1px solid #2E2E32",
+        border: "1px solid #2D2A25",
         borderRadius: 10,
       }}
     >
@@ -157,7 +157,7 @@ export function OgTag({ children }: { children: string }) {
         padding: "0 14px",
         border: `1.5px solid ${BRAND.grisOnda}`,
         borderRadius: 4,
-        color: "#E5E5EA",
+        color: "#E3DCCB",
         fontSize: 20,
         fontFamily: "Instrument Sans",
         fontWeight: 500,

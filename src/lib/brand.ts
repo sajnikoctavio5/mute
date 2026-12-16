@@ -8,14 +8,14 @@
 */
 
 export const BRAND = {
-  carbon: "#121212",
-  grafito: "#1C1C1E",
-  naranja: "#FF4D2D",
-  hueso: "#F5F5F7",
-  grisOnda: "#3A3A3F",
-  grisTexto: "#8E8E93",
+  carbon: "#141310",
+  grafito: "#1B1A17",
+  naranja: "#E4572E",
+  hueso: "#ECE7DC",
+  grisOnda: "#3B3832",
+  grisTexto: "#918B7F",
   /** Verde señal: SOLO para "nuevo" o "en vivo". */
-  senal: "#3DDC84",
+  senal: "#8DBF6A",
   lema: "Desmuteá el under",
 } as const;
 

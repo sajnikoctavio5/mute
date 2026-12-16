@@ -51,7 +51,7 @@ function Knob({
             cy="24"
             r="21"
             fill="none"
-            stroke="#2e2e32"
+            stroke="#2D2A25"
             strokeWidth="2.5"
             pathLength={1}
             strokeDasharray="0.75 1"
@@ -61,7 +61,7 @@ function Knob({
             cy="24"
             r="21"
             fill="none"
-            stroke="#ff4d2d"
+            stroke="#E4572E"
             strokeWidth="2.5"
             strokeLinecap="round"
             style={{ pathLength: arc }}
@@ -163,14 +163,14 @@ export function SynthPanel({
                   key={i}
                   className={cn(
                     "flex-1 border-r border-[#a8a8ae] last:border-r-0 transition-colors duration-100",
-                    i === activeKey ? "bg-primary" : "bg-[#e5e5ea]",
+                    i === activeKey ? "bg-primary" : "bg-[#E3DCCB]",
                   )}
                 />
               ))}
               {BLACK_AFTER.map((i) => (
                 <span
                   key={i}
-                  className="absolute top-0 h-[60%] rounded-b-[2px] bg-[#121212]"
+                  className="absolute top-0 h-[60%] rounded-b-[2px] bg-[#141310]"
                   style={{
                     left: `calc(${((i + 1) / WHITE) * 100}% - 3.2%)`,
                     width: "6.4%",

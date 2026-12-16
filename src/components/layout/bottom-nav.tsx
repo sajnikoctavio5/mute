@@ -59,15 +59,21 @@ function NavFrame({ pathname }: { pathname: string | null }) {
           const isUpload = href === "/subir";
           const content = isUpload ? (
             <>
-              <span className="flex h-9 w-12 items-center justify-center rounded-md bg-primary text-white transition-colors group-hover:bg-primary-press">
+              {/* Tecla de caja de ritmos: cara naranja con canto más oscuro que se hunde al tocar */}
+              <span className="key-face flex h-9 w-12 items-center justify-center rounded-sm border-primary-press !bg-primary text-white [border-bottom-color:var(--primary-press)] group-hover:!bg-primary-press">
                 <Icon className="size-5" strokeWidth={2} />
               </span>
               <span className="sr-only">{label}</span>
             </>
           ) : (
             <>
+              {/* LED de estado, como en un sinte: se prende en la sección donde estás */}
+              <span
+                className={cn("size-1 rounded-[1px] transition-colors", active ? "bg-primary" : "bg-transparent")}
+                aria-hidden
+              />
               <Icon className="size-5" strokeWidth={active ? 2 : 1.5} />
-              <span className="text-[10px] font-medium tracking-wide">{label}</span>
+              <span className="panel-label text-[9px] tracking-[0.12em] text-inherit">{label}</span>
             </>
           );
           const className = cn(

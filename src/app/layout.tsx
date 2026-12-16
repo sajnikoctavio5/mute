@@ -4,6 +4,7 @@ import { Analytics } from "@vercel/analytics/next";
 
 import "./globals.css";
 import { AppShell } from "@/components/layout/app-shell";
+import { Intro, introScript } from "@/components/intro/intro";
 import { cn } from "@/lib/utils";
 
 // Títulos y logo: Archivo variable con eje de ancho (wdth) para usar 125% (expandido)
@@ -54,7 +55,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#121212",
+  themeColor: "#141310",
   colorScheme: "dark",
   viewportFit: "cover",
 };
@@ -63,10 +64,16 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="es-AR"
+      // La entrada agrega "intro-off" antes de pintar (ver components/intro)
+      suppressHydrationWarning
       // MUTE es siempre oscuro: la clase "dark" activa los estilos oscuros de shadcn/ui
       className={cn("dark h-full antialiased", archivo.variable, instrumentSans.variable, jetbrainsMono.variable)}
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: introScript }} />
+      </head>
       <body className="flex min-h-full flex-col bg-background font-sans text-foreground">
+        <Intro />
         <AppShell>{children}</AppShell>
         {/* Visitas anónimas (sin cookies). Hay que activarlo en Vercel → proyecto → Analytics. */}
         <Analytics />

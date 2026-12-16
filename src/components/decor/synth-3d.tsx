@@ -37,15 +37,15 @@ import {
 */
 
 const C = {
-  body: "#1c1c1e",
-  top: "#242427",
-  cap: "#121212",
-  line: "#2e2e32",
-  white: "#e5e5ea",
-  black: "#121212",
+  body: "#1B1A17",
+  top: "#23211D",
+  cap: "#141310",
+  line: "#2D2A25",
+  white: "#E3DCCB",
+  black: "#141310",
   orange: BRAND.naranja,
   bone: BRAND.hueso,
-  muted: "#8e8e93",
+  muted: "#918B7F",
   wave: BRAND.grisOnda,
 };
 
