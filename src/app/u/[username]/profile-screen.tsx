@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
-import { ArrowUpRight, Ban, Bell, ChartColumn, CloudDownload, Flag, Grid3x3, Headphones, List, ListMusic, Lock, LogOut, MessageSquareText, MoreHorizontal, Package, Pencil, Plus, Share2, ShieldCheck, ShoppingCart, UserCheck, UserPlus, Wallet } from "lucide-react";
+import { ArrowUpRight, Ban, Bell, ChartColumn, CloudDownload, Flag, Smartphone, Grid3x3, Headphones, List, ListMusic, Lock, LogOut, MessageSquareText, MoreHorizontal, Package, Pencil, Plus, Share2, ShieldCheck, ShoppingCart, UserCheck, UserPlus, Wallet } from "lucide-react";
 import { toast } from "sonner";
 
 import { useAccountGate } from "@/components/auth/account-gate";
@@ -13,6 +13,7 @@ import { useOpenChat } from "@/components/chat/use-open-chat";
 import { ContactSheet } from "@/components/social/contact-sheet";
 import { ReportDialog } from "@/components/social/report-dialog";
 import { getIsBlocked, getIsFollowing, setBlock, setFollow } from "@/lib/actions";
+import { InstallAppSheet, useInstallApp } from "@/components/layout/install-app";
 import { TopBar } from "@/components/layout/top-bar";
 import { Tag } from "@/components/mute/tag";
 import { PlayButton } from "@/components/player/play-button";
@@ -52,6 +53,8 @@ export function ProfileScreen() {
   const chat = useOpenChat();
   const [reportOpen, setReportOpen] = useState(false);
   const [blockOpen, setBlockOpen] = useState(false);
+  const [installOpen, setInstallOpen] = useState(false);
+  const app = useInstallApp();
   const [view, setView] = useState<"grid" | "list">("grid");
   const { current, isPlaying } = usePlayer();
 
@@ -136,6 +139,11 @@ export function ProfileScreen() {
                     <DropdownMenuItem onClick={() => router.push("/guardados")}>
                       <CloudDownload strokeWidth={1.5} /> Guardados
                     </DropdownMenuItem>
+                    {!app.standalone && (
+                      <DropdownMenuItem onClick={() => setInstallOpen(true)}>
+                        <Smartphone strokeWidth={1.5} /> Instalar app
+                      </DropdownMenuItem>
+                    )}
                     <DropdownMenuItem onClick={() => router.push("/beta")}>
                       <MessageSquareText strokeWidth={1.5} /> Mandar feedback
                     </DropdownMenuItem>
@@ -402,6 +410,7 @@ export function ProfileScreen() {
             </section>
 
             <ContactSheet userId={p.id} open={contactOpen} onOpenChange={setContactOpen} />
+            <InstallAppSheet open={installOpen} onOpenChange={setInstallOpen} />
             <ReportDialog target={{ type: "profile", id: p.id }} open={reportOpen} onOpenChange={setReportOpen} />
             <ConfirmDialog
               open={blockOpen}
