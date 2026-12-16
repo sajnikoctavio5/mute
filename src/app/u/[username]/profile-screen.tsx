@@ -9,6 +9,7 @@ import { toast } from "sonner";
 
 import { useAccountGate } from "@/components/auth/account-gate";
 import { ConfirmDialog } from "@/components/forms/confirm-dialog";
+import { useOpenChat } from "@/components/chat/use-open-chat";
 import { ContactSheet } from "@/components/social/contact-sheet";
 import { ReportDialog } from "@/components/social/report-dialog";
 import { getIsBlocked, getIsFollowing, setBlock, setFollow } from "@/lib/actions";
@@ -48,6 +49,7 @@ export function ProfileScreen() {
   const router = useRouter();
   const { requireAccount, session, isAdmin, signOut } = useAccountGate();
   const [contactOpen, setContactOpen] = useState(false);
+  const chat = useOpenChat();
   const [reportOpen, setReportOpen] = useState(false);
   const [blockOpen, setBlockOpen] = useState(false);
   const [view, setView] = useState<"grid" | "list">("grid");
@@ -287,6 +289,9 @@ export function ProfileScreen() {
                   >
                     {following ? <UserCheck strokeWidth={1.5} /> : <UserPlus strokeWidth={2} />}
                     {following ? "Siguiendo" : "Seguir"}
+                  </Button>
+                  <Button variant="ghost" size="sm" className={cn("flex-1", soft)} disabled={chat.opening} onClick={() => chat.open(p.id)}>
+                    Mensaje
                   </Button>
                   <Button variant="ghost" size="sm" className={cn("flex-1", soft)} onClick={() => requireAccount("contactar", () => setContactOpen(true))}>
                     Contactar

@@ -91,8 +91,10 @@ En Supabase → Authentication → URL Configuration → Redirect URLs tiene que
 | `follows` | follower_id, followee_id, created_at | No te podés seguir a vos mismo. |
 | `posts` (tablón) | id, user_id, body (≤500), kind (`cantante`/`beat`/`colab`/`otro`), style, track_id (tema adjunto), closed bool, created_at | El autor puede editar `closed` y `body`. |
 | `post_replies` | id, post_id, user_id, body (1–500), track_id, created_at | No se puede responder si el posteo está cerrado o el autor te bloqueó. |
-| `notifications` | id, user_id (destinatario), actor_id, type (`like`/`comment`/`reply`/`follow`/`rating`/`post_reply`), track_id, post_id, stars, read, created_at | Las crean triggers; el usuario solo lee y marca `read`. |
+| `notifications` | id, user_id (destinatario), actor_id, type (`like`/`comment`/`reply`/`follow`/`rating`/`post_reply`/`sale`/`credit`), track_id, post_id, stars, detail (rol del crédito), read, created_at | Las crean triggers; el usuario solo lee y marca `read`. |
 | `blocks` | blocker_id, blocked_id, created_at | |
+| `conversations` (chat) | id, user_a, user_b (user_a < user_b, par único), last_message_at, last_message_preview, last_sender_id | Solo la ven sus dos miembros. Se crea con `rpc('start_conversation', {other})`. Migración `20261216_chat_y_notificaciones.sql`. |
+| `messages` (chat) | id, conversation_id, sender_id, recipient_id (lo pone la base), body (≤1000), track_id (tema compartido), created_at, read_at | Insert solo como vos y si no hay bloqueo; el que recibe solo puede tocar `read_at` (`rpc('mark_conversation_read', {conv})`); el que manda puede borrar ("anular envío"). 20/min. Tiempo real activado. |
 | `reports` | id, reporter_id, target_type (`track`/`post`/`profile`/`comment`), target_id, reason (1–500), created_at | Solo admins las leen. |
 | `feedback` (beta) | id, user_id (nullable), kind (`bug`/`idea`/`otro`), body, page, device, created_at | Cualquiera puede mandar; solo admins leen. |
 | `admins` | user_id, created_at | Octa es admin. Se gestiona solo desde SQL. |
@@ -129,7 +131,9 @@ En Supabase → Authentication → URL Configuration → Redirect URLs tiene que
 - `/postear` y `/tablon`: tipo de posteo, estilo, tema adjunto; filtros por tipo y "solo abiertos"; responder/postularse; marcar resuelto.
 - `/entrar`: Google + mail/contraseña, reenvío de confirmación, recuperar contraseña. `/clave`: nueva contraseña.
 - `/perfil/completar`: onboarding y editar perfil (rol, foto con recorte circular y zoom, nombre, usuario, ciudad privada, estilos, bio, redes), borrar cuenta.
-- `/notificaciones`, `/guardados` (offline), `/beta` (feedback), `/admin` (denuncias: descartar o borrar el contenido, con sus archivos; feedback: leer y archivar), `/legal` (términos y privacidad, borrador; sin mail de contacto todavía: manda a `/beta`).
+- `/notificaciones`: tipo Instagram, agrupadas en Hoy / Esta semana / Este mes / Antes; likes al mismo tema juntos ("a, b y 3 más"), botón Seguir en los seguidores nuevos, portada a la derecha. Avisos nuevos: venta (`sale`) y "grabó sobre tu beat" / créditos (`credit`).
+- `/mensajes` (bandeja) y `/mensajes/[id]` (chat 1 a 1 en tiempo real, mandar temas con play, "Visto", anular envío). Botón "Mensaje" en los perfiles. Globitos de no leídos con `useActivity()` (`src/lib/activity.ts`, Supabase Realtime); lógica del chat en `src/lib/chat.ts`, piezas en `src/components/chat/`.
+- `/guardados` (offline), `/beta` (feedback), `/admin` (denuncias: descartar o borrar el contenido, con sus archivos; feedback: leer y archivar), `/legal` (términos y privacidad, borrador; sin mail de contacto todavía: manda a `/beta`).
 - Probado con cuenta real en producción: entrar, like, comentar, subir. **Falta probar**: calificar, seguir, postear en el tablón.
 - Reproductor global con cola (sigue con el siguiente tema), controles en pantalla bloqueada (Media Session), cuenta plays una vez por sesión.
 - PWA: instalable, abre sin internet, muestra lo último visto, temas guardados offline.

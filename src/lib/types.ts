@@ -93,14 +93,16 @@ export type PostReply = {
 
 export type Notification = {
   id: string;
-  type: "like" | "comment" | "reply" | "follow" | "rating" | "post_reply";
+  type: "like" | "comment" | "reply" | "follow" | "rating" | "post_reply" | "sale" | "credit";
   track_id: string | null;
   post_id: string | null;
   stars: number | null;
   read: boolean;
   created_at: string;
-  actor: ProfileLite | null;
-  track: { title: string } | null;
+  /** Detalle corto (rol del crédito). Falta si la base todavía no tiene la columna. */
+  detail?: string | null;
+  actor: (ProfileLite & { id?: string }) | null;
+  track: { title: string; cover_path?: string | null } | null;
 };
 
 export type Playlist = {

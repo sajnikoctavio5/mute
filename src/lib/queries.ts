@@ -137,17 +137,27 @@ export async function getMyTrackOptions(uid: string) {
   return (data ?? []) as { id: string; title: string }[];
 }
 
-export async function getNotifications(uid: string) {
-  const { data, error } = await supabase
-    .from("notifications")
-    .select(
-      `id,type,track_id,post_id,stars,read,created_at,actor:profiles!notifications_actor_id_fkey(${PROFILE_LITE}),track:tracks!notifications_track_id_fkey(title)`,
-    )
-    .eq("user_id", uid)
-    .order("created_at", { ascending: false })
-    .limit(60);
-  fail(error);
-  return (data ?? []) as unknown as Notification[];
+let notifDetail = true;
+
+export async function getNotifications(uid: string, limit = 80) {
+  const run = (detail: boolean) =>
+    supabase
+      .from("notifications")
+      .select(
+        `id,type,track_id,post_id,stars,read,created_at${detail ? ",detail" : ""},` +
+          `actor:profiles!notifications_actor_id_fkey(id,${PROFILE_LITE}),track:tracks!notifications_track_id_fkey(title,cover_path)`,
+      )
+      .eq("user_id", uid)
+      .order("created_at", { ascending: false })
+      .limit(limit);
+  let res = await run(notifDetail);
+  // Si la base todavía no tiene la columna detail (migración del chat), se pide sin ella.
+  if (res.error && notifDetail && /detail/.test(res.error.message)) {
+    notifDetail = false;
+    res = await run(false);
+  }
+  fail(res.error);
+  return (res.data ?? []) as unknown as Notification[];
 }
 
 export async function getUnreadCount(uid: string) {
