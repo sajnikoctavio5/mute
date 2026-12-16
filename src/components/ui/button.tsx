@@ -11,10 +11,12 @@ const buttonVariants = cva(
     variants: {
       variant: {
         /** Acción principal: naranja MUTE. */
-        default: "bg-primary text-primary-foreground hover:bg-primary-press",
+        /** Acción principal: naranja quemado, con canto inferior más oscuro como una tecla de caja de ritmos. */
+        default:
+          "bg-primary text-primary-foreground shadow-[inset_0_-2px_0_var(--primary-press)] hover:bg-primary-press active:shadow-none",
         /** Solo borde fino. */
         outline:
-          "border-border bg-transparent text-foreground hover:border-wave hover:bg-card aria-expanded:bg-card",
+          "border-border bg-transparent shadow-[inset_0_-2px_0_var(--key-edge)] active:shadow-none text-foreground hover:border-wave hover:bg-card aria-expanded:bg-card",
         /** Claro sobre oscuro (chip). */
         secondary: "bg-secondary text-secondary-foreground hover:bg-foreground aria-expanded:bg-foreground",
         /** Sin fondo: íconos y acciones discretas. */

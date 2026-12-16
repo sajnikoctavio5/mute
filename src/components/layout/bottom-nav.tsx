@@ -3,7 +3,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { House, Megaphone, Plus, Search, User } from "lucide-react";
+import { Compass, House, Megaphone, Plus, User } from "lucide-react";
 
 import { useAccountGate, type GateReason } from "@/components/auth/account-gate";
 import { cn } from "@/lib/utils";
@@ -12,14 +12,15 @@ type Item = { label: string; href: string; icon: typeof House; gate?: GateReason
 
 const items: Item[] = [
   { label: "Inicio", href: "/", icon: House },
-  { label: "Buscar", href: "/buscar", icon: Search },
+  // Descubrir es la lupa: arriba el buscador (/buscar), abajo filas armadas para vos.
+  { label: "Descubrir", href: "/descubrir", icon: Compass },
   // Sin cuenta también se entra: la cuenta se pide recién al publicar.
   { label: "Subir", href: "/subir", icon: Plus },
   { label: "Postear", href: "/postear", icon: Megaphone },
   { label: "Perfil", href: "/perfil", icon: User },
 ];
 
-/** Barra de navegación inferior (solo celu y tablet): Inicio · Buscar · [+ Subir] · Postear · Perfil. */
+/** Barra de navegación inferior (solo celu y tablet): Inicio · Descubrir · [+ Subir] · Postear · Perfil. */
 export function BottomNav() {
   // La ruta actual solo se conoce en el navegador: mientras tanto se dibuja la barra sin ítem activo.
   return (
@@ -53,19 +54,26 @@ function NavFrame({ pathname }: { pathname: string | null }) {
               ? pathname === "/"
               : pathname.startsWith(href) ||
                 (baseHref === "/postear" && pathname.startsWith("/tablon")) ||
+                (baseHref === "/descubrir" && pathname.startsWith("/buscar")) ||
                 (baseHref === "/perfil" && pathname.startsWith("/perfil")));
           const isUpload = href === "/subir";
           const content = isUpload ? (
             <>
-              <span className="flex h-9 w-12 items-center justify-center rounded-md bg-primary text-white transition-colors group-hover:bg-primary-press">
+              {/* Tecla de caja de ritmos: cara naranja con canto más oscuro que se hunde al tocar */}
+              <span className="key-face flex h-9 w-12 items-center justify-center rounded-sm border-primary-press !bg-primary text-white [border-bottom-color:var(--primary-press)] group-hover:!bg-primary-press">
                 <Icon className="size-5" strokeWidth={2} />
               </span>
               <span className="sr-only">{label}</span>
             </>
           ) : (
             <>
+              {/* LED de estado, como en un sinte: se prende en la sección donde estás */}
+              <span
+                className={cn("size-1 rounded-[1px] transition-colors", active ? "bg-primary" : "bg-transparent")}
+                aria-hidden
+              />
               <Icon className="size-5" strokeWidth={active ? 2 : 1.5} />
-              <span className="text-[10px] font-medium tracking-wide">{label}</span>
+              <span className="panel-label text-[9px] tracking-[0.12em] text-inherit">{label}</span>
             </>
           );
           const className = cn(

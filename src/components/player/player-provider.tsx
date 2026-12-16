@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { practiceOnLoad, registerAudioElement } from "@/lib/audio-fx";
+import { rememberListen } from "@/lib/discover";
 import { knownGain, loadLoudness } from "@/lib/loudness-cache";
 import { isSaved, savedAudioUrl } from "@/lib/offline";
 import { publicUrl, supabase } from "@/lib/supabase";
@@ -107,6 +108,8 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     const audio = audioRef.current;
     if (!audio) return;
     setCurrent(track);
+    // Para "Para vos" y "Volvé a escuchar" en Descubrir (queda solo en este dispositivo).
+    rememberListen(track.id);
     setTime({ time: startAt, duration: 0 });
     const id = ++loadId.current;
     const start = (src: string) => {

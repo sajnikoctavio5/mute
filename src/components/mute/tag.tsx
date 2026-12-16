@@ -21,7 +21,7 @@ export function Tag({ active, mono, className, ...props }: TagProps) {
 type ChipButtonProps = ComponentProps<"button"> & { active?: boolean; mono?: boolean };
 
 /** Igual que Tag pero tocable (filtros). */
-export function ChipButton({ active, mono, className, type = "button", ...props }: ChipButtonProps) {
+export function ChipButton({ active, mono, className, type = "button", children, ...props }: ChipButtonProps) {
   return (
     <button
       type={type}
@@ -32,9 +32,14 @@ export function ChipButton({ active, mono, className, type = "button", ...props 
         look(active),
         !active && "hover:border-muted-foreground",
         mono && "data tracking-tight",
+        "gap-1.5",
         className,
       )}
       {...props}
-    />
+    >
+      {/* LED del botón, como una tecla de 808: prendido cuando el filtro está activo */}
+      {active && <span className="size-1.5 shrink-0 rounded-[1px] bg-primary" aria-hidden />}
+      {children}
+    </button>
   );
 }

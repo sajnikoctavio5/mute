@@ -30,7 +30,7 @@ export default async function Image() {
         <div style={{ ...ogMono, display: "flex", fontSize: 26, letterSpacing: "0.4em", color: BRAND.grisTexto }}>
           {BRAND.lema.toUpperCase()}
         </div>
-        <div style={{ display: "flex", fontSize: 30, color: "#E5E5EA", fontWeight: 500 }}>
+        <div style={{ display: "flex", fontSize: 30, color: "#E3DCCB", fontWeight: 500 }}>
           Subí el beat. Encontrá la voz.
         </div>
         <div style={{ display: "flex", position: "absolute", bottom: 56 }}>
