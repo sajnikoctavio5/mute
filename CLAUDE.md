@@ -13,22 +13,27 @@ Plataforma web **gratuita** para la escena **underground argentina**: conecta **
 - Se puede **entrar y escuchar sin cuenta**; la cuenta se pide recién al subir, comentar, calificar, seguir o contactar (aparece una hoja inferior "Necesitás una cuenta").
 - **Mobile-first**: la mayoría la usa desde el celu.
 
-Nombre: **MUTE** (antes "Mismo Palo", ya no se usa). Logo: palabra **MUTE** + un cuadradito naranja `#FF4D2D`.
+Nombre: **MUTE** (antes "Mismo Palo", ya no se usa). Logo: palabra **MUTE** + una onda de barras que se corta en una línea plana naranja `#E4572E`.
 
 ## 2. Identidad visual (respetar siempre)
 
-### Colores
-| Uso | Hex |
-|---|---|
-| Fondo principal (negro carbón mate) | `#121212` |
-| Tarjetas / reproductor (gris grafito) | `#1C1C1E` |
-| Bordes finos | `#2E2E32` |
-| Superficie elevada / placeholders | `#242427` |
-| Acento principal (play, ondas activas, logo, botones primarios) | `#FF4D2D` |
-| Acento secundario (tags de género, BPM, chips activos) | `#E5E5EA` |
-| Texto principal | `#F5F5F7` |
-| Texto secundario | `#8E8E93` |
-| Barras de onda inactivas / bordes de tags | `#3A3A3F` |
+### Colores — dirección "sinte analógico" (16/12/2026)
+Colores secos y cálidos, como el frente de un sinte viejo (Minimoog, TR-808, Juno, MS-20). Sin brillos.
+| Uso | Hex | Token |
+|---|---|---|
+| Fondo (carbón cálido) | `#141310` | `background` |
+| Tarjetas / reproductor (panel) | `#1B1A17` | `card` |
+| Bordes finos / divisiones de panel | `#2D2A25` | `border`, `line` |
+| Superficie elevada / placeholders | `#23211D` | `elevated` |
+| Acento (naranja quemado): play, progreso, like, #1, acción principal, LEDs de estado | `#E4572E` | `primary` |
+| Crema de panel: tags y chips activos, BPM, franjas claras | `#E3DCCB` | `chip`, `secondary`, `panel` |
+| Texto principal | `#ECE7DC` | `foreground` |
+| Texto secundario | `#918B7F` | `muted-foreground` |
+| Onda inactiva / bordes de tags | `#3B3832` | `wave` |
+| Verde LED (solo "nuevo", "en vivo" y el medidor) | `#8DBF6A` | `signal` |
+| Cara de tecla y su canto | `#2A2823` / `#0D0C0A` | `key`, `key-edge` |
+
+Los valores viven en `src/app/globals.css` (y en `src/lib/brand.ts` para íconos e imágenes para compartir). Nunca hex sueltos en componentes: usar los tokens. Excepción: la paleta de tapas (`src/lib/cover-icons.ts`), que son colores que elige el usuario.
 
 ### Tipografías
 - **Logo, frase de Inicio y tapas tipográficas**: *Archivo* (variable), **ancho expandido** (`font-stretch: 125%`, utilidad `font-display-expanded`). La frase de Inicio va en minúscula, peso 700.
@@ -42,8 +47,10 @@ Nombre: **MUTE** (antes "Mismo Palo", ya no se usa). Logo: palabra **MUTE** + un
 - Íconos de línea finos (usar `lucide-react` o SVG propios). Radios chicos (4–10 px).
 - Detalles tipo **estudio / DAW**: forma de onda con barras que se pintan de naranja al avanzar, datos en mono, tags con borde.
 - Botón play: círculo naranja con triángulo blanco.
-- Etiquetas de sección chicas, grises y en minúscula (utilidad `section-label`, Instrument Sans 13 px). El mono queda para los datos. Nada de títulos con la última palabra en naranja.
-- El naranja va solo al play, al progreso de la onda, al like encendido, al #1 del ranking y a la acción principal. Listas y feed sin tarjetas con borde: filas y líneas finas.
+- Rótulos tipo **serigrafía de panel** (como "CUTOFF" arriba de una perilla): utilidad `section-label` (JetBrains Mono 11 px, mayúscula, tracking 0.14em) para etiquetas de sección y `panel-label` (10 px) para rótulos de controles y la barra de abajo. Cambio decidido el 16/12/2026 con la estética de sintes (reemplaza la etiqueta en minúscula sans del 15/12). Nada de títulos con la última palabra en naranja.
+- Piezas de sinte (`src/components/synth/`): `Knob` (perilla accesible, se arrastra o con flechas; hoy es el VOL del reproductor de compu, que guarda el volumen general en `loudness-cache.ts`) y `VuMeter` (medidor de LEDs L/R, verde → crema → naranja). Utilidades: `key-face` (tecla de caja de ritmos que se hunde al tocar; el + Subir de la barra de abajo), `panel-rule` (división con marcas en las puntas). Botón principal con canto inferior más oscuro. Filtros activos y sección actual con un **LED** cuadradito naranja (nada de pastillas redondeadas).
+- **Entrada** (`src/components/intro/`): el sinte se prende (LED POWER, suben las barras del logo, línea plana, aparece MUTE). 1,3 s, solo la primera vez por sesión (`sessionStorage`), salteable con un toque o una tecla, no aparece con "reducir movimiento". Es HTML + CSS del servidor con un script chico en el `<head>`: no hay parpadeo ni espera a JavaScript.
+- El naranja va solo al play, al progreso de la onda, al like encendido, al #1 del ranking, a la acción principal y a los LEDs de estado. Listas y feed sin tarjetas con borde: filas y líneas finas.
 - "Ficha de estudio" en `/tema/[id]`: estilo · mood · bpm · tono en mono, en una grilla con líneas finas.
 - Portada en la página del tema: ~80% del ancho (máx. ~340 px), centrada; al tocarla se ve a pantalla completa.
 - Reproductor mini fijo abajo (encima de la barra de navegación): portada, título, @usuario, play, siguiente; debajo una barra **arrastrable con el dedo** con tiempo a cada lado (la bolita crece y se pone naranja al arrastrar).

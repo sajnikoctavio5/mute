@@ -13,6 +13,10 @@ import { usePlayer, usePlayerTime } from "@/components/player/player-provider";
 import { useQueuePanel } from "@/components/player/queue-panel";
 import { QueueSheet } from "@/components/player/queue-sheet";
 import { useAddToPlaylist } from "@/components/playlists/playlist-picker";
+import { Knob } from "@/components/synth/knob";
+import { VuMeter } from "@/components/synth/vu-meter";
+import { getAudioElement } from "@/lib/audio-fx";
+import { getMasterVolume, knownGain, setMasterVolume } from "@/lib/loudness-cache";
 import { cn } from "@/lib/utils";
 
 const iconBtn =
@@ -29,6 +33,13 @@ export function MiniPlayer() {
   const addTo = useAddToPlaylist();
   const [queueOpen, setQueueOpen] = useState(false);
   const panel = useQueuePanel();
+  const [volume, setVolume] = useState(getMasterVolume);
+  const changeVolume = (v: number) => {
+    setMasterVolume(v);
+    setVolume(v);
+    const audio = getAudioElement();
+    if (audio && current) audio.volume = knownGain(current.id);
+  };
 
   // Botones de la derecha: "+" (cola o playlist) y la cola, con cuántos temas vienen
   const extras = current && (
@@ -126,6 +137,9 @@ export function MiniPlayer() {
             </div>
 
             <div className="flex items-center justify-end gap-2">
+              {/* Medidor y perilla de volumen, como el canal master de una consola */}
+              <VuMeter playing={isPlaying} bpm={current.bpm} className="mr-1 hidden xl:flex" />
+              <Knob value={volume} onChange={changeVolume} label="Vol" size={30} className="mr-2" />
               <PlayerLikeButton trackId={current.id} className="border border-border hover:border-wave" />
               {extras}
               <Link

@@ -102,7 +102,7 @@ function SideFrame({ pathname }: { pathname: string | null }) {
           const className = cn(
             "relative flex h-10 w-full items-center gap-3 rounded-sm px-3 text-sm transition-colors",
             active
-              ? "bg-card font-semibold text-foreground before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:rounded-full before:bg-primary"
+              ? "bg-card font-semibold text-foreground before:absolute before:top-1/2 before:left-0 before:size-1.5 before:-translate-y-1/2 before:rounded-[1px] before:bg-primary"
               : "text-muted-foreground hover:bg-card hover:text-chip",
           );
           const content = (
