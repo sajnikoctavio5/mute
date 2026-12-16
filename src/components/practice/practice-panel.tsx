@@ -1,10 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { Copy, Download, Mic, Minus, Play, Plus, Repeat, RotateCcw, Square, Timer, Trash2 } from "lucide-react";
+import { Copy, Download, Mic, Minus, PenLine, Play, Plus, Repeat, RotateCcw, Square, Timer, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { usePlayer, usePlayerTime, type PlayerTrack } from "@/components/player/player-provider";
+import { LyricsAi } from "@/components/practice/lyrics-ai";
 import { StemsCard } from "@/components/practice/stems-card";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
@@ -146,6 +147,8 @@ export function PracticePanel({ track, pt, canDownload }: { track: Track; pt: Pl
       el.setSelectionRange(a + mark.length, b + mark.length);
     });
   };
+  const [aiOpen, setAiOpen] = useState(false);
+  const insertLyrics = (text: string) => setLyrics((l) => (l.trim() ? `${l.replace(/\s+$/, "")}\n\n${text}` : text));
   const copyLyrics = async () => {
     try {
       await navigator.clipboard.writeText(lyrics);
@@ -403,7 +406,10 @@ export function PracticePanel({ track, pt, canDownload }: { track: Track; pt: Pl
       <section className={cn(cardClass, "sm:col-span-2 lg:@split:col-span-8 lg:@split:row-span-2")} aria-labelledby="p-letra">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 id="p-letra" className="font-semibold">Letra</h3>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" size="sm" onClick={() => setAiOpen((o) => !o)} aria-expanded={aiOpen}>
+              <PenLine strokeWidth={1.5} /> Ayuda IA
+            </Button>
             <Button variant="outline" size="sm" onClick={markTime} title="Pone el segundo que está sonando al principio de la línea">
               <Timer strokeWidth={1.5} /> Marcar {formatTime(isCurrent ? time : 0)}
             </Button>
@@ -412,6 +418,14 @@ export function PracticePanel({ track, pt, canDownload }: { track: Track; pt: Pl
             </Button>
           </div>
         </div>
+        {aiOpen && (
+          <LyricsAi
+            lyrics={lyrics}
+            context={{ title: track.title, bpm: track.bpm ?? null, key: track.musical_key, style: track.style, mood: track.mood }}
+            onInsert={insertLyrics}
+            onClose={() => setAiOpen(false)}
+          />
+        )}
         <div className="grid gap-4 lg:flex-1 lg:grid-cols-[minmax(0,1fr)_150px]">
           <textarea
             ref={area}

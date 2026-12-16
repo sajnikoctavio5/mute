@@ -22,6 +22,7 @@ import { clearDraft, loadDraft, saveDraft } from "@/lib/drafts";
 import { haptic } from "@/lib/haptics";
 import { measureLoudness } from "@/lib/loudness";
 import { formatPrice, friendlyError, GENRES, MOODS, mergeOptions, PRICE_MIN } from "@/lib/format";
+import { suggestTags } from "@/lib/ia";
 import { compressImage } from "@/lib/images";
 import { coverUsedElsewhere, getUsedStylesAndMoods } from "@/lib/queries";
 import { removeOwnFile, uploadOwnFile } from "@/lib/storage";
@@ -203,6 +204,26 @@ export function TrackForm({ track, versionOf, nextVersion = 2 }: { track?: Track
   const coverInput = useRef<HTMLInputElement>(null);
   const loudness = useRef<Promise<number | null> | null>(null);
 
+  /* ---------- Estilo y mood sugeridos por la IA (al elegir el mp3, si hay sesión) ---------- */
+  const [aiTags, setAiTags] = useState<{ busy: boolean; got: string | null }>({ busy: false, got: null });
+  const tagsRef = useRef({ style, mood });
+  useEffect(() => {
+    tagsRef.current = { style, mood };
+  }, [style, mood]);
+  async function runSuggest(f: File, name: string, force = false) {
+    setAiTags({ busy: true, got: null });
+    try {
+      const s = await suggestTags(f, name, bpm);
+      // Si mientras tanto elegiste algo a mano, se respeta lo tuyo.
+      if (s.style && (force || !tagsRef.current.style)) setStyle(s.style);
+      if (s.mood && (force || !tagsRef.current.mood)) setMood(s.mood);
+      setAiTags({ busy: false, got: [s.style, s.mood].filter(Boolean).join(" · ") || null });
+    } catch (err) {
+      setAiTags({ busy: false, got: null });
+      toast.error(err instanceof Error ? err.message : "La IA no respondió.");
+    }
+  }
+
   const used = useAsync(() => getUsedStylesAndMoods(), []);
   const styleOptions = mergeOptions(GENRES, used.data?.styles ?? []);
   const moodOptions = mergeOptions(MOODS, used.data?.moods ?? []);
@@ -227,7 +248,9 @@ export function TrackForm({ track, versionOf, nextVersion = 2 }: { track?: Track
     setAudio(f);
     // Se mide el volumen mientras completás el resto (para que suene parejo con los demás temas).
     loudness.current = measureLoudness(f);
-    if (!title) setTitle(f.name.replace(/\.mp3$/i, "").replace(/[_-]+/g, " ").trim().slice(0, 80));
+    const name = title || f.name.replace(/\.mp3$/i, "").replace(/[_-]+/g, " ").trim().slice(0, 80);
+    if (!title) setTitle(name);
+    if (session && !style && !mood) void runSuggest(f, name);
   }
 
   function pickCover(f: File | undefined) {
@@ -632,6 +655,27 @@ export function TrackForm({ track, versionOf, nextVersion = 2 }: { track?: Track
       <Field label="Mood" optional>
         <ChoiceWithOther label="Mood" options={moodOptions} value={mood} onChange={setMood} placeholder="Ej.: Calle" />
       </Field>
+
+      {!editing && audio && session && (
+        <div className="-mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-muted-foreground" aria-live="polite">
+          {aiTags.busy ? (
+            <span className="flex items-center gap-2">
+              <Loader2 className="size-3.5 animate-spin" strokeWidth={1.5} /> La IA está escuchando el tema…
+            </span>
+          ) : aiTags.got ? (
+            <span>
+              Sugerido por IA: <span className="data text-chip">{aiTags.got}</span>. Cambialo si no va.
+            </span>
+          ) : (
+            <span>¿No sabés qué estilo o mood ponerle?</span>
+          )}
+          {!aiTags.busy && (
+            <Button type="button" variant="outline" size="sm" onClick={() => void runSuggest(audio, title, true)}>
+              {aiTags.got ? "Sugerir de nuevo" : "Sugerir con IA"}
+            </Button>
+          )}
+        </div>
+      )}
 
       {/* ---------- Free o pago ---------- */}
       <Field
