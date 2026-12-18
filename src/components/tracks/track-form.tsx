@@ -20,6 +20,7 @@ import { createTrack, updateTrack } from "@/lib/actions";
 import { RenderBar } from "@/components/mute/render-bar";
 import { clearDraft, loadDraft, saveDraft } from "@/lib/drafts";
 import { haptic } from "@/lib/haptics";
+import { detectKeyAndBpm } from "@/lib/key-bpm";
 import { measureLoudness } from "@/lib/loudness";
 import { formatPrice, friendlyError, GENRES, MOODS, mergeOptions, PRICE_MIN } from "@/lib/format";
 import { suggestTags } from "@/lib/ia";
@@ -36,12 +37,13 @@ const MAX_MASTER = 50 * 1024 * 1024;
 const NOTES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
 const KEYS = NOTES.flatMap((n) => [n, `${n}m`]);
 const NO_KEY = "ninguna";
+const AUTO_KEY = "auto";
 
 function mb(bytes: number) {
   return `${(bytes / 1024 / 1024).toLocaleString("es-AR", { maximumFractionDigits: 1 })} MB`;
 }
 
-type Step = "audio" | "cover" | "master" | "save" | null;
+type Step = "detect" | "audio" | "cover" | "master" | "save" | null;
 type Kind = "mp3" | "wav";
 
 function isKind(f: File, kind: Kind) {
@@ -180,6 +182,9 @@ export function TrackForm({ track, versionOf, nextVersion = 2 }: { track?: Track
   const [title, setTitle] = useState(base?.title ?? "");
   const [bpm, setBpm] = useState(base?.bpm ? String(base.bpm) : "");
   const [musicalKey, setMusicalKey] = useState<string | null>(base?.musical_key ?? null);
+  // Autodetectar BPM y tonalidad: arranca prendido al subir un tema nuevo (si no viene un dato cargado).
+  const [bpmAuto, setBpmAuto] = useState(!editing && !base?.bpm);
+  const [keyAuto, setKeyAuto] = useState(!editing && !base?.musical_key);
   const [style, setStyle] = useState<string | null>(base?.style ?? null);
   const [mood, setMood] = useState<string | null>(base?.mood ?? null);
   const [credits, setCredits] = useState<{ role: CreditRole; text: string }[]>(
@@ -224,6 +229,46 @@ export function TrackForm({ track, versionOf, nextVersion = 2 }: { track?: Track
     }
   }
 
+  /* ---------- Autodetectar BPM y tonalidad (en el navegador, el mp3 no sale del celu) ---------- */
+  type Detected = { bpm: number | null; key: string | null };
+  const [detect, setDetect] = useState<{ busy: boolean; got: Detected | null }>({ busy: false, got: null });
+  const detectJob = useRef<{ src: Blob | string; p: Promise<Detected> } | null>(null);
+  const autoRef = useRef({ bpmAuto, keyAuto });
+  useEffect(() => {
+    autoRef.current = { bpmAuto, keyAuto };
+  }, [bpmAuto, keyAuto]);
+  /** De dónde se escucha: el mp3 elegido o, al editar, el que ya está subido. */
+  const audioSource: Blob | string | null =
+    audio ?? (editing && track?.audio_path ? publicUrl("audio", track.audio_path) : null);
+
+  function runDetect(src: Blob | string) {
+    if (detectJob.current?.src === src) return detectJob.current.p;
+    setDetect({ busy: true, got: null });
+    const p = detectKeyAndBpm(src).then((r) => {
+      if (detectJob.current?.p !== p) return r; // ya se eligió otro archivo
+      setDetect({ busy: false, got: r });
+      if (autoRef.current.bpmAuto) setBpm(r.bpm ? String(r.bpm) : "");
+      if (autoRef.current.keyAuto) setMusicalKey(r.key);
+      return r;
+    });
+    detectJob.current = { src, p };
+    return p;
+  }
+
+  function autoOn(which: "bpm" | "key") {
+    if (which === "bpm") setBpmAuto(true);
+    else setKeyAuto(true);
+    if (!audioSource) {
+      if (which === "bpm") setBpm("");
+      else setMusicalKey(null);
+      return;
+    }
+    void runDetect(audioSource).then((r) => {
+      if (which === "bpm") setBpm(r.bpm ? String(r.bpm) : "");
+      else setMusicalKey(r.key);
+    });
+  }
+
   const used = useAsync(() => getUsedStylesAndMoods(), []);
   const styleOptions = mergeOptions(GENRES, used.data?.styles ?? []);
   const moodOptions = mergeOptions(MOODS, used.data?.moods ?? []);
@@ -251,6 +296,7 @@ export function TrackForm({ track, versionOf, nextVersion = 2 }: { track?: Track
     const name = title || f.name.replace(/\.mp3$/i, "").replace(/[_-]+/g, " ").trim().slice(0, 80);
     if (!title) setTitle(name);
     if (session && !style && !mood) void runSuggest(f, name);
+    if (autoRef.current.bpmAuto || autoRef.current.keyAuto) void runDetect(f);
   }
 
   function pickCover(f: File | undefined) {
@@ -313,6 +359,8 @@ export function TrackForm({ track, versionOf, nextVersion = 2 }: { track?: Track
       setTitle(d.title);
       setBpm(d.bpm);
       setMusicalKey(d.musicalKey);
+      if (d.bpm) setBpmAuto(false);
+      if (d.musicalKey) setKeyAuto(false);
       setStyle(d.style);
       setMood(d.mood);
       setAllowDownload(d.allowDownload);
@@ -366,6 +414,15 @@ export function TrackForm({ track, versionOf, nextVersion = 2 }: { track?: Track
       return;
     }
     const creditList = credits.map((c) => toCredit(c.role, c.text)).filter((c): c is Credit => !!c);
+    // Autodetectar: si todavía está escuchando el tema, se espera (así se sube con el BPM y el tono detectados).
+    let finalBpm = bpm;
+    let finalKey = musicalKey;
+    if ((bpmAuto || keyAuto) && audioSource) {
+      setStep("detect");
+      const r = await runDetect(audioSource);
+      if (bpmAuto) finalBpm = r.bpm ? String(r.bpm) : "";
+      if (keyAuto) finalKey = r.key;
+    }
     const uploaded: { bucket: "audio" | "covers" | "masters"; path: string }[] = [];
     try {
       let coverPath: string | null | undefined = undefined;
@@ -401,8 +458,8 @@ export function TrackForm({ track, versionOf, nextVersion = 2 }: { track?: Track
 
       const fields = {
         title: title.trim(),
-        bpm: bpm ? Number(bpm) : null,
-        musical_key: musicalKey,
+        bpm: finalBpm ? Number(finalBpm) : null,
+        musical_key: finalKey,
         style: style?.trim() || null,
         mood: mood?.trim() || null,
         // Un beat pago nunca deja bajar el mp3 público: se descarga el archivo de venta al comprarlo.
@@ -484,6 +541,7 @@ export function TrackForm({ track, versionOf, nextVersion = 2 }: { track?: Track
 
   const busy = step !== null;
   const stepLabel = {
+    detect: "Detectando BPM y tono…",
     audio: "Subiendo el mp3…",
     cover: "Subiendo la portada…",
     master: "Subiendo los archivos de venta…",
@@ -619,33 +677,117 @@ export function TrackForm({ track, versionOf, nextVersion = 2 }: { track?: Track
         <Input id="title" maxLength={80} value={title} onChange={(e) => setTitle(e.target.value)} className={inputClass} />
       </Field>
 
-      <div className="grid grid-cols-2 gap-3">
-        <Field label="BPM" htmlFor="bpm" optional error={errors.bpm}>
-          <Input
-            id="bpm"
-            inputMode="numeric"
-            placeholder="140"
-            maxLength={3}
-            value={bpm}
-            onChange={(e) => setBpm(e.target.value.replace(/\D/g, ""))}
-            className={cn(inputClass, "data")}
-          />
-        </Field>
-        <Field label="Tonalidad" optional>
-          <Select value={musicalKey ?? NO_KEY} onValueChange={(v) => setMusicalKey(v === NO_KEY ? null : v)}>
-            <SelectTrigger className="data h-11 w-full rounded-md bg-card data-[size=default]:h-11 dark:bg-card" aria-label="Tonalidad">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent className="max-h-72">
-              <SelectItem value={NO_KEY}>No sé / ninguna</SelectItem>
-              {KEYS.map((k) => (
-                <SelectItem key={k} value={k} className="data">
-                  {k}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </Field>
+      <div className="flex flex-col gap-2">
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="BPM" htmlFor="bpm" optional error={errors.bpm}>
+            <div className="relative">
+              <Input
+                id="bpm"
+                inputMode="numeric"
+                placeholder={bpmAuto ? (detect.busy ? "…" : "Auto") : "140"}
+                maxLength={3}
+                value={bpm}
+                onChange={(e) => {
+                  setBpm(e.target.value.replace(/\D/g, ""));
+                  setBpmAuto(false);
+                }}
+                className={cn(inputClass, "data pr-[4.5rem]")}
+              />
+              <button
+                type="button"
+                aria-pressed={bpmAuto}
+                aria-label="Autodetectar BPM"
+                onClick={() => (bpmAuto ? (setBpmAuto(false), setBpm("")) : autoOn("bpm"))}
+                className={cn(
+                  "panel-label absolute inset-y-1.5 right-1.5 flex items-center gap-1.5 rounded-sm border px-2 transition-colors",
+                  bpmAuto ? "border-primary/60 text-foreground" : "border-wave text-muted-foreground hover:text-foreground",
+                )}
+              >
+                <span aria-hidden className={cn("size-1.5 rounded-[1px]", bpmAuto ? "bg-primary" : "bg-wave")} />
+                Auto
+              </button>
+            </div>
+          </Field>
+          <Field label="Tonalidad" optional>
+            <Select
+              value={keyAuto ? AUTO_KEY : (musicalKey ?? NO_KEY)}
+              onValueChange={(v) => {
+                if (v === AUTO_KEY) return autoOn("key");
+                setKeyAuto(false);
+                setMusicalKey(v === NO_KEY ? null : v);
+              }}
+            >
+              <SelectTrigger className="data h-11 w-full rounded-md bg-card data-[size=default]:h-11 dark:bg-card" aria-label="Tonalidad">
+                <SelectValue>
+                  {keyAuto
+                    ? detect.busy
+                      ? "Auto…"
+                      : musicalKey
+                        ? `${musicalKey} · auto`
+                        : "Autodetectar"
+                    : (musicalKey ?? "No sé / ninguna")}
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent className="max-h-72">
+                <SelectItem value={AUTO_KEY}>Autodetectar</SelectItem>
+                <SelectItem value={NO_KEY}>No sé / ninguna</SelectItem>
+                {KEYS.map((k) => (
+                  <SelectItem key={k} value={k} className="data">
+                    {k}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Field>
+        </div>
+        {(bpmAuto || keyAuto) && (
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-muted-foreground" aria-live="polite">
+            {!audioSource ? (
+              <span>Se detectan solos cuando elijas el mp3.</span>
+            ) : detect.busy ? (
+              <span className="flex items-center gap-2">
+                <Loader2 className="size-3.5 animate-spin" strokeWidth={1.5} /> Escuchando el tema para sacar el BPM y el tono…
+              </span>
+            ) : detect.got ? (
+              <>
+                <span>
+                  {[
+                    bpmAuto && (detect.got.bpm ? null : "No encontré un pulso claro: escribí el BPM o dejalo vacío."),
+                    keyAuto && (detect.got.key ? null : "No encontré el tono: elegilo o dejalo en ninguna."),
+                  ]
+                    .filter(Boolean)
+                    .join(" ") || "Detectado. Si no te cierra, cambialo."}
+                </span>
+                {bpmAuto && detect.got.bpm && (
+                  <span className="flex items-center gap-1.5">
+                    <span>¿Va al doble o a la mitad?</span>
+                    {[
+                      ["÷2", 0.5],
+                      ["×2", 2],
+                    ].map(([label, f]) => {
+                      const v = Math.round(Number(bpm || detect.got?.bpm) * (f as number));
+                      return (
+                        <button
+                          key={label}
+                          type="button"
+                          disabled={v < 40 || v > 250}
+                          onClick={() => {
+                            setBpm(String(v));
+                            setBpmAuto(false);
+                          }}
+                          className="data rounded-sm border border-wave px-1.5 py-0.5 text-foreground hover:border-muted-foreground disabled:opacity-40"
+                          aria-label={`Usar ${v} BPM`}
+                        >
+                          {label}
+                        </button>
+                      );
+                    })}
+                  </span>
+                )}
+              </>
+            ) : null}
+          </div>
+        )}
       </div>
 
       <Field label="Estilo" optional>
@@ -784,7 +926,15 @@ export function TrackForm({ track, versionOf, nextVersion = 2 }: { track?: Track
       {busy && !editing && (
         <RenderBar
           fileName={audio ? `${title.trim() || "tema"} → ${audio.name}` : title.trim() || "tema"}
-          stage={step === "cover" ? "Render portada" : step === "audio" ? "Render audio" : "Guardando en MUTE"}
+          stage={
+            step === "detect"
+              ? "Analizando BPM y tono"
+              : step === "cover"
+                ? "Render portada"
+                : step === "audio"
+                  ? "Render audio"
+                  : "Guardando en MUTE"
+          }
           progress={progress}
         />
       )}
