@@ -1,5 +1,5 @@
 import { supabase } from "@/lib/supabase";
-import type { Comment, Notification, Playlist, Post, PostReply, Profile, ProfileLite, Track } from "@/lib/types";
+import type { Comment, Notification, Playlist, Post, PostReply, Profile, ProfileLite, Track, TrackKind } from "@/lib/types";
 
 /*
   Ojo con PostgREST: tracks y profiles están unidas por varios caminos,
@@ -216,9 +216,16 @@ export async function getTrack(id: string) {
   // Con créditos y versiones; si la base todavía no tiene esas columnas, sin ellas.
   let { data, error } = await supabase
     .from("tracks")
-    .select(`${TRACK_COLUMNS},credits,version_of,version_label`)
+    .select(`${TRACK_COLUMNS},credits,version_of,version_label,kind`)
     .eq("id", id)
     .maybeSingle();
+  if (error && /kind/.test(error.message)) {
+    ({ data, error } = await supabase
+      .from("tracks")
+      .select(`${TRACK_COLUMNS},credits,version_of,version_label`)
+      .eq("id", id)
+      .maybeSingle());
+  }
   if (error && /credits|version_of|version_label/.test(error.message)) {
     ({ data, error } = await supabase.from("tracks").select(TRACK_COLUMNS).eq("id", id).maybeSingle());
   }
@@ -293,6 +300,7 @@ export type TrackFilters = {
   mood?: string | null;
   musicalKey?: string | null;
   bpm?: [number, number] | null;
+  kind?: TrackKind | null;
 };
 
 export async function searchTracks(f: TrackFilters) {
@@ -303,6 +311,7 @@ export async function searchTracks(f: TrackFilters) {
   if (f.mood) query = query.ilike("mood", f.mood);
   if (f.musicalKey) query = query.eq("musical_key", f.musicalKey);
   if (f.bpm) query = query.gte("bpm", f.bpm[0]).lte("bpm", f.bpm[1]);
+  if (f.kind) query = query.eq("kind", f.kind);
   const { data, error } = await query;
   fail(error);
   return (data ?? []) as unknown as Track[];

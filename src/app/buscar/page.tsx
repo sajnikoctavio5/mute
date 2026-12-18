@@ -14,6 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { GENRES, MOODS, mergeOptions } from "@/lib/format";
 import { getUsedStylesAndMoods, peopleInCity, searchPeople, searchTracks } from "@/lib/queries";
+import type { TrackKind } from "@/lib/types";
 import { useAsync } from "@/lib/use-async";
 
 const BPM_RANGES: { label: string; range: [number, number] }[] = [
@@ -25,6 +26,13 @@ const BPM_RANGES: { label: string; range: [number, number] }[] = [
 ];
 
 const ALL_KEYS = "todas";
+
+/** Filtro por tipo (beat, canción terminada o sample). */
+const KIND_FILTERS: { value: TrackKind; label: string }[] = [
+  { value: "beat", label: "Beats" },
+  { value: "cancion", label: "Canciones" },
+  { value: "sample", label: "Samples" },
+];
 
 function useDebounced<T>(value: T, ms = 300) {
   const [v, setV] = useState(value);
@@ -47,6 +55,7 @@ function FilterRow({ label, children }: { label: string; children: React.ReactNo
 export default function SearchPage() {
   const [text, setText] = useState("");
   const [city, setCity] = useState("");
+  const [kind, setKind] = useState<TrackKind | null>(null);
   const [style, setStyle] = useState<string | null>(null);
   const [mood, setMood] = useState<string | null>(null);
   const [bpm, setBpm] = useState<number | null>(null);
@@ -63,12 +72,13 @@ export default function SearchPage() {
     () =>
       searchTracks({
         q,
+        kind,
         style,
         mood,
         musicalKey: musicalKey === ALL_KEYS ? null : musicalKey,
         bpm: bpm == null ? null : BPM_RANGES[bpm].range,
       }),
-    [q, style, mood, musicalKey, bpm],
+    [q, kind, style, mood, musicalKey, bpm],
   );
   const people = useAsync(
     () => (cityQ ? peopleInCity(cityQ) : searchPeople(q)),
@@ -76,7 +86,7 @@ export default function SearchPage() {
   );
   const queue = useMemo(() => (tracks.data ?? []).map(toPlayerTrack), [tracks.data]);
 
-  const activeFilters = [style, mood, bpm, musicalKey !== ALL_KEYS ? musicalKey : null].filter((x) => x != null).length;
+  const activeFilters = [kind, style, mood, bpm, musicalKey !== ALL_KEYS ? musicalKey : null].filter((x) => x != null).length;
 
   return (
     <>
@@ -110,6 +120,14 @@ export default function SearchPage() {
           </div>
 
           <div className="flex flex-col gap-5">
+            <FilterRow label="Tipo">
+              {KIND_FILTERS.map((k) => (
+                <ChipButton key={k.value} active={kind === k.value} onClick={() => setKind(kind === k.value ? null : k.value)}>
+                  {k.label}
+                </ChipButton>
+              ))}
+            </FilterRow>
+
             <FilterRow label="Género">
               {genres.map((g) => (
                 <ChipButton key={g} active={style === g} onClick={() => setStyle(style === g ? null : g)}>
@@ -171,6 +189,7 @@ export default function SearchPage() {
                 type="button"
                 className="section-label self-start text-chip underline underline-offset-4"
                 onClick={() => {
+                  setKind(null);
                   setStyle(null);
                   setMood(null);
                   setBpm(null);

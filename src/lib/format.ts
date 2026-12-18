@@ -51,6 +51,18 @@ export const MOODS = [
   "Dark", "Sad", "Chill", "Hype", "Money", "Fronteo", "Love", "Party", "Agresivo", "Melódico", "Bouncy", "Nostalgia",
 ];
 
+/** Qué se sube: beat (por defecto), canción terminada o sample. */
+export const TRACK_KINDS = [
+  { value: "beat", label: "Beat" },
+  { value: "cancion", label: "Canción terminada" },
+  { value: "sample", label: "Sample" },
+] as const;
+
+/** Etiqueta corta para mostrar el tipo (tags, fichas). */
+export function kindLabel(kind: string | null | undefined) {
+  return kind === "cancion" ? "Canción" : kind === "sample" ? "Sample" : "Beat";
+}
+
 /** Une la lista base con lo que crearon los usuarios, sin repetir (ignorando mayúsculas). */
 export function mergeOptions(base: string[], extra: string[]) {
   const seen = new Set(base.map((s) => s.toLowerCase()));
@@ -67,6 +79,8 @@ export function friendlyError(err: unknown) {
   if (msg.includes("chat_invalido")) return msg.split("chat_invalido: ")[1] ?? "No se pudo abrir el chat.";
   if (/conversation|start_conversation|messages/.test(msg) && /PGRST20[25]|does not exist|Could not find the (table|function)/.test(msg + code))
     return "El chat todavía no está activado en la base.";
+  if (/\bkind\b/.test(msg) && /column|PGRST204|does not exist/.test(msg + code))
+    return "El tipo de tema (beat, canción o sample) todavía no está activado en la base.";
   if (msg.includes("version_invalida")) return "Esa versión no es válida: tiene que ser de un tema tuyo.";
   if (/credits|version_of|version_label/.test(msg) && /column|schema cache|PGRST204|does not exist/i.test(msg + code)) return "Los créditos y versiones todavía no están activados en la base.";
   if (/is_private/.test(msg)) return "Los temas privados todavía no están activados en la base.";
