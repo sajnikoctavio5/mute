@@ -3,18 +3,18 @@
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { Headphones, MessageCircle, Send, Star, ListPlus } from "lucide-react";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 
 import { LikePad } from "@/components/mute/like-pad";
 import { PreviewBadge, useHoverPreview } from "@/components/player/hover-preview";
 import { useAddToPlaylist } from "@/components/playlists/playlist-picker";
+import { ShareSheet } from "@/components/social/share-sheet";
 import { PlayButton } from "@/components/player/play-button";
 import { toPlayerTrack, usePlayer, usePlayerTime, type PlayerTrack } from "@/components/player/player-provider";
 import { Cover } from "@/components/tracks/cover";
 import { rememberCover, SharedCover } from "@/components/tracks/shared-cover";
 import { Equalizer } from "@/components/tracks/equalizer";
 import { formatNumber, formatStars, formatTime, isNew, priceLabel, timeAgo } from "@/lib/format";
-import { shareLink } from "@/lib/share";
 import type { Track } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -102,6 +102,8 @@ export function FeedPost({
   const { current, isPlaying, playOrToggle } = usePlayer();
   const { time } = usePlayerTime();
   const addToPlaylist = useAddToPlaylist();
+  const [shareOpen, setShareOpen] = useState(false);
+  const [shareUsed, setShareUsed] = useState(false); // la hoja se monta recién al primer toque
   const pt = toPlayerTrack(track);
   rememberCover(track.id, pt.coverUrl); // para que la tapa viaje a la página del tema
   const preview = useHoverPreview(pt);
@@ -207,7 +209,10 @@ export function FeedPost({
         <button
           type="button"
           aria-label="Compartir"
-          onClick={() => void shareLink(track.title, `/tema/${track.id}`)}
+          onClick={() => {
+            setShareUsed(true);
+            setShareOpen(true);
+          }}
           className="flex h-10 items-center rounded-md px-2 transition-colors hover:bg-elevated"
         >
           <Send className="size-5" strokeWidth={1.5} />
@@ -231,6 +236,7 @@ export function FeedPost({
           )}
         </div>
       </div>
+      {shareUsed && <ShareSheet track={track} open={shareOpen} onOpenChange={setShareOpen} />}
     </motion.article>
   );
 }
