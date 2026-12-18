@@ -12,6 +12,7 @@ import { ConfirmDialog } from "@/components/forms/confirm-dialog";
 import { LikePad } from "@/components/mute/like-pad";
 import { PracticePanel } from "@/components/practice/practice-panel";
 import { ContactSheet } from "@/components/social/contact-sheet";
+import { ShareSheet } from "@/components/social/share-sheet";
 import { ReportDialog } from "@/components/social/report-dialog";
 import { deleteTrack, getMyLike, getMyRating, getTrackStats, rateTrack, setLike } from "@/lib/actions";
 import { SaveOfflineButton } from "@/components/tracks/save-offline-button";
@@ -48,7 +49,6 @@ import { TrackScreenSkeleton } from "@/components/tracks/screen-skeleton";
 import { formatNumber, formatPrice, priceLabel, formatStars, formatTime, friendlyError, timeAgo } from "@/lib/format";
 import { coverUsedElsewhere, getComments, getTrack } from "@/lib/queries";
 import type { Comment } from "@/lib/types";
-import { shareLink } from "@/lib/share";
 import { useAsync } from "@/lib/use-async";
 
 export function TrackScreen() {
@@ -68,6 +68,7 @@ export function TrackScreen() {
   const [view, setView] = useState<"escuchar" | "practicar">("escuchar");
   const editing = view === "practicar";
   const [contactOpen, setContactOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
 
@@ -204,7 +205,7 @@ export function TrackScreen() {
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-48">
-                <DropdownMenuItem onClick={() => shareLink(track.title, `/tema/${track.id}`)}>
+                <DropdownMenuItem onClick={() => setShareOpen(true)}>
                   <Share2 strokeWidth={1.5} /> Compartir
                 </DropdownMenuItem>
                 {isOwner && (
@@ -445,7 +446,7 @@ export function TrackScreen() {
                 {/* ---------- Acciones ---------- */}
                 <div className="grid grid-cols-5 gap-1 [&>*]:h-16 [&>*]:flex-col [&>*]:justify-center [&>*]:gap-1.5 [&>*]:border-0 [&>*]:bg-transparent [&>*]:px-0 [&>*]:text-xs [&>*]:font-normal [&>*]:text-chip [&>*:hover]:bg-card [&_svg]:size-5!">
                   <LikePad liked={liked} count={track.likes_count} onPress={() => requireAccount("like", toggleLike)} quiet />
-                  <Button variant="ghost" onClick={() => shareLink(track.title, `/tema/${track.id}`)}>
+                  <Button variant="ghost" onClick={() => setShareOpen(true)}>
                     <Share2 strokeWidth={1.5} /> Compartir
                   </Button>
                   {isOwner ? (
@@ -568,6 +569,7 @@ export function TrackScreen() {
             </Dialog>
 
             <ContactSheet userId={track.user_id} open={contactOpen} onOpenChange={setContactOpen} />
+            <ShareSheet track={track} open={shareOpen} onOpenChange={setShareOpen} />
             <ReportDialog target={{ type: "track", id: track.id }} open={reportOpen} onOpenChange={setReportOpen} />
             <ConfirmDialog
               open={deleteOpen}
