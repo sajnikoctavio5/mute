@@ -12,6 +12,7 @@ import { ConfirmDialog } from "@/components/forms/confirm-dialog";
 import { useOpenChat } from "@/components/chat/use-open-chat";
 import { ContactSheet } from "@/components/social/contact-sheet";
 import { ReportDialog } from "@/components/social/report-dialog";
+import { RespectBlock } from "@/components/profile/respect-block";
 import { getIsBlocked, getIsFollowing, setBlock, setFollow } from "@/lib/actions";
 import { InstallAppSheet, useInstallApp } from "@/components/layout/install-app";
 import { TopBar } from "@/components/layout/top-bar";
@@ -260,6 +261,8 @@ export function ProfileScreen() {
                   </div>
                 )}
               </div>
+
+              <RespectBlock userId={p.id} isMe={isMe} />
 
               {/* Botones */}
               {isMe ? (

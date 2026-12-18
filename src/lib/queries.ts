@@ -35,21 +35,43 @@ async function publicOnly<T>(build: (hidePrivate: boolean) => PromiseLike<{ data
   return build(false);
 }
 
-/** Últimos temas. Con offset se pagina (feed infinito); con style se filtra por género. */
+let feedAtColumn = true;
+
+/**
+ * Últimos temas. Con offset se pagina (feed infinito); con style se filtra por género.
+ * Ordena por feed_at (fecha de subida + el empujón de Respeto, si lo ganó); si la base
+ * todavía no tiene esa columna, ordena por fecha de subida.
+ */
 export async function getLatestTracks(limit = 30, opts: { offset?: number; style?: string | null } = {}) {
   const from = opts.offset ?? 0;
-  const { data, error } = await publicOnly((hide) => {
-    let query = supabase
-      .from("tracks")
-      .select(TRACK_COLUMNS)
-      .order("created_at", { ascending: false })
-      .range(from, from + limit - 1);
-    if (opts.style) query = query.ilike("style", opts.style);
-    if (hide) query = query.eq("is_private", false);
-    return query;
-  });
-  fail(error);
-  return (data ?? []) as unknown as Track[];
+  const run = (orderBy: "feed_at" | "created_at") =>
+    publicOnly((hide) => {
+      let query = supabase
+        .from("tracks")
+        .select(TRACK_COLUMNS)
+        .order(orderBy, { ascending: false })
+        .range(from, from + limit - 1);
+      if (opts.style) query = query.ilike("style", opts.style);
+      if (hide) query = query.eq("is_private", false);
+      return query;
+    });
+  let res = await run(feedAtColumn ? "feed_at" : "created_at");
+  if (res.error && feedAtColumn && /feed_at/.test(res.error.message)) {
+    feedAtColumn = false;
+    res = await run("created_at");
+  }
+  fail(res.error);
+  return (res.data ?? []) as unknown as Track[];
+}
+
+export type Respect = { total: number; towardBoost: number };
+
+/** Respeto de un usuario: feedbacks que sumaron y cuántos lleva hacia el próximo empujón (0–3). Null si la base no lo tiene todavía. */
+export async function getRespect(userId: string): Promise<Respect | null> {
+  const { data, error } = await supabase.rpc("respect_summary", { p_user: userId });
+  if (error) return null;
+  const row = (Array.isArray(data) ? data[0] : data) as { total: number; toward_boost: number } | undefined;
+  return row ? { total: row.total ?? 0, towardBoost: row.toward_boost ?? 0 } : { total: 0, towardBoost: 0 };
 }
 
 export async function getMostPlayed(limit = 10) {
