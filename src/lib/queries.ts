@@ -465,3 +465,76 @@ export async function coverUsedElsewhere(coverPath: string, exceptId: string) {
   if (error) return true; // ante la duda, no se borra
   return (count ?? 0) > 0;
 }
+
+/**
+ * Géneros de los temas subidos en los últimos 7 días en toda MUTE (sin privados).
+ * Agrupa sin distinguir mayúsculas; los que quedan fuera del top van a "Otros".
+ */
+export async function getWeeklyGenres(top = 5) {
+  const since = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
+  const { data, error } = await publicOnly((hide) => {
+    let query = supabase.from("tracks").select("style").gte("created_at", since).limit(1000);
+    if (hide) query = query.eq("is_private", false);
+    return query;
+  });
+  fail(error);
+  const rows = (data ?? []) as { style: string | null }[];
+  const byKey = new Map<string, { name: string; count: number }>();
+  for (const { style } of rows) {
+    const raw = style?.trim() || "Otro";
+    const name = raw.charAt(0).toUpperCase() + raw.slice(1);
+    const key = name.toLowerCase();
+    const entry = byKey.get(key) ?? { name, count: 0 };
+    entry.count++;
+    byKey.set(key, entry);
+  }
+  const sorted = [...byKey.values()].sort((a, b) => b.count - a.count);
+  const genres = sorted.slice(0, top);
+  const rest = sorted.slice(top).reduce((n, g) => n + g.count, 0);
+  if (rest > 0) genres.push({ name: "Otros", count: rest });
+  return { total: rows.length, genres };
+}
+
+/** Fecha (AAAA-MM-DD) en hora de Argentina, igual que la cuenta la base. */
+function dayKeyAR(d: Date) {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Argentina/Buenos_Aires" }).format(d);
+}
+
+/**
+ * Devoluciones que dio una persona en los últimos `days` días, por día (índice 0 = el más viejo, último = hoy).
+ * Definición (hilo "Premiar a quien da feedback", 18/12): comentario que no es respuesta, en un tema ajeno,
+ * uno por tema. La cuenta la base con rpc('feedback_activity'); si esa migración todavía no está aplicada,
+ * se calcula acá con la misma regla.
+ */
+export async function getFeedbackActivity(userId: string, days = 28) {
+  const keys = Array.from({ length: days }, (_, i) => dayKeyAR(new Date(Date.now() - (days - 1 - i) * 86_400_000)));
+  const index = new Map(keys.map((k, i) => [k, i]));
+  const perDay = Array.from({ length: days }, () => 0);
+
+  const rpc = await supabase.rpc("feedback_activity", { p_user: userId, p_days: days });
+  if (!rpc.error) {
+    for (const r of (rpc.data ?? []) as { day: string; count: number }[]) {
+      const i = index.get(String(r.day).slice(0, 10));
+      if (i != null) perDay[i] += Number(r.count) || 0;
+    }
+    return { perDay, total: perDay.reduce((a, b) => a + b, 0) };
+  }
+
+  // Sin la migración: primer comentario (no respuesta) de la persona en cada tema ajeno.
+  const { data, error } = await supabase
+    .from("comments")
+    .select("track_id,created_at,track:tracks!comments_track_id_fkey(user_id)")
+    .eq("user_id", userId)
+    .is("parent_id", null)
+    .order("created_at", { ascending: true })
+    .limit(2000);
+  fail(error);
+  const seen = new Set<string>();
+  for (const c of (data ?? []) as unknown as { track_id: string; created_at: string; track: { user_id: string } | null }[]) {
+    if (!c.track || c.track.user_id === userId || seen.has(c.track_id)) continue;
+    seen.add(c.track_id);
+    const i = index.get(dayKeyAR(new Date(c.created_at)));
+    if (i != null) perDay[i]++;
+  }
+  return { perDay, total: perDay.reduce((a, b) => a + b, 0) };
+}

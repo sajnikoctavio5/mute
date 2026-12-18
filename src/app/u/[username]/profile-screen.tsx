@@ -11,6 +11,7 @@ import { useAccountGate } from "@/components/auth/account-gate";
 import { ConfirmDialog } from "@/components/forms/confirm-dialog";
 import { useOpenChat } from "@/components/chat/use-open-chat";
 import { ContactSheet } from "@/components/social/contact-sheet";
+import { MonitorPanel } from "@/components/social/monitor-panel";
 import { ReportDialog } from "@/components/social/report-dialog";
 import { RespectBlock } from "@/components/profile/respect-block";
 import { getIsBlocked, getIsFollowing, setBlock, setFollow } from "@/lib/actions";
@@ -344,6 +345,9 @@ export function ProfileScreen() {
                 </div>
               )}
             </motion.section>
+
+            {/* Monitor: géneros de la semana y devoluciones que dio esta persona */}
+            <MonitorPanel userId={p.id} username={p.username} />
 
             {/* ---------- Temas: grilla tipo Instagram o lista ---------- */}
             <section className="-mx-gutter flex flex-col sm:mx-0">
