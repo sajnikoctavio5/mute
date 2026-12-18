@@ -1,5 +1,5 @@
 import { supabase } from "@/lib/supabase";
-import type { Credit } from "@/lib/types";
+import type { Credit, TrackKind } from "@/lib/types";
 
 /*
   Escrituras de la app. Todas pasan por RLS: cada uno solo puede tocar lo propio.
@@ -153,6 +153,7 @@ export type TrackEditable = {
   master_mp3_path?: string | null;
   master_wav_path?: string | null;
   is_private?: boolean;
+  kind?: TrackKind;
   credits?: Credit[];
   version_of?: string | null;
   version_label?: string | null;

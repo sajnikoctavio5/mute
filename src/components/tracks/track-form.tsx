@@ -12,6 +12,7 @@ import { ChoiceWithOther } from "@/components/forms/choice-with-other";
 import { CoverMaker } from "@/components/tracks/cover-maker";
 import { creditText, CreditsEditor, toCredit } from "@/components/tracks/credits";
 import { Field, inputClass } from "@/components/forms/field";
+import { ChipButton } from "@/components/mute/tag";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -22,13 +23,13 @@ import { clearDraft, loadDraft, saveDraft } from "@/lib/drafts";
 import { haptic } from "@/lib/haptics";
 import { detectKeyAndBpm } from "@/lib/key-bpm";
 import { measureLoudness } from "@/lib/loudness";
-import { formatPrice, friendlyError, GENRES, MOODS, mergeOptions, PRICE_MIN } from "@/lib/format";
+import { formatPrice, friendlyError, GENRES, MOODS, mergeOptions, PRICE_MIN, TRACK_KINDS } from "@/lib/format";
 import { suggestTags } from "@/lib/ia";
 import { compressImage } from "@/lib/images";
 import { coverUsedElsewhere, getUsedStylesAndMoods } from "@/lib/queries";
 import { removeOwnFile, uploadOwnFile } from "@/lib/storage";
 import { publicUrl } from "@/lib/supabase";
-import type { Credit, CreditRole, Track } from "@/lib/types";
+import type { Credit, CreditRole, Track, TrackKind } from "@/lib/types";
 import { useAsync } from "@/lib/use-async";
 import { cn } from "@/lib/utils";
 
@@ -129,6 +130,7 @@ type TrackDraft = {
   title: string;
   bpm: string;
   musicalKey: string | null;
+  kind?: TrackKind;
   style: string | null;
   mood: string | null;
   allowDownload: boolean;
@@ -185,6 +187,7 @@ export function TrackForm({ track, versionOf, nextVersion = 2 }: { track?: Track
   // Autodetectar BPM y tonalidad: arranca prendido al subir un tema nuevo (si no viene un dato cargado).
   const [bpmAuto, setBpmAuto] = useState(!editing && !base?.bpm);
   const [keyAuto, setKeyAuto] = useState(!editing && !base?.musical_key);
+  const [kind, setKind] = useState<TrackKind>(base?.kind ?? "beat");
   const [style, setStyle] = useState<string | null>(base?.style ?? null);
   const [mood, setMood] = useState<string | null>(base?.mood ?? null);
   const [credits, setCredits] = useState<{ role: CreditRole; text: string }[]>(
@@ -361,6 +364,7 @@ export function TrackForm({ track, versionOf, nextVersion = 2 }: { track?: Track
       setMusicalKey(d.musicalKey);
       if (d.bpm) setBpmAuto(false);
       if (d.musicalKey) setKeyAuto(false);
+      if (d.kind) setKind(d.kind);
       setStyle(d.style);
       setMood(d.mood);
       setAllowDownload(d.allowDownload);
@@ -403,6 +407,7 @@ export function TrackForm({ track, versionOf, nextVersion = 2 }: { track?: Track
           title,
           bpm,
           musicalKey,
+          kind,
           style,
           mood,
           allowDownload,
@@ -471,6 +476,8 @@ export function TrackForm({ track, versionOf, nextVersion = 2 }: { track?: Track
         ...(coverPath !== undefined ? { cover_path: coverPath } : {}),
         // Solo se manda si cambió (así anda aunque la base todavía no tenga la columna)
         ...(isPrivate !== (track?.is_private ?? false) ? { is_private: isPrivate } : {}),
+        // Tipo: solo si no es el de siempre (beat) o si cambió, así subir un beat anda aunque la base no tenga la columna
+        ...(kind !== (track?.kind ?? "beat") ? { kind } : {}),
         // Créditos: solo si hay o si antes había (así anda aunque la base todavía no tenga la columna)
         ...(creditList.length || track?.credits?.length ? { credits: creditList } : {}),
         ...(editing && track?.version_of && versionLabel.trim() !== (track.version_label ?? "")
@@ -789,6 +796,23 @@ export function TrackForm({ track, versionOf, nextVersion = 2 }: { track?: Track
           </div>
         )}
       </div>
+
+      <Field label="Tipo">
+        <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Tipo">
+          {TRACK_KINDS.map((k) => (
+            <ChipButton
+              key={k.value}
+              role="radio"
+              aria-checked={kind === k.value}
+              aria-pressed={undefined}
+              active={kind === k.value}
+              onClick={() => setKind(k.value)}
+            >
+              {k.label}
+            </ChipButton>
+          ))}
+        </div>
+      </Field>
 
       <Field label="Estilo" optional>
         <ChoiceWithOther label="Estilo" options={styleOptions} value={style} onChange={setStyle} placeholder="Ej.: Guaracha" />

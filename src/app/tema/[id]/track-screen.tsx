@@ -45,7 +45,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { TrackScreenSkeleton } from "@/components/tracks/screen-skeleton";
-import { formatNumber, formatPrice, priceLabel, formatStars, formatTime, friendlyError, timeAgo } from "@/lib/format";
+import { formatNumber, formatPrice, priceLabel, formatStars, formatTime, friendlyError, kindLabel, timeAgo } from "@/lib/format";
 import { coverUsedElsewhere, getComments, getTrack } from "@/lib/queries";
 import type { Comment } from "@/lib/types";
 import { shareLink } from "@/lib/share";
@@ -308,6 +308,9 @@ export function TrackScreen() {
                     <Tag className="gap-1 self-start border-primary/60 text-primary">
                       <Lock className="size-3" strokeWidth={1.5} /> Privado: solo vos
                     </Tag>
+                  )}
+                  {track.kind && track.kind !== "beat" && (
+                    <Tag className="self-start">{kindLabel(track.kind)}</Tag>
                   )}
                   {/* Ficha de estudio: los datos del tema como la hoja de una sesión */}
                   {(() => {

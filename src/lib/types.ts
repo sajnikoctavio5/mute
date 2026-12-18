@@ -4,6 +4,9 @@ export type ProfileLite = {
   avatar_url: string | null;
 };
 
+/** Qué es lo que se subió. Los temas viejos son "beat". */
+export type TrackKind = "beat" | "cancion" | "sample";
+
 export type Track = {
   id: string;
   user_id: string;
@@ -36,6 +39,8 @@ export type Track = {
   /** Si es una versión nueva (v2…), el id de la primera versión. */
   version_of?: string | null;
   version_label?: string | null;
+  /** Beat, canción terminada o sample. Falta si la base todavía no tiene la columna (= beat). */
+  kind?: TrackKind;
 };
 
 export type CreditRole = "produccion" | "voz" | "mezcla" | "master" | "letra" | "otro";
