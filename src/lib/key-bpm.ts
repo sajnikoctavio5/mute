@@ -227,58 +227,85 @@ function pearson(a: number[], b: number[]) {
 const KEY_FRAME = 8192;
 const KEY_HOP = 4096;
 
-/** Energía de cada una de las 12 notas (C, C#, … B) en todo el audio, y aparte solo en los graves. */
+/**
+ * Energía de cada una de las 12 notas (C, C#, … B) en todo el audio, y aparte solo en los graves.
+ * Primero junta los picos del espectro (frecuencia exacta, interpolada), después calcula la afinación del
+ * tema (muchos beats no están en La 440 justo: un sample bajado de tono, un 808 corrido) y recién ahí
+ * asigna cada pico a su nota. Sin ese paso, un tema corrido 40 cents caía medio tono arriba.
+ */
 export async function chroma(x: Float32Array, rate: number) {
   const fft = makeFft(KEY_FRAME);
   const win = hann(KEY_FRAME);
   const bins = KEY_FRAME / 2 + 1;
   const buf = new Float64Array(KEY_FRAME);
   const mag = new Float64Array(bins);
-  // Cada bin de la FFT → nota (solo de ~50 Hz a ~2 kHz: graves del 808 y armonía; arriba son armónicos y ruido).
+  const acc = new Float64Array(bins + 1);
+  // De ~50 Hz a ~2 kHz: graves del 808 y armonía; arriba son armónicos y ruido.
   const lo = Math.ceil((50 / rate) * KEY_FRAME);
   const hi = Math.min(bins - 1, Math.floor((2000 / rate) * KEY_FRAME));
-  const pc = new Int8Array(bins).fill(-1);
-  const weight = new Float64Array(bins);
-  for (let k = lo; k <= hi; k++) {
-    const midi = 69 + 12 * Math.log2(((k * rate) / KEY_FRAME) / 440);
-    const near = Math.round(midi);
-    const dist = Math.abs(midi - near);
-    if (dist > 0.4) continue;
-    pc[k] = ((near % 12) + 12) % 12;
-    weight[k] = Math.cos((dist / 0.4) * (Math.PI / 2)) ** 2;
-  }
-  const total = new Array<number>(12).fill(0);
-  const bass = new Array<number>(12).fill(0);
-  const bassHi = Math.floor((200 / rate) * KEY_FRAME);
-  const acc = new Float64Array(bins + 1);
   const frames = Math.max(0, Math.floor((x.length - KEY_FRAME) / KEY_HOP) + 1);
+
+  // 1) Picos de cada cuadro: [frecuencia en semitonos MIDI, fuerza].
+  const peaks: Float64Array[] = [];
   for (let f = 0; f < frames; f++) {
     const off = f * KEY_HOP;
     for (let i = 0; i < KEY_FRAME; i++) buf[i] = x[off + i] * win[i];
     fft(buf, mag);
-    // Solo los picos (los bins que sobresalen de sus vecinos): así un bombo o un ruido ancho no pinta
-    // todas las notas por igual.
-    const c = new Array<number>(12).fill(0);
-    const b = new Array<number>(12).fill(0);
-    // Piso de ruido local (promedio de ±12 bins, acumulado): un pico cuenta solo si se destaca bien.
     for (let k = 0; k < bins; k++) acc[k + 1] = acc[k] + mag[k];
+    const list: number[] = [];
     for (let k = lo + 1; k < hi; k++) {
-      if (pc[k] < 0) continue;
       if (mag[k] <= mag[k - 1] || mag[k] < mag[k + 1]) continue;
+      // Solo si se destaca bien del piso de ruido local (±12 bins): un bombo o un hat no pintan notas.
       const a = Math.max(0, k - 12);
       const z = Math.min(bins, k + 13);
       if (mag[k] < 2.5 * ((acc[z] - acc[a]) / (z - a))) continue;
-      const v = Math.sqrt(mag[k]) * weight[k];
-      c[pc[k]] += v;
-      if (k <= bassHi) b[pc[k]] += v;
+      // Posición exacta del pico (parábola sobre el logaritmo de los tres bins).
+      const l = Math.log(mag[k - 1] + 1e-12);
+      const c = Math.log(mag[k] + 1e-12);
+      const r = Math.log(mag[k + 1] + 1e-12);
+      const den = l - 2 * c + r;
+      const d = den < 0 ? Math.max(-0.5, Math.min(0.5, (0.5 * (l - r)) / den)) : 0;
+      const hz = ((k + d) * rate) / KEY_FRAME;
+      list.push(69 + 12 * Math.log2(hz / 440), Math.sqrt(mag[k]));
+    }
+    peaks.push(Float64Array.from(list));
+    if (f % 100 === 99) await breathe();
+  }
+
+  // 2) Afinación: promedio circular de cuánto se corren los picos de la nota más cercana (±50 cents).
+  let sx = 0;
+  let sy = 0;
+  for (const list of peaks)
+    for (let i = 0; i < list.length; i += 2) {
+      const ang = 2 * Math.PI * (list[i] - Math.round(list[i]));
+      sx += list[i + 1] * Math.cos(ang);
+      sy += list[i + 1] * Math.sin(ang);
+    }
+  const tuning = sx || sy ? Math.atan2(sy, sx) / (2 * Math.PI) : 0;
+
+  // 3) Cromagrama con esa afinación.
+  const bassMidi = 69 + 12 * Math.log2(200 / 440);
+  const total = new Array<number>(12).fill(0);
+  const bass = new Array<number>(12).fill(0);
+  for (const list of peaks) {
+    const c = new Array<number>(12).fill(0);
+    const b = new Array<number>(12).fill(0);
+    for (let i = 0; i < list.length; i += 2) {
+      const midi = list[i] - tuning;
+      const near = Math.round(midi);
+      const dist = Math.abs(midi - near);
+      if (dist > 0.4) continue;
+      const v = list[i + 1] * Math.cos((dist / 0.4) * (Math.PI / 2)) ** 2;
+      const pc = ((near % 12) + 12) % 12;
+      c[pc] += v;
+      if (list[i] <= bassMidi) b[pc] += v;
     }
     const max = Math.max(...c);
     if (max > 0) for (let i = 0; i < 12; i++) total[i] += c[i] / max;
     const bmax = Math.max(...b);
     if (bmax > 0) for (let i = 0; i < 12; i++) bass[i] += b[i] / bmax;
-    if (f % 100 === 99) await breathe();
   }
-  return { total, bass };
+  return { total, bass, tuning };
 }
 
 /**
