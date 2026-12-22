@@ -28,6 +28,7 @@ import { suggestTags } from "@/lib/ia";
 import { compressImage } from "@/lib/images";
 import { coverUsedElsewhere, getUsedStylesAndMoods } from "@/lib/queries";
 import { removeOwnFile, uploadOwnFile } from "@/lib/storage";
+import { isTikTokShortLink, parseVideoUrl, VIDEO_PROVIDER_LABEL, videoUrlError } from "@/lib/video";
 import { publicUrl } from "@/lib/supabase";
 import type { Credit, CreditRole, Track, TrackKind } from "@/lib/types";
 import { useAsync } from "@/lib/use-async";
@@ -133,6 +134,7 @@ type TrackDraft = {
   kind?: TrackKind;
   style: string | null;
   mood: string | null;
+  videoUrl?: string;
   allowDownload: boolean;
   isPrivate: boolean;
   audio: StoredFile | File | null;
@@ -190,6 +192,8 @@ export function TrackForm({ track, versionOf, nextVersion = 2 }: { track?: Track
   const [kind, setKind] = useState<TrackKind>(base?.kind ?? "beat");
   const [style, setStyle] = useState<string | null>(base?.style ?? null);
   const [mood, setMood] = useState<string | null>(base?.mood ?? null);
+  // Link al videoclip (YouTube, TikTok o Instagram). Una versión nueva no lo hereda.
+  const [videoUrl, setVideoUrl] = useState(track?.video_url ?? "");
   const [credits, setCredits] = useState<{ role: CreditRole; text: string }[]>(
     (base?.credits ?? []).map((c) => ({ role: c.role, text: creditText(c) })),
   );
@@ -346,6 +350,8 @@ export function TrackForm({ track, versionOf, nextVersion = 2 }: { track?: Track
     if (!title.trim()) e.title = "Ponele un título.";
     const n = Number(bpm);
     if (bpm && (!Number.isInteger(n) || n < 40 || n > 250)) e.bpm = "Entre 40 y 250.";
+    const videoError = videoUrlError(videoUrl);
+    if (videoError) e.video = videoError;
     if (credits.some((c) => c.text.trim() && !toCredit(c.role, c.text))) e.credits = "Revisá los créditos: después de la @ va el usuario.";
     setErrors(e);
     return Object.keys(e).length === 0;
@@ -367,6 +373,7 @@ export function TrackForm({ track, versionOf, nextVersion = 2 }: { track?: Track
       if (d.kind) setKind(d.kind);
       setStyle(d.style);
       setMood(d.mood);
+      if (d.videoUrl) setVideoUrl(d.videoUrl);
       setAllowDownload(d.allowDownload);
       setIsPrivate(d.isPrivate);
       if (draftAudio) {
@@ -410,6 +417,7 @@ export function TrackForm({ track, versionOf, nextVersion = 2 }: { track?: Track
           kind,
           style,
           mood,
+          videoUrl,
           allowDownload,
           isPrivate,
           ...stored,
@@ -419,6 +427,25 @@ export function TrackForm({ track, versionOf, nextVersion = 2 }: { track?: Track
       return;
     }
     const creditList = credits.map((c) => toCredit(c.role, c.text)).filter((c): c is Credit => !!c);
+    // Videoclip: se guarda el link limpio. Los links cortos de TikTok (los del celu) se resuelven primero.
+    let finalVideo: string | null = null;
+    if (videoUrl.trim()) {
+      let link = videoUrl.trim();
+      if (isTikTokShortLink(link)) {
+        try {
+          link = await resolveTikTok(link);
+        } catch (err) {
+          setErrors((e) => ({ ...e, video: (err as Error).message }));
+          toast.error((err as Error).message);
+          return;
+        }
+      }
+      finalVideo = parseVideoUrl(link)?.watchUrl ?? null;
+      if (!finalVideo) {
+        setErrors((e) => ({ ...e, video: "No encontré el video en ese link." }));
+        return;
+      }
+    }
     // Autodetectar: si todavía está escuchando el tema, se espera (así se sube con el BPM y el tono detectados).
     let finalBpm = bpm;
     let finalKey = musicalKey;
@@ -478,6 +505,8 @@ export function TrackForm({ track, versionOf, nextVersion = 2 }: { track?: Track
         ...(isPrivate !== (track?.is_private ?? false) ? { is_private: isPrivate } : {}),
         // Tipo: solo si no es el de siempre (beat) o si cambió, así subir un beat anda aunque la base no tenga la columna
         ...(kind !== (track?.kind ?? "beat") ? { kind } : {}),
+        // Videoclip: solo si hay o si cambió (así anda aunque la base todavía no tenga la columna)
+        ...(finalVideo !== (track?.video_url ?? null) ? { video_url: finalVideo } : {}),
         // Créditos: solo si hay o si antes había (así anda aunque la base todavía no tenga la columna)
         ...(creditList.length || track?.credits?.length ? { credits: creditList } : {}),
         ...(editing && track?.version_of && versionLabel.trim() !== (track.version_label ?? "")
@@ -931,6 +960,8 @@ export function TrackForm({ track, versionOf, nextVersion = 2 }: { track?: Track
         </Field>
       )}
 
+      <VideoField value={videoUrl} onChange={setVideoUrl} error={errors.video} />
+
       <Field label="Créditos" optional error={errors.credits} hint="Quién hizo qué. Con @ enlaza al perfil de MUTE.">
         <CreditsEditor value={credits} onChange={setCredits} />
       </Field>
@@ -979,5 +1010,58 @@ export function TrackForm({ track, versionOf, nextVersion = 2 }: { track?: Track
         )}
       </Button>
     </form>
+  );
+}
+
+/** Pide al servidor el link completo de un link corto de TikTok. */
+async function resolveTikTok(link: string) {
+  let res: Response;
+  try {
+    res = await fetch("/api/video-link", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ url: link }),
+    });
+  } catch {
+    throw new Error("No pudimos abrir ese link de TikTok. Revisá tu conexión.");
+  }
+  const data = (await res.json().catch(() => ({}))) as { url?: string; error?: string };
+  if (!res.ok || !data.url) throw new Error(data.error ?? "No pudimos abrir ese link de TikTok. Copiá el link completo del video.");
+  return data.url;
+}
+
+/** Campo del link al videoclip, con aviso de qué plataforma se reconoció. */
+function VideoField({ value, onChange, error }: { value: string; onChange: (v: string) => void; error?: string }) {
+  const found = parseVideoUrl(value);
+  const short = !found && isTikTokShortLink(value);
+  const liveError = value.trim() && !found && !short ? videoUrlError(value) : null;
+  return (
+    <Field
+      label="Videoclip"
+      htmlFor="video"
+      optional
+      error={error ?? liveError ?? undefined}
+      hint={
+        found
+          ? `Video de ${VIDEO_PROVIDER_LABEL[found.provider]}: se va a ver en la página del tema.`
+          : short
+            ? "Link de TikTok: lo abrimos al guardar."
+            : "Pegá el link de YouTube, TikTok o Instagram. El video sigue en esa plataforma."
+      }
+    >
+      <Input
+        id="video"
+        type="url"
+        inputMode="url"
+        autoComplete="off"
+        autoCapitalize="off"
+        spellCheck={false}
+        maxLength={300}
+        placeholder="https://youtu.be/…"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className={inputClass}
+      />
+    </Field>
   );
 }

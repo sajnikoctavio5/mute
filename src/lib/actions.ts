@@ -154,6 +154,7 @@ export type TrackEditable = {
   master_wav_path?: string | null;
   is_private?: boolean;
   kind?: TrackKind;
+  video_url?: string | null;
   credits?: Credit[];
   version_of?: string | null;
   version_label?: string | null;

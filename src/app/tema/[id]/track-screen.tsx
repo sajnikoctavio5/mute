@@ -33,6 +33,7 @@ import { FeedbackFaders } from "@/components/tracks/feedback-faders";
 import { SimilarTracks } from "@/components/tracks/similar-tracks";
 import { CreditsList } from "@/components/tracks/credits";
 import { VersionsAB } from "@/components/tracks/versions-ab";
+import { VideoClip } from "@/components/tracks/video-clip";
 import { peekCover, SharedCover } from "@/components/tracks/shared-cover";
 import { StarsInput } from "@/components/tracks/stars";
 import { EmptyState, ErrorState } from "@/components/tracks/states";
@@ -520,6 +521,9 @@ export function TrackScreen() {
                     </div>
                   )}
                 </div>
+
+                {/* ---------- Videoclip (YouTube, TikTok o Instagram) ---------- */}
+                <VideoClip url={track.video_url} title={track.title} />
 
                 {/* ---------- Versiones (A/B) y créditos ---------- */}
                 <VersionsAB track={track} isOwner={isOwner} />

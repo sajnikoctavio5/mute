@@ -41,6 +41,8 @@ export type Track = {
   version_label?: string | null;
   /** Beat, canción terminada o sample. Falta si la base todavía no tiene la columna (= beat). */
   kind?: TrackKind;
+  /** Link a un videoclip en YouTube, TikTok o Instagram. Falta si la base todavía no tiene la columna. */
+  video_url?: string | null;
 };
 
 export type CreditRole = "produccion" | "voz" | "mezcla" | "master" | "letra" | "otro";

@@ -216,9 +216,17 @@ export async function getTrack(id: string) {
   // Con créditos y versiones; si la base todavía no tiene esas columnas, sin ellas.
   let { data, error } = await supabase
     .from("tracks")
-    .select(`${TRACK_COLUMNS},credits,version_of,version_label,kind`)
+    .select(`${TRACK_COLUMNS},credits,version_of,version_label,kind,video_url`)
     .eq("id", id)
     .maybeSingle();
+  // Sin la columna del videoclip (si la base todavía no la tiene), igual que antes.
+  if (error && /video_url/.test(error.message)) {
+    ({ data, error } = await supabase
+      .from("tracks")
+      .select(`${TRACK_COLUMNS},credits,version_of,version_label,kind`)
+      .eq("id", id)
+      .maybeSingle());
+  }
   if (error && /kind/.test(error.message)) {
     ({ data, error } = await supabase
       .from("tracks")
