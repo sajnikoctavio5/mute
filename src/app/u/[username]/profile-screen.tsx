@@ -449,7 +449,7 @@ function GridTile({ track, index, queue }: { track: Track; index: number; queue:
         onPointerEnter={preview.onPointerEnter}
         onPointerLeave={preview.onPointerLeave}
       >
-        <Cover id={track.id} title={track.title} src={pt.coverUrl} alt="" className="size-full rounded-none border-0 transition-opacity duration-150 group-hover:opacity-90" />
+        <Cover showTitle id={track.id} title={track.title} src={pt.coverUrl} alt="" className="size-full rounded-none border-0 transition-opacity duration-150 group-hover:opacity-90" />
         <span className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/60 to-transparent" />
         <span className="data pointer-events-none absolute bottom-2 left-2 flex items-center gap-1 text-xs text-white">
           {isCurrent ? <Equalizer playing={isPlaying} /> : <Headphones className="size-3" strokeWidth={1.5} />}
