@@ -40,7 +40,7 @@ Reglas: borde solo para foco, error y opción elegida. Nada de cajas punteadas n
 Los valores viven en `src/app/globals.css` (y en `src/lib/brand.ts` para íconos e imágenes para compartir). Nunca hex sueltos en componentes: usar los tokens. Excepción: la paleta de tapas (`src/lib/cover-icons.ts`), que son colores que elige el usuario.
 
 ### Tipografías
-- **Logo, frase de Inicio y tapas tipográficas**: *Archivo* (variable), **ancho expandido** (`font-stretch: 125%`, utilidad `font-display-expanded`). La frase de Inicio va en minúscula, peso 700.
+- **Logo y tapas tipográficas**: *Archivo* (variable), **ancho expandido** (`font-stretch: 125%`, utilidad `font-display-expanded`).
 - **Títulos** (páginas, secciones, hojas, temas del feed, nombre del perfil): *Archivo* a ancho intermedio (112%), peso 650, mayúscula solo al principio (utilidad `font-heading`). Cambio del 23/12/2026.
 - **Texto**: *Instrument Sans* (variable).
 - **Datos** (BPM, tonalidad, tiempos, contadores): *JetBrains Mono*.
@@ -64,7 +64,7 @@ Los valores viven en `src/app/globals.css` (y en `src/lib/brand.ts` para íconos
 - Decoración de estudio que se mueve con el scroll (estilo páginas de producto de Apple): piano roll (`src/components/decor/piano-roll.tsx`) y sinte "MUTE FB-1" (`synth-panel.tsx`), hechos con framer-motion. **Diseño propio**: no usar logos ni copiar la interfaz de FL Studio u otros DAWs (son marcas registradas). Respetan "reducir movimiento".
 - **Compu (desde 1024 px)**: misma dirección, otra interfaz. Barra lateral fija a la izquierda (`src/components/layout/side-nav.tsx`: logo, Subí tu beat, Postear, secciones, cuenta) en lugar de la barra de abajo; reproductor de ancho entero abajo tipo transporte de DAW (anterior · play · siguiente, barra de tiempo al centro); en Inicio, feed a la izquierda y columna fija a la derecha con el Ranking de la semana y el tablón; en `/tema/[id]`, portada fija a la izquierda y datos a la derecha. Se maneja con las variables `--sidebar-w`, `--nav-h` y `--mini-player-h` de `globals.css`. En el celu no cambia nada.
 - Nada de numerar secciones ("01", "02"…): Octa lo pidió explícitamente. El inicio es un feed continuo.
-- Copy del inicio (aprobado por Octa): título "Subí el beat. Encontrá la voz." y bajada "Hecha desde el under, para el under. Subir, escuchar y conectar es gratis." Evitar frases cliché y no prometer "gratis para siempre" (la fase 2 trae planes pagos).
+- **Inicio sin eslogan** (Octa, 23/12): se entra directo al feed, como en Instagram. Arriba de los géneros va la fila de historias. Evitar frases cliché y no prometer "gratis para siempre" (la fase 2 trae planes pagos).
 
 ## 3. Estado actual (lo que YA existe y funciona)
 
@@ -136,7 +136,7 @@ En Supabase → Authentication → URL Configuration → Redirect URLs tiene que
 
 ## 5. Pantallas y funciones actuales
 
-- `/` Inicio: portada con la frase y el piano roll; chips de género fijos arriba al bajar; **feed continuo tipo red social** (posteos de temas con autor, portada grande o "tapa" tipográfica si no hay portada, play con onda liviana, like, comentar y compartir) que carga de a 8 al llegar al final; intercalados: posteos abiertos del tablón, **Ranking de la semana** (tira horizontal; puntaje = likes de 7 días × 3 + plays) y el sinte con llamada a subir; campanita de notificaciones con contador.
+- `/` Inicio: chips de género fijos arriba y **feed continuo tipo Instagram** (autor, portada de borde a borde en el celu o vinilo si no hay portada, play con onda liviana, like, comentar y compartir) que carga de a 8 al llegar al final; intercalados en el celu: posteos abiertos del tablón, **Ranking de la semana** después del tercer posteo (puntaje = likes de 7 días × 3 + plays) y el sinte con llamada a subir. En compu el ranking y el tablón van en la columna derecha. Campanita de notificaciones con contador.
 - `/tema/[id]`: portada (zoom), título, tags (estilo, mood, BPM, tonalidad), reproductor con onda arrastrable, like ♥, calificación 0–5, Compartir, Guardar sin conexión, Descargar (si el dueño lo permite), Contactar, Denunciar, comentarios con respuestas y puntaje. Si es tuyo: Editar (título, BPM, tono, estilo, mood, portada, permitir descarga) y Borrar.
 - `/u/[username]`: perfil (sin ciudad), seguidores/seguidos/temas, Seguir, Contactar (muestra IG/WhatsApp/Spotify), Compartir, Denunciar, Bloquear; si es tuyo: Editar perfil, Salir, Guardados, Panel de denuncias (admin).
 - `/buscar`: texto (temas y personas), género (incluye los creados por usuarios), BPM por rangos, tonalidad, ciudad (vía RPC), moods.
