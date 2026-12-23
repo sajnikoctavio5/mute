@@ -74,6 +74,10 @@ export function friendlyError(err: unknown) {
   const e = err as { message?: string; code?: string } | null;
   const msg = (err instanceof Error ? err.message : e?.message) ?? String(err);
   const code = e?.code ?? "";
+  if (msg.includes("story_invalida")) return msg.split("story_invalida: ")[1] ?? "No se pudo publicar la historia.";
+  if (msg.includes("audio_ilegible") || msg.includes("mp3_ilegible")) return "No pudimos leer ese archivo. Probá con otro mp3.";
+  if (/stories|story_/.test(msg) && /PGRST20[05]|does not exist|schema cache/.test(msg + code))
+    return "Las historias todavía no están activadas en la base.";
   if (msg.includes("rate_limit")) return "Vas muy rápido, esperá un ratito.";
   if (msg.includes("chat_bloqueado")) return "No podés mandarle mensajes a esta persona.";
   if (msg.includes("chat_invalido")) return msg.split("chat_invalido: ")[1] ?? "No se pudo abrir el chat.";

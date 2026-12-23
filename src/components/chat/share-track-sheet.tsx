@@ -15,10 +15,17 @@ export function ShareTrackSheet({
   open,
   onOpenChange,
   onPick,
+  title = "Mandar un tema",
+  description = "Se escucha directo desde el chat.",
+  onlyPublic = false,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onPick: (track: Track) => void;
+  title?: string;
+  description?: string;
+  /** No ofrece los temas privados propios. */
+  onlyPublic?: boolean;
 }) {
   const { session } = useAccountGate();
   const uid = session?.user.id;
@@ -50,14 +57,14 @@ export function ShareTrackSheet({
 
   const searching = q.trim().length >= 2;
   const results = searching ? found : null;
-  const list = results ?? mine;
+  const list = (results ?? mine).filter((t) => !onlyPublic || !t.is_private);
 
   return (
     <Drawer open={open} onOpenChange={onOpenChange}>
       <DrawerContent className="mx-auto max-w-lg">
         <DrawerHeader className="items-start gap-1 px-gutter pt-5 text-left">
-          <DrawerTitle className="font-heading text-left text-xl">Mandar un tema</DrawerTitle>
-          <DrawerDescription className="text-left">Se escucha directo desde el chat.</DrawerDescription>
+          <DrawerTitle className="font-heading text-left text-xl">{title}</DrawerTitle>
+          <DrawerDescription className="text-left">{description}</DrawerDescription>
         </DrawerHeader>
         <div className="flex max-h-[60vh] min-h-[40vh] flex-col px-gutter pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
           <label className="mb-2 flex h-11 shrink-0 items-center gap-2.5 rounded-md bg-elevated px-3 text-sm">
