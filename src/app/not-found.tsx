@@ -13,7 +13,7 @@ export default function NotFound() {
         <span aria-hidden className="font-display-expanded text-outline text-index">
           404
         </span>
-        <VolumeX aria-hidden className="size-12 text-primary sm:size-16" strokeWidth={1.25} />
+        <VolumeX aria-hidden className="size-12 text-chip sm:size-16" strokeWidth={1.25} />
       </div>
       <h1 className="font-heading text-title">
         Este tema está muteado
@@ -22,7 +22,7 @@ export default function NotFound() {
         La página que buscás no suena por ningún lado: o la bajaron, o el link vino con el volumen en cero.
       </p>
       {/* Medidor plano: acá no hay señal */}
-      <div aria-hidden className="data flex items-center gap-3 text-[11px] tracking-[0.2em] text-muted-foreground uppercase">
+      <div aria-hidden className="data flex items-center gap-3 text-xs tracking-[0.2em] text-muted-foreground uppercase">
         <span className="h-[3px] w-24 rounded-full bg-primary" />
         −∞ dB · sin señal
       </div>

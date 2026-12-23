@@ -157,7 +157,7 @@ export function LogoStamp({ className }: { className?: string }) {
         <LogoMark playing={isPlaying} bpm={current?.bpm} className="h-[1.45em]" />
         <span className="font-display-expanded leading-none font-black">MUTE</span>
       </div>
-      <span className="data mt-[0.35em] self-end text-[11px] tracking-[0.35em] text-muted-foreground uppercase sm:text-xs">
+      <span className="data mt-[0.35em] self-end text-xs tracking-[0.35em] text-muted-foreground uppercase sm:text-xs">
         {BRAND.lema}
       </span>
     </div>

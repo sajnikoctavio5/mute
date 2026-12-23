@@ -103,7 +103,8 @@ export function AccountGateProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [ready, setReady] = useState(false);
   const [me, setMe] = useState<Profile | null>(null);
-  const [meLoaded, setMeLoaded] = useState(false);
+  /** De qué usuario es el perfil que ya se buscó (null = sin sesión, undefined = todavía no se buscó). */
+  const [meFor, setMeFor] = useState<string | null | undefined>(undefined);
   const [isAdmin, setIsAdmin] = useState(false);
   const [reason, setReason] = useState<GateReason | null>(null);
   const [next, setNext] = useState<string | null>(null);
@@ -121,12 +122,15 @@ export function AccountGateProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const userId = session?.user.id;
+  // Se compara con el usuario actual: si no, al recargar la página con sesión había un instante "con sesión y sin
+  // perfil" y el guardián mandaba a editar el perfil.
+  const meLoaded = meFor === (userId ?? null);
 
   const refreshMe = useCallback(async () => {
     if (!userId) {
       setMe(null);
       setIsAdmin(false);
-      setMeLoaded(true);
+      setMeFor(null);
       return;
     }
     const [{ data }, admin] = await Promise.all([
@@ -135,11 +139,10 @@ export function AccountGateProvider({ children }: { children: ReactNode }) {
     ]);
     setMe((data as Profile | null) ?? null);
     setIsAdmin(admin.data === true);
-    setMeLoaded(true);
+    setMeFor(userId);
   }, [userId]);
 
   useEffect(() => {
-    setMeLoaded(false);
     void refreshMe();
   }, [refreshMe]);
 
@@ -180,14 +183,14 @@ export function AccountGateProvider({ children }: { children: ReactNode }) {
         <DrawerContent className="mx-auto max-w-lg">
           <DrawerHeader className="items-start gap-4 px-gutter pt-6 text-left">
             <Logo />
-            <DrawerTitle className="font-heading text-left text-[1.75rem] leading-none">
+            <DrawerTitle className="font-heading text-left text-title leading-none">
               {loggedInWithoutProfile ? (
                 <>
-                  Completá tu <span className="text-primary">perfil</span>
+                  Completá tu perfil
                 </>
               ) : (
                 <>
-                  Necesitás una <span className="text-primary">cuenta</span>
+                  Necesitás una cuenta
                 </>
               )}
             </DrawerTitle>

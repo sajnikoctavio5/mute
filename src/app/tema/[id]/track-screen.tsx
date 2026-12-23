@@ -237,7 +237,7 @@ export function TrackScreen() {
             cover={
               peek !== undefined ? (
                 <SharedCover trackId={id}>
-                  <Cover src={peek} alt="" className="w-full rounded-lg" iconSize="size-16" />
+                  <Cover id={id} title={peek.title} src={peek.coverUrl} alt="" className="w-full rounded-lg" />
                 </SharedCover>
               ) : undefined
             }
@@ -279,7 +279,7 @@ export function TrackScreen() {
                 aria-label={pt.coverUrl ? "Ver portada en pantalla completa" : "Sin portada"}
               >
                 <SharedCover trackId={track.id}>
-                  <Cover src={pt.coverUrl} alt={`Portada de ${track.title}`} className="w-full rounded-lg" iconSize={editing ? "size-8" : "size-16"} />
+                  <Cover id={track.id} title={track.title} src={pt.coverUrl} alt={`Portada de ${track.title}`} className="w-full rounded-lg" />
                 </SharedCover>
               </motion.button>
 
@@ -306,7 +306,7 @@ export function TrackScreen() {
                     </span>
                   </Link>
                   {track.is_private && (
-                    <Tag className="gap-1 self-start border-primary/60 text-primary">
+                    <Tag className="gap-1 self-start text-foreground">
                       <Lock className="size-3" strokeWidth={1.5} /> Privado: solo vos
                     </Tag>
                   )}
@@ -327,12 +327,12 @@ export function TrackScreen() {
                     if (!sheet.length) return null;
                     return (
                       <dl
-                        className="mt-2 grid divide-x divide-border border-y border-border"
+                        className="mt-2 grid gap-3"
                         style={{ gridTemplateColumns: `repeat(${sheet.length}, minmax(0, 1fr))` }}
                       >
                         {sheet.map(([k, v]) => (
-                          <div key={k} className="flex min-w-0 flex-col gap-0.5 py-2.5 pl-3 first:pl-0">
-                            <dt className="data text-[10px] text-muted-foreground">{k}</dt>
+                          <div key={k} className="flex min-w-0 flex-col gap-0.5 py-1">
+                            <dt className="data text-xs text-muted-foreground">{k}</dt>
                             <dd className="data truncate text-sm">{v}</dd>
                           </div>
                         ))}
@@ -358,7 +358,7 @@ export function TrackScreen() {
                       aria-controls={`panel-${id}`}
                       onClick={() => setView(id)}
                       className={cn(
-                        "-mb-px flex h-11 items-center gap-2 border-b-2 text-[15px] transition-colors",
+                        "-mb-px flex h-11 items-center gap-2 border-b-2 text-sm transition-colors",
                         view === id ? "border-primary font-semibold text-foreground" : "border-transparent text-muted-foreground hover:text-chip",
                       )}
                     >
@@ -369,7 +369,7 @@ export function TrackScreen() {
                 </div>
 
                 {/* ---------- Reproductor con onda real ---------- */}
-                <div className={cn("flex flex-col gap-4", editing && "col-span-2 rounded-lg border border-border bg-card p-4 sm:p-5")}>
+                <div className={cn("flex flex-col gap-4", editing && "col-span-2 rounded-lg bg-card p-4 sm:p-5")}>
                   <div className="relative" style={{ paddingTop: marked.length ? MARKS_ROW + 6 : 0 }}>
                     <WaveMarks comments={marked} duration={total} isCurrent={isCurrent} onPick={pickMark} />
                     <div className="relative">
@@ -384,7 +384,7 @@ export function TrackScreen() {
                       <span>{isCurrent && duration ? formatTime(duration) : waveDuration ? formatTime(waveDuration) : "—"}</span>
                     </div>
                     {marked.length > 0 && (
-                      <span className="data hidden text-[11px] text-muted-foreground sm:inline">
+                      <span className="data hidden text-xs text-muted-foreground sm:inline">
                         {marked.length} {marked.length === 1 ? "marca" : "marcas"}
                       </span>
                     )}
@@ -395,7 +395,7 @@ export function TrackScreen() {
                 {track.price_ars != null && (
                   <div className="flex flex-col gap-2">
                     <span className="section-label text-muted-foreground">A la venta</span>
-                    <div className="flex flex-col divide-y divide-border rounded-lg border border-border bg-card">
+                    <div className="flex flex-col divide-y divide-border rounded-lg bg-card">
                       {([
                         ["mp3", track.price_mp3_ars],
                         ["wav", track.price_wav_ars],
@@ -405,7 +405,7 @@ export function TrackScreen() {
                           const inCart = inCartFormats.includes(format);
                           return (
                             <div key={format} className="flex items-center gap-3 px-4 py-3">
-                              <span className="data flex h-8 w-11 shrink-0 items-center justify-center rounded-xs border border-wave text-[11px] text-chip">
+                              <span className="data flex h-8 w-11 shrink-0 items-center justify-center rounded-xs bg-elevated text-xs text-chip">
                                 {format.toUpperCase()}
                               </span>
                               <span className="data flex-1 text-base font-semibold">{formatPrice(p!)}</span>
@@ -416,7 +416,7 @@ export function TrackScreen() {
                                   size="sm"
                                   variant="outline"
                                   aria-label={`Sacar del carrito el ${format.toUpperCase()}`}
-                                  className="border-primary/60 text-primary hover:text-primary"
+                                  className="bg-raised"
                                   onClick={() => void toggleCart(format)}
                                 >
                                   <Check strokeWidth={2} /> En el carrito
@@ -517,7 +517,7 @@ export function TrackScreen() {
                   ) : (
                     <div className="flex flex-col items-end gap-1">
                       <StarsInput value={myStars ?? 0} onSelect={(n) => requireAccount("calificar", () => void rate(n))} />
-                      {myStars != null && <span className="data text-[11px] text-muted-foreground">Tu voto: {myStars}</span>}
+                      {myStars != null && <span className="data text-xs text-muted-foreground">Tu voto: {myStars}</span>}
                     </div>
                   )}
                 </div>

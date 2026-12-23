@@ -30,7 +30,7 @@ export function VideoClip({ url, title, className }: { url: string | null | unde
       </div>
       <div
         className={cn(
-          "overflow-hidden rounded-md border border-border bg-elevated",
+          "overflow-hidden rounded-md bg-elevated",
           video.vertical ? "mx-auto w-full max-w-[340px]" : "w-full",
           // Instagram suma su encabezado y pie al video, por eso necesita más alto que 9:16.
           video.provider === "instagram" ? "aspect-[9/16.5]" : video.vertical ? "aspect-[9/16]" : "aspect-video",

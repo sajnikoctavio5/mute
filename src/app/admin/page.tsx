@@ -138,7 +138,7 @@ export default function AdminPage() {
         </h1>
 
         <Tabs defaultValue="reports" className="gap-6">
-          <TabsList className="grid h-11 w-full grid-cols-2 rounded-md border border-border bg-transparent p-1">
+          <TabsList className="grid h-11 w-full grid-cols-2 rounded-md bg-card p-1">
             <TabsTrigger value="reports" className="rounded-sm data-[state=active]:bg-elevated">
               Denuncias <span className="data ml-1.5 text-xs text-muted-foreground">{reports.data?.length ?? "…"}</span>
             </TabsTrigger>
@@ -156,10 +156,10 @@ export default function AdminPage() {
               <EmptyState title="Sin denuncias. La escena se porta bien." />
             ) : (
               reports.data.map((r) => (
-                <article key={r.id} className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4">
+                <article key={r.id} className="flex flex-col gap-3 rounded-lg bg-card p-4">
                   <div className="flex items-center justify-between gap-3">
                     <Tag>{TYPE_LABEL[r.target_type]}</Tag>
-                    <span className="data text-[11px] text-muted-foreground">{timeAgo(r.created_at)}</span>
+                    <span className="data text-xs text-muted-foreground">{timeAgo(r.created_at)}</span>
                   </div>
                   <p className="font-medium break-words">{r.reason}</p>
                   <div className="flex flex-col gap-1 text-sm text-muted-foreground">
@@ -204,15 +204,15 @@ export default function AdminPage() {
               feedback.data.map((f) => {
                 const Icon = FB_ICON[f.kind];
                 return (
-                  <article key={f.id} className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4">
+                  <article key={f.id} className="flex flex-col gap-3 rounded-lg bg-card p-4">
                     <div className="flex items-center justify-between gap-3">
                       <span className="section-label flex items-center gap-1.5 text-chip">
-                        <Icon className="size-3.5 text-primary" strokeWidth={1.5} /> {f.kind === "bug" ? "Error" : f.kind === "idea" ? "Idea" : "Otro"}
+                        <Icon className="size-3.5" strokeWidth={1.5} /> {f.kind === "bug" ? "Error" : f.kind === "idea" ? "Idea" : "Otro"}
                       </span>
-                      <span className="data text-[11px] text-muted-foreground">{timeAgo(f.created_at)}</span>
+                      <span className="data text-xs text-muted-foreground">{timeAgo(f.created_at)}</span>
                     </div>
                     <p className="break-words whitespace-pre-line">{f.body}</p>
-                    <div className="data flex flex-col gap-0.5 text-[11px] text-muted-foreground">
+                    <div className="data flex flex-col gap-0.5 text-xs text-muted-foreground">
                       <span>{f.author ? `@${f.author.username}` : "Sin cuenta"}{f.page ? ` · desde ${f.page}` : ""}</span>
                       {f.device && <span>{f.device}</span>}
                     </div>

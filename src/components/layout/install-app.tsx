@@ -94,7 +94,7 @@ export function InstallAppSheet({ open, onOpenChange }: { open: boolean; onOpenC
     <Drawer open={open} onOpenChange={onOpenChange}>
       <DrawerContent className="mx-auto max-w-lg">
         <DrawerHeader className="items-start gap-2 px-gutter pt-6 text-left">
-          <DrawerTitle className="font-heading text-left text-2xl">instalá MUTE</DrawerTitle>
+          <DrawerTitle className="font-heading text-left text-2xl">Instalá MUTE</DrawerTitle>
           <DrawerDescription className="text-left">
             Queda con su ícono en el celu y se abre a pantalla completa, sin la barra del navegador.
           </DrawerDescription>
@@ -116,7 +116,7 @@ export function InstallAppSheet({ open, onOpenChange }: { open: boolean; onOpenC
               {steps.map(({ icon: Icon, text }, i) => (
                 <li key={i} className="flex items-center gap-3 py-3.5">
                   <span className="data w-4 text-xs text-muted-foreground">{i + 1}</span>
-                  <Icon className="size-5 shrink-0 text-primary" strokeWidth={1.5} />
+                  <Icon className="size-5 shrink-0 text-chip" strokeWidth={1.5} />
                   <span className="flex-1 text-sm">{text}</span>
                 </li>
               ))}
@@ -160,7 +160,6 @@ export function InstallAppBanner() {
   return (
     <>
       <div className="mb-6 flex items-center gap-3 border-y border-border py-3 lg:hidden">
-        <span className="size-1.5 shrink-0 bg-primary" aria-hidden />
         <p className="flex-1 text-sm">
           <span className="font-semibold">Tenela como app.</span>{" "}
           <span className="text-muted-foreground">Ícono propio y pantalla completa.</span>

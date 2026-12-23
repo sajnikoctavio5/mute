@@ -1,24 +1,21 @@
-import { ListMusic } from "lucide-react";
-
+import { AutoCover } from "@/components/tracks/auto-cover";
 import { publicUrl } from "@/lib/supabase";
 import type { Playlist } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 /**
  * Tapa de una playlist: la foto propia si la tiene; si no, un mosaico con las tapas de los
- * primeros 4 temas; si tampoco hay, una tapa tipográfica con el nombre.
+ * primeros 4 temas; si tampoco hay, la tapa automática con el nombre.
  */
 export function PlaylistCover({
   playlist,
   covers,
   className,
-  big = false,
 }: {
   playlist: Pick<Playlist, "name" | "cover_path">;
   /** Tapas de los primeros temas (rutas de Storage). */
   covers?: (string | null)[];
   className?: string;
-  big?: boolean;
 }) {
   const own = publicUrl("covers", playlist.cover_path);
   const tiles = (covers ?? [])
@@ -26,7 +23,7 @@ export function PlaylistCover({
     .filter((u): u is string => !!u)
     .slice(0, 4);
   const base = cn(
-    "relative aspect-square shrink-0 overflow-hidden rounded-md border border-border bg-card",
+    "relative aspect-square shrink-0 overflow-hidden rounded-md bg-elevated",
     className,
   );
 
@@ -69,20 +66,8 @@ export function PlaylistCover({
     );
   }
   return (
-    <div className={cn(base, "flex flex-col justify-between p-[8%]")}>
-      <ListMusic
-        className={cn("text-primary", big ? "size-8" : "size-4")}
-        strokeWidth={1.5}
-        aria-hidden
-      />
-      <span
-        className={cn(
-          "font-display-expanded line-clamp-3 leading-[0.95] break-words text-foreground",
-          big ? "text-2xl sm:text-3xl" : "text-[11px]",
-        )}
-      >
-        {playlist.name}
-      </span>
+    <div className={base}>
+      <AutoCover id={playlist.name} title={playlist.name} />
     </div>
   );
 }

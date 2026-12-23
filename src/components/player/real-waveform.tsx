@@ -50,7 +50,7 @@ export function RealWaveform({
       container: containerRef.current,
       url: track.audioUrl,
       height,
-      waveColor: "#3B3832",
+      waveColor: "#6B6457",
       progressColor: "#E4572E",
       cursorWidth: 0,
       barWidth: 2,

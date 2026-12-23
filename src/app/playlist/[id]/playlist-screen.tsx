@@ -195,7 +195,6 @@ export function PlaylistScreen() {
               <PlaylistCover
                 playlist={playlist}
                 covers={covers}
-                big
                 className="mx-auto w-[70%] max-w-[300px] sm:mx-0 sm:w-56"
               />
               <div className="flex min-w-0 flex-1 flex-col gap-3">
@@ -209,7 +208,7 @@ export function PlaylistScreen() {
                   {playlist.name}
                 </h1>
                 {playlist.description && (
-                  <p className="text-[15px] leading-relaxed whitespace-pre-line text-chip">
+                  <p className="text-sm leading-relaxed whitespace-pre-line text-chip">
                     {playlist.description}
                   </p>
                 )}

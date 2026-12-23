@@ -67,7 +67,7 @@ export function VersionsAB({ track, isOwner }: { track: Track; isOwner: boolean 
             href={`/tema/${t.id}`}
             className={cn(
               "data rounded-full border px-3 py-1 text-xs transition-colors",
-              t.id === track.id ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:text-chip",
+              t.id === track.id ? "border-primary bg-primary/10 text-primary" : "border-transparent bg-card text-muted-foreground hover:text-chip",
             )}
           >
             {label(t, i)}
@@ -76,7 +76,7 @@ export function VersionsAB({ track, isOwner }: { track: Track; isOwner: boolean 
         {isOwner && (
           <Link
             href={`/subir?version=${rootId}`}
-            className="data flex items-center gap-1 rounded-full border border-dashed border-border px-3 py-1 text-xs text-muted-foreground hover:text-chip"
+            className="data flex items-center gap-1 rounded-full bg-card px-3 py-1 text-xs text-muted-foreground hover:text-chip"
           >
             <Plus className="size-3" strokeWidth={1.5} /> Nueva
           </Link>
@@ -93,7 +93,7 @@ export function VersionsAB({ track, isOwner }: { track: Track; isOwner: boolean 
               onClick={() => pick(t)}
               className={cn(
                 "flex items-center gap-3 rounded-md border px-4 py-3 text-left transition-colors active:scale-[0.98]",
-                on ? "border-primary bg-primary/10" : "border-border bg-card hover:border-chip/40",
+                on ? "border-primary bg-primary/10" : "border-transparent bg-card hover:bg-elevated",
               )}
             >
               <span
@@ -106,7 +106,7 @@ export function VersionsAB({ track, isOwner }: { track: Track; isOwner: boolean 
               </span>
               <span className="flex min-w-0 flex-col">
                 <span className="truncate text-sm font-medium">{label(t, i)}</span>
-                <span className="data text-[11px] text-muted-foreground">{t.id === track.id ? "esta" : "la otra"}</span>
+                <span className="data text-xs text-muted-foreground">{t.id === track.id ? "esta" : "la otra"}</span>
               </span>
             </button>
           );

@@ -125,7 +125,7 @@ export default function MensajesPage() {
           </div>
         ) : (
           <>
-            <span className="section-label px-gutter pt-3 pb-1">mensajes</span>
+            <span className="section-label px-gutter pt-3 pb-1">Mensajes</span>
             <ul className="flex flex-col">
               {list.map((c) => {
                 const mine = c.last_sender_id === uid;
@@ -136,13 +136,13 @@ export default function MensajesPage() {
                       <PeerAvatar peer={c.peer} className="size-14" />
                       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                         <span className={cn("truncate text-sm", c.unread ? "font-semibold" : "font-medium")}>{name}</span>
-                        <span className={cn("flex min-w-0 gap-1 text-[13px]", c.unread ? "font-semibold text-foreground" : "text-muted-foreground")}>
+                        <span className={cn("flex min-w-0 gap-1 text-sm", c.unread ? "font-semibold text-foreground" : "text-muted-foreground")}>
                           <span className="truncate">
                             {mine ? "Vos: " : ""}
                             {c.unread > 1 ? `${c.unread} mensajes nuevos` : c.last_message_preview}
                           </span>
                           <span aria-hidden>·</span>
-                          <span className="data shrink-0 text-[11px] leading-5">{shortAgo(c.last_message_at)}</span>
+                          <span className="data shrink-0 text-xs leading-5">{shortAgo(c.last_message_at)}</span>
                         </span>
                       </span>
                       {c.unread > 0 && (

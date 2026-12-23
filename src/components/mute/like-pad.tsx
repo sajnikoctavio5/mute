@@ -49,10 +49,10 @@ export function LikePad({
         "relative isolate flex items-center gap-1.5 overflow-hidden rounded-md border font-medium transition-[background-color,border-color,color] duration-300",
         size === "sm" ? "h-10 px-2.5 text-sm" : "h-11 px-4 text-sm",
         liked
-          ? "border-primary bg-primary/15 text-primary"
+          ? "border-transparent bg-primary/15 text-primary"
           : quiet
             ? "border-transparent bg-transparent hover:bg-elevated"
-            : "border-border bg-card text-chip hover:border-wave hover:bg-elevated",
+            : "border-transparent bg-elevated text-chip hover:bg-raised",
         className,
       )}
     >

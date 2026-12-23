@@ -133,8 +133,8 @@ export default function EntrarPage() {
         </header>
 
         {sentTo ? (
-          <section className="flex flex-col gap-5 rounded-lg border border-border bg-card p-5">
-            <Mail className="size-6 text-primary" strokeWidth={1.5} />
+          <section className="flex flex-col gap-5 rounded-lg bg-card p-5">
+            <Mail className="size-6 text-chip" strokeWidth={1.5} />
             <div className="flex flex-col gap-2">
               <h2 className="text-subtitle font-semibold">Revisá tu mail</h2>
               <p className="text-muted-foreground">
@@ -172,14 +172,14 @@ export default function EntrarPage() {
                 </Button>
                 <div className="flex items-center gap-3" aria-hidden>
                   <span className="h-px flex-1 bg-border" />
-                  <span className="section-label">o con tu mail</span>
+                  <span className="section-label">O con tu mail</span>
                   <span className="h-px flex-1 bg-border" />
                 </div>
               </>
             )}
 
             {mode !== "recuperar" && (
-              <div role="tablist" aria-label="Tengo cuenta o soy nuevo" className="grid grid-cols-2 rounded-md border border-border p-1">
+              <div role="tablist" aria-label="Tengo cuenta o soy nuevo" className="grid grid-cols-2 rounded-md bg-card p-1">
                 {(["entrar", "crear"] as const).map((m) => (
                   <button
                     key={m}
@@ -232,7 +232,7 @@ export default function EntrarPage() {
               )}
 
               {error && (
-                <div role="alert" className="flex flex-col gap-2 rounded-md border border-destructive/40 px-4 py-3 text-sm">
+                <div role="alert" className="flex flex-col gap-2 rounded-md bg-card px-4 py-3 text-sm">
                   <span className="text-destructive">{error}</span>
                   {needsConfirm && (
                     <button type="button" onClick={resend} className="self-start font-medium text-foreground underline underline-offset-4">

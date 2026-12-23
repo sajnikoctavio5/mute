@@ -54,7 +54,7 @@ function SharedTrack({ track, mine }: { track: Track | undefined; mine: boolean 
   const { current, isPlaying, playOrToggle } = usePlayer();
   if (!track) {
     return (
-      <div className={cn("rounded-lg border border-border px-3 py-2.5 text-[13px] text-muted-foreground", mine ? "bg-elevated" : "bg-card")}>
+      <div className={cn("rounded-lg px-3 py-2.5 text-sm text-muted-foreground", mine ? "bg-elevated" : "bg-card")}>
         Este tema ya no está disponible.
       </div>
     );
@@ -62,14 +62,14 @@ function SharedTrack({ track, mine }: { track: Track | undefined; mine: boolean 
   const pt = toPlayerTrack(track);
   const playing = current?.id === track.id && isPlaying;
   return (
-    <div className="flex w-72 max-w-[75vw] items-center gap-3 rounded-[10px] border border-border bg-card p-2 pr-3">
+    <div className="flex w-72 max-w-[75vw] items-center gap-3 rounded-[10px] bg-card p-2 pr-3">
       <Link href={`/tema/${track.id}`} className="shrink-0">
-        <Cover src={publicUrl("covers", track.cover_path)} alt={track.title} className="size-14 rounded-sm" iconSize="size-5" />
+        <Cover id={track.id} title={track.title} src={publicUrl("covers", track.cover_path)} alt={track.title} className="size-14 rounded-sm" />
       </Link>
       <Link href={`/tema/${track.id}`} className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="truncate font-heading text-sm">{track.title}</span>
-        <span className="truncate text-[12px] text-muted-foreground">@{track.profile?.username ?? "anónimo"}</span>
-        <span className="data truncate text-[11px] text-muted-foreground">
+        <span className="truncate text-xs text-muted-foreground">@{track.profile?.username ?? "anónimo"}</span>
+        <span className="data truncate text-xs text-muted-foreground">
           {[track.bpm ? `${track.bpm} bpm` : null, track.musical_key, track.style].filter(Boolean).join(" · ")}
         </span>
       </Link>
@@ -289,7 +289,7 @@ export function ChatScreen() {
               <PeerAvatar peer={peer} className="size-9" />
               <span className="flex min-w-0 flex-col">
                 <span className="truncate text-sm font-semibold">{name}</span>
-                <span className="truncate text-[12px] text-muted-foreground">@{peer.username}</span>
+                <span className="truncate text-xs text-muted-foreground">@{peer.username}</span>
               </span>
             </Link>
           ) : (
@@ -318,7 +318,7 @@ export function ChatScreen() {
                 type="button"
                 disabled={loadingMore}
                 onClick={() => void loadOlder()}
-                className="mx-auto mb-4 rounded-sm px-3 py-1.5 text-[13px] text-muted-foreground transition-colors hover:bg-card hover:text-chip"
+                className="mx-auto mb-4 rounded-sm px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-card hover:text-chip"
               >
                 {loadingMore ? "Cargando…" : "Ver mensajes anteriores"}
               </button>
@@ -328,8 +328,8 @@ export function ChatScreen() {
                 <div className="mb-6 flex flex-col items-center gap-2 pt-4 text-center">
                   <PeerAvatar peer={peer} className="size-20" />
                   <span className="font-heading text-lg">{name}</span>
-                  <span className="text-[13px] text-muted-foreground">@{peer.username} · MUTE</span>
-                  <Link href={`/u/${peer.username}`} className="mt-1 rounded-md bg-elevated px-3 py-1.5 text-[13px] font-medium transition-colors hover:bg-wave">
+                  <span className="text-sm text-muted-foreground">@{peer.username} · MUTE</span>
+                  <Link href={`/u/${peer.username}`} className="mt-1 rounded-md bg-elevated px-3 py-1.5 text-sm font-medium transition-colors hover:bg-wave">
                     Ver perfil
                   </Link>
                 </div>
@@ -348,7 +348,7 @@ export function ChatScreen() {
                 const bubble = m.body && (
                   <p
                     className={cn(
-                      "max-w-[75vw] rounded-[10px] px-3 py-2 text-[15px] leading-snug break-words whitespace-pre-wrap sm:max-w-md",
+                      "max-w-[75vw] rounded-[10px] px-3 py-2 text-sm leading-snug break-words whitespace-pre-wrap sm:max-w-md",
                       mine ? "bg-chip text-background" : "bg-card text-foreground",
                       m.pending && "opacity-60",
                     )}
@@ -359,7 +359,7 @@ export function ChatScreen() {
                 return (
                   <Fragment key={m.id}>
                     {(newDay || gap) && (
-                      <li className="data py-3 text-center text-[11px] text-muted-foreground first-letter:uppercase">
+                      <li className="data py-3 text-center text-xs text-muted-foreground first-letter:uppercase">
                         {newDay ? `${dayLabel(m.created_at)} · ` : ""}
                         {hour(m.created_at)}
                       </li>
@@ -392,7 +392,7 @@ export function ChatScreen() {
                       </div>
                     </li>
                     {i === lastMineIdx && (seen || m.pending) && (
-                      <li className="mt-1 text-right text-[11px] text-muted-foreground">{m.pending ? "Enviando…" : "Visto"}</li>
+                      <li className="mt-1 text-right text-xs text-muted-foreground">{m.pending ? "Enviando…" : "Visto"}</li>
                     )}
                   </Fragment>
                 );
@@ -422,7 +422,7 @@ export function ChatScreen() {
             >
               <Music2 className="size-[18px]" strokeWidth={1.5} />
             </button>
-            <label className="flex min-h-10 flex-1 items-center rounded-[20px] border border-border bg-card px-4 py-2">
+            <label className="flex min-h-10 flex-1 items-center rounded-[20px] bg-card px-4 py-2">
               <span className="sr-only">Mensaje</span>
               <textarea
                 ref={inputRef}
@@ -432,14 +432,14 @@ export function ChatScreen() {
                 onChange={(e) => setText(e.target.value)}
                 onKeyDown={onKey}
                 placeholder="Mensaje…"
-                className="max-h-[120px] w-full resize-none bg-transparent text-[15px] leading-snug outline-none placeholder:text-muted-foreground"
+                className="max-h-[120px] w-full resize-none bg-transparent text-sm leading-snug outline-none placeholder:text-muted-foreground"
               />
             </label>
             <button
               type="submit"
               aria-label="Enviar"
               disabled={!text.trim() || sending}
-              className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary text-white transition-[background-color,opacity] hover:bg-primary-press disabled:bg-elevated disabled:text-muted-foreground"
+              className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary text-white transition-[background-color,opacity] hover:bg-primary-hover disabled:bg-elevated disabled:text-muted-foreground"
             >
               <ArrowUp className="size-[18px]" strokeWidth={2} />
             </button>

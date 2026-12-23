@@ -36,11 +36,11 @@ export function NewChatSheet({ open, onOpenChange }: { open: boolean; onOpenChan
     <Drawer open={open} onOpenChange={onOpenChange}>
       <DrawerContent className="mx-auto max-w-lg">
         <DrawerHeader className="items-start gap-1 px-gutter pt-5 text-left">
-          <DrawerTitle className="font-heading text-left text-xl">mensaje nuevo</DrawerTitle>
+          <DrawerTitle className="font-heading text-left text-xl">Mensaje nuevo</DrawerTitle>
           <DrawerDescription className="text-left">Buscá por nombre o @usuario.</DrawerDescription>
         </DrawerHeader>
         <div className="flex min-h-[45vh] flex-col gap-1 px-gutter pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
-          <label className="mb-2 flex h-11 items-center gap-2.5 rounded-md border border-border bg-card px-3 text-sm">
+          <label className="mb-2 flex h-11 items-center gap-2.5 rounded-md bg-elevated px-3 text-sm">
             <Search className="size-4 text-muted-foreground" strokeWidth={1.5} />
             <input
               autoFocus
@@ -61,7 +61,7 @@ export function NewChatSheet({ open, onOpenChange }: { open: boolean; onOpenChan
               <PeerAvatar peer={p} className="size-11" />
               <span className="flex min-w-0 flex-col">
                 <span className="truncate text-sm font-medium">{p.display_name || p.username}</span>
-                <span className="truncate text-[13px] text-muted-foreground">@{p.username}</span>
+                <span className="truncate text-sm text-muted-foreground">@{p.username}</span>
               </span>
             </button>
           ))}

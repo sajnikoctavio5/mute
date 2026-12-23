@@ -64,29 +64,6 @@ function MiniWave({ track, queue }: { track: PlayerTrack; queue?: PlayerTrack[] 
   );
 }
 
-/** Tema sin portada: en vez de un cuadrado vacío, una "tapa" tipográfica con su espectro. */
-function NoCoverArt({ track }: { track: Track }) {
-  const bars = useMemo(() => barsFor(track.id + "art").slice(0, 40), [track.id]);
-  return (
-    <div className="relative flex aspect-square w-full flex-col justify-between overflow-hidden rounded-md bg-elevated p-5 lg:@feed:aspect-auto lg:@feed:size-[200px] lg:@feed:p-4">
-      <div className="data flex items-center justify-between text-[11px] text-muted-foreground">
-        <span>{track.style ?? "Beat"}</span>
-        <span>
-          {[track.bpm && `${track.bpm} BPM`, track.musical_key].filter(Boolean).join(" · ")}
-        </span>
-      </div>
-      <p className="font-display-expanded line-clamp-2 text-[clamp(2rem,11vw,3.25rem)] leading-[0.92] lg:@feed:line-clamp-3 lg:@feed:text-[1.375rem] break-words">
-        {track.title}
-      </p>
-      <div aria-hidden className="flex h-12 items-end gap-[3px] lg:@feed:h-8 lg:@feed:gap-[2px]">
-        {bars.map((b, i) => (
-          <span key={i} className={cn("flex-1 rounded-[1px]", i % 9 === 0 ? "bg-primary" : "bg-wave")} style={{ height: `${b * 100}%` }} />
-        ))}
-      </div>
-    </div>
-  );
-}
-
 /** Posteo de tema en el feed del inicio, estilo red social. */
 export function FeedPost({
   track,
@@ -103,7 +80,7 @@ export function FeedPost({
   const { time } = usePlayerTime();
   const addToPlaylist = useAddToPlaylist();
   const pt = toPlayerTrack(track);
-  rememberCover(track.id, pt.coverUrl); // para que la tapa viaje a la página del tema
+  rememberCover(track.id, track.title, pt.coverUrl); // para que la tapa viaje a la página del tema
   const preview = useHoverPreview(pt);
   const isCurrent = current?.id === track.id;
   const name = track.profile?.display_name || pt.username;
@@ -138,7 +115,7 @@ export function FeedPost({
           </span>
         </Link>
         {isNew(track.created_at) && (
-          <span className="data flex shrink-0 items-center gap-1.5 text-[11px] text-signal">
+          <span className="data flex shrink-0 items-center gap-1.5 text-xs text-signal">
             <span className="size-1.5 rounded-full bg-signal" aria-hidden />
             nuevo
           </span>
@@ -153,19 +130,15 @@ export function FeedPost({
         className="relative block overflow-hidden rounded-md lg:@feed:col-start-1 lg:@feed:row-span-4 lg:@feed:row-start-1 lg:@feed:size-[200px]"
         aria-label={`Abrir ${track.title}`}
       >
-        {pt.coverUrl ? (
-          <SharedCover trackId={track.id}>
-            <Cover src={pt.coverUrl} alt={`Portada de ${track.title}`} className="w-full rounded-md border-0 lg:@feed:size-[200px]" />
+        <SharedCover trackId={track.id}>
+            <Cover id={track.id} title={track.title} src={pt.coverUrl} alt={`Portada de ${track.title}`} className="w-full rounded-md border-0 lg:@feed:size-[200px]" />
           </SharedCover>
-        ) : (
-          <NoCoverArt track={track} />
-        )}
         <PreviewBadge active={preview.active} />
       </Link>
 
       {/* Título y ficha */}
       <div className="flex min-w-0 flex-col pt-3.5 lg:@feed:col-start-2 lg:@feed:row-start-2 lg:@feed:pt-0">
-        <h3 className="flex min-w-0 items-center gap-2 text-lg leading-snug font-semibold tracking-[-0.01em]">
+        <h3 className="flex min-w-0 items-center font-heading gap-2 text-xl leading-snug">
           {isCurrent && <Equalizer playing={isPlaying} />}
           <Link href={`/tema/${track.id}`} className="truncate underline-offset-4 hover:underline">
             {track.title}
@@ -189,7 +162,7 @@ export function FeedPost({
           onClick={() => playOrToggle(pt, queue)}
         />
         <MiniWave track={pt} queue={queue} />
-        <span className="data w-10 shrink-0 text-right text-[11px] text-muted-foreground">
+        <span className="data w-10 shrink-0 text-right text-xs text-muted-foreground">
           {isCurrent ? formatTime(time) : "0:00"}
         </span>
       </div>

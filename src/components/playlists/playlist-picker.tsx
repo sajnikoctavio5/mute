@@ -37,7 +37,7 @@ export function PlaylistPickerProvider({ children }: { children: ReactNode }) {
   );
 }
 
-const row = "flex items-center gap-3 rounded-md p-2 text-left transition-colors hover:bg-elevated";
+const row = "flex items-center gap-3 rounded-md p-2 text-left transition-colors hover:bg-raised";
 
 function PickerSheet({ track, onClose }: { track: PlayerTrack | null; onClose: () => void }) {
   const { session, requireAccount } = useAccountGate();
@@ -93,7 +93,7 @@ function PickerSheet({ track, onClose }: { track: PlayerTrack | null; onClose: (
                   onClose();
                 }}
               >
-                <span className="flex size-12 items-center justify-center rounded-md border border-border bg-card text-chip">
+                <span className="flex size-12 items-center justify-center rounded-md bg-elevated text-chip">
                   <ListEnd className="size-5" strokeWidth={1.5} />
                 </span>
                 <span className="flex flex-col">
@@ -111,7 +111,7 @@ function PickerSheet({ track, onClose }: { track: PlayerTrack | null; onClose: (
             ) : (
               <>
                 <button type="button" onClick={() => setCreating(true)} className={row}>
-                  <span className="flex size-12 items-center justify-center rounded-md border border-dashed border-wave text-primary">
+                  <span className="flex size-12 items-center justify-center rounded-md bg-elevated text-chip">
                     <Plus className="size-5" strokeWidth={1.5} />
                   </span>
                   <span className="text-sm font-semibold">Nueva playlist</span>
@@ -141,7 +141,7 @@ function PickerSheet({ track, onClose }: { track: PlayerTrack | null; onClose: (
                         />
                         <span className="flex min-w-0 flex-1 flex-col">
                           <span className="truncate text-sm font-semibold">{p.name}</span>
-                          <span className="data flex items-center gap-1 text-[11px] text-muted-foreground">
+                          <span className="data flex items-center gap-1 text-xs text-muted-foreground">
                             {!p.is_public && <Lock className="size-3" strokeWidth={1.5} />}
                             {p.items?.[0]?.count ?? 0} temas
                           </span>
@@ -149,7 +149,7 @@ function PickerSheet({ track, onClose }: { track: PlayerTrack | null; onClose: (
                         <span
                           className={cn(
                             "flex size-6 items-center justify-center rounded-xs border",
-                            has ? "border-primary bg-primary text-white" : "border-wave",
+                            has ? "border-transparent bg-primary text-primary-foreground" : "border-wave",
                           )}
                         >
                           {busyId === p.id ? (

@@ -119,7 +119,7 @@ export function TimeChip({
       type="button"
       onClick={onClick}
       aria-label={`Escuchar desde ${formatTime(seconds)}`}
-      className="data inline-flex h-6 items-center rounded-xs border border-primary/70 px-1.5 text-[11px] text-primary transition-colors hover:bg-primary hover:text-white"
+      className="data inline-flex h-6 items-center rounded-xs border border-primary/70 px-1.5 text-xs text-primary transition-colors hover:bg-primary hover:text-primary-foreground"
     >
       {formatTime(seconds)}
     </button>

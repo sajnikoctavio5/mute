@@ -225,7 +225,7 @@ function HomeFeed({ genre, posts }: { genre: string | null; posts: Post[] | null
               <span className="section-label">Llegaste al final</span>
               <Link
                 href="/tablon"
-                className="inline-flex items-center gap-1.5 text-sm text-chip underline-offset-4 hover:text-primary hover:underline"
+                className="inline-flex items-center gap-1.5 text-sm text-chip underline-offset-4 hover:underline"
               >
                 Mirá quién busca beat o voz en el tablón <ArrowUpRight className="size-3.5" strokeWidth={1.5} />
               </Link>
@@ -247,11 +247,11 @@ function RankingList({ rows, className }: { rows: RankRow[]; className?: string 
         const playing = isCurrent && isPlaying;
         return (
           <li key={track.id} className="group relative -mx-2 flex h-15 items-center gap-3 rounded-md px-2 transition-colors hover:bg-card">
-            <span className={cn("data w-5 shrink-0 text-[13px]", pos === 0 ? "text-primary" : "text-muted-foreground")}>
-              {String(pos + 1).padStart(2, "0")}
+            <span className={cn("data w-5 shrink-0 text-sm", pos === 0 ? "text-foreground" : "text-muted-foreground")}>
+              {pos + 1}
             </span>
             <div className="relative shrink-0">
-              <Cover src={pt.coverUrl} alt="" className="size-11 rounded-xs" iconSize="size-4" />
+              <Cover id={pt.id} title={pt.title} src={pt.coverUrl} alt="" className="size-11 rounded-xs" />
               <PlayButton
                 size="sm"
                 className={cn(
@@ -264,11 +264,11 @@ function RankingList({ rows, className }: { rows: RankRow[]; className?: string 
               />
             </div>
             <div className="flex min-w-0 flex-1 flex-col">
-              <Link href={`/tema/${track.id}`} className="flex items-center gap-2 truncate text-[15px] font-semibold after:absolute after:inset-0">
+              <Link href={`/tema/${track.id}`} className="flex items-center gap-2 truncate text-sm font-semibold after:absolute after:inset-0">
                 {isCurrent && <Equalizer playing={isPlaying} />}
                 <span className="truncate">{track.title}</span>
               </Link>
-              <span className="truncate text-[13px] text-muted-foreground">@{pt.username}</span>
+              <span className="truncate text-sm text-muted-foreground">@{pt.username}</span>
             </div>
             <span className="data flex shrink-0 flex-col items-end text-xs leading-snug">
               <span className="flex items-center gap-1 text-chip">
@@ -337,14 +337,14 @@ function SideColumn({ ranking, posts }: { ranking: RankRow[] | null; posts: Post
             {posts.slice(0, 4).map((p) => (
               <li key={p.id} className="group relative flex flex-col gap-1.5 py-3">
                 <div className="flex items-center justify-between gap-3">
-                  <span className="data flex items-center gap-1.5 text-[11px] text-chip">
+                  <span className="data flex items-center gap-1.5 text-xs text-chip">
                     {(() => {
                       const Icon = kindIcon[p.kind];
                       return <Icon className="size-3.5" />;
                     })()}
                     {kindLabel[p.kind]}
                   </span>
-                  <span className="data text-[11px] text-muted-foreground">{timeAgo(p.created_at)}</span>
+                  <span className="data text-xs text-muted-foreground">{timeAgo(p.created_at)}</span>
                 </div>
                 <Link href={`/tablon/${p.id}`} className="line-clamp-2 text-sm text-chip after:absolute after:inset-0 group-hover:text-foreground">
                   {p.body}
@@ -374,7 +374,7 @@ export default function HomePage() {
         <InstallAppBanner />
         {/* ---------- Portada ---------- */}
         <section className="flex flex-col pb-8 lg:pb-12">
-          <h1 className="font-display-expanded text-[2.125rem] leading-[1.02] font-bold tracking-[-0.035em] normal-case sm:text-5xl lg:text-6xl">
+          <h1 className="font-display-expanded text-hero font-bold tracking-[-0.035em] normal-case">
             Subí el beat.
             <br />
             Encontrá la voz.
@@ -390,7 +390,7 @@ export default function HomePage() {
                 <Plus strokeWidth={2} /> Subí tu beat
               </Link>
             </Button>
-            <a href="#feed" className="inline-flex h-11 items-center gap-1.5 text-[15px] font-semibold text-foreground transition-colors hover:text-chip">
+            <a href="#feed" className="inline-flex h-11 items-center gap-1.5 text-sm font-semibold text-foreground transition-colors hover:text-chip">
               Escuchar lo último <ArrowRight className="size-4" strokeWidth={1.5} />
             </a>
           </div>
@@ -414,7 +414,7 @@ export default function HomePage() {
         {!!ranking.data?.length && (
           <section className="-mx-gutter border-t border-border px-gutter pt-6 pb-4 lg:@wide:hidden">
             <div className="flex items-baseline justify-between">
-              <h2 className="font-heading text-[17px]">Ranking de la semana</h2>
+              <h2 className="font-heading text-xl">Ranking de la semana</h2>
               <span className="text-xs text-muted-foreground">likes ×3 + plays</span>
             </div>
             <RankingList rows={ranking.data.slice(0, 5)} className="pt-2" />

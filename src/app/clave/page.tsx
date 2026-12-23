@@ -48,7 +48,7 @@ export default function ClavePage() {
         {!ready ? (
           <Skeleton className="h-48 w-full bg-card" />
         ) : !session ? (
-          <section className="flex flex-col gap-4 rounded-lg border border-border bg-card p-5">
+          <section className="flex flex-col gap-4 rounded-lg bg-card p-5">
             <p className="text-muted-foreground">
               El link venció o ya se usó. Pedí uno nuevo desde “Me olvidé la contraseña”.
             </p>
@@ -79,7 +79,7 @@ export default function ClavePage() {
               />
             </Field>
             {error && (
-              <p role="alert" className="rounded-md border border-destructive/40 px-4 py-3 text-sm text-destructive">
+              <p role="alert" className="rounded-md bg-card px-4 py-3 text-sm text-destructive">
                 {error}
               </p>
             )}

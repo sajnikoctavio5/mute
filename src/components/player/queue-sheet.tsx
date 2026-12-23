@@ -41,10 +41,11 @@ function Row({
         className="flex min-w-0 flex-1 items-center gap-3 text-left"
       >
         <Cover
+          id={track.id}
+          title={track.title}
           src={track.coverUrl}
           alt=""
           className="size-11 rounded-xs"
-          iconSize="size-4"
         />
         <span className="flex min-w-0 flex-col">
           <span className="truncate text-sm font-semibold">{track.title}</span>
@@ -84,12 +85,13 @@ export function QueueList({ compact = false }: { compact?: boolean }) {
     {current && (
       <section className="flex flex-col gap-2">
         <span className="section-label">Sonando</span>
-        <div className="flex items-center gap-3 rounded-md border border-primary/40 bg-card p-2">
+        <div className="flex items-center gap-3 rounded-md bg-elevated p-2">
           <Cover
+            id={current.id}
+            title={current.title}
             src={current.coverUrl}
             alt=""
             className="size-11 rounded-xs"
-            iconSize="size-4"
           />
           <span className="flex min-w-0 flex-1 flex-col">
             <span className="flex items-center gap-2 truncate text-sm font-semibold text-primary">
@@ -105,7 +107,7 @@ export function QueueList({ compact = false }: { compact?: boolean }) {
     <section className="flex flex-col gap-2">
       <span className="section-label">A continuación</span>
       {ids.length === 0 ? (
-        <p className="flex items-center gap-2 rounded-md border border-dashed border-wave px-4 py-5 text-sm text-muted-foreground">
+        <p className="flex items-center gap-2 rounded-md bg-card px-4 py-5 text-sm text-muted-foreground">
           <ListX className="size-4" strokeWidth={1.5} /> No viene nada.
           {compact ? "Sumá temas con el +." : "Sumá temas con el + de cada tema."}
         </p>

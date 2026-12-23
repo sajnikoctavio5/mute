@@ -179,7 +179,7 @@ export function StatsScreen() {
               </div>
               <div className="flex flex-col gap-2.5">
                 <span className="section-label">Período</span>
-                <div className="flex h-11 rounded-md border border-border bg-card p-1" role="group" aria-label="Período">
+                <div className="flex h-11 rounded-md bg-card p-1" role="group" aria-label="Período">
                   {RANGES.map((r) => (
                     <button
                       key={r}
@@ -199,8 +199,8 @@ export function StatsScreen() {
             </div>
 
             {selected && (
-              <div className="flex items-center gap-3 rounded-lg border border-border bg-card p-3">
-                <Cover src={publicUrl("covers", selected.cover_path)} alt="" className="size-12" iconSize="size-5" />
+              <div className="flex items-center gap-3 rounded-lg bg-card p-3">
+                <Cover id={selected.id} title={selected.title} src={publicUrl("covers", selected.cover_path)} alt="" className="size-12" />
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-semibold">{selected.title}</p>
                   <p className="data text-xs text-muted-foreground">
@@ -209,7 +209,7 @@ export function StatsScreen() {
                 </div>
                 <Link
                   href={`/tema/${selected.id}`}
-                  className="flex size-10 shrink-0 items-center justify-center rounded-md border border-border text-chip hover:border-wave"
+                  className="flex size-10 shrink-0 items-center justify-center rounded-md bg-elevated text-chip hover:bg-raised"
                   aria-label="Abrir el tema"
                 >
                   <ArrowUpRight className="size-4" strokeWidth={1.5} />
@@ -229,7 +229,7 @@ export function StatsScreen() {
                     onClick={() => setParam("ver", key === "plays" ? null : key)}
                     className={cn(
                       "relative flex flex-col items-start gap-2 overflow-hidden rounded-lg border bg-card p-3.5 text-left transition-colors",
-                      on ? "border-wave" : "border-border hover:border-wave",
+                      on ? "border-chip" : "border-transparent hover:bg-elevated",
                     )}
                   >
                     {on && <span className="absolute inset-x-0 top-0 h-0.5 bg-primary" aria-hidden />}
@@ -239,7 +239,7 @@ export function StatsScreen() {
                     <span className="data text-2xl leading-none text-foreground">
                       {daily.loading ? "–" : formatNumber(periodTotals[key])}
                     </span>
-                    <span className="data text-[11px] text-muted-foreground">
+                    <span className="data text-xs text-muted-foreground">
                       {formatNumber(allTime[key])} en total
                     </span>
                   </button>
@@ -247,10 +247,10 @@ export function StatsScreen() {
               })}
             </section>
 
-            <section className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4">
+            <section className="flex flex-col gap-3 rounded-lg bg-card p-4">
               <div className="flex items-baseline justify-between gap-3">
                 <h2 className="section-label text-chip">{metricLabel} por día</h2>
-                <span className="data text-[11px] text-muted-foreground">Últimos {days} días</span>
+                <span className="data text-xs text-muted-foreground">Últimos {days} días</span>
               </div>
               {daily.error ? (
                 <ErrorState message={daily.error} onRetry={daily.reload} />
@@ -270,14 +270,14 @@ export function StatsScreen() {
               <section className="flex flex-col gap-3">
                 <div className="flex items-baseline justify-between gap-3">
                   <h2 className="section-label text-chip">Tus temas</h2>
-                  <span className="data text-[11px] text-muted-foreground">
+                  <span className="data text-xs text-muted-foreground">
                     {metricLabel.toLowerCase()} · {days}D
                   </span>
                 </div>
                 {byTrack.error ? (
                   <ErrorState message={byTrack.error} onRetry={byTrack.reload} />
                 ) : (
-                  <ol className="flex flex-col divide-y divide-border rounded-lg border border-border bg-card">
+                  <ol className="flex flex-col divide-y divide-border rounded-lg bg-card">
                     {ranking.map(({ track, period }, i) => (
                       <li key={track.id}>
                         <button
@@ -290,14 +290,15 @@ export function StatsScreen() {
                         >
                           <span className="data w-5 shrink-0 text-right text-xs text-muted-foreground">{i + 1}</span>
                           <Cover
+                            id={track.id}
+                            title={track.title}
                             src={publicUrl("covers", track.cover_path)}
                             alt=""
                             className="size-10 rounded-sm"
-                            iconSize="size-4"
                           />
                           <span className="min-w-0 flex-1">
                             <span className="block truncate text-sm font-semibold">{track.title}</span>
-                            <span className="data flex gap-3 text-[11px] text-muted-foreground">
+                            <span className="data flex gap-3 text-xs text-muted-foreground">
                               <span className="flex items-center gap-1">
                                 <Headphones className="size-3" strokeWidth={1.5} aria-label="Escuchas" />
                                 {formatNumber(period?.plays ?? 0)}
@@ -339,9 +340,9 @@ export function StatsScreen() {
                     <li key={c.id}>
                       <Link
                         href={`/tema/${c.track_id}`}
-                        className="flex flex-col gap-1.5 rounded-lg border border-border bg-card p-3.5 transition-colors hover:border-wave"
+                        className="flex flex-col gap-1.5 rounded-lg bg-card p-3.5 transition-colors hover:bg-elevated"
                       >
-                        <span className="data text-[11px] text-muted-foreground">
+                        <span className="data text-xs text-muted-foreground">
                           @{c.profile?.username ?? "anónimo"}
                           {!selected && c.track?.title ? ` en “${c.track.title}”` : ""} · {timeAgo(c.created_at)}
                         </span>

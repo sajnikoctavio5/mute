@@ -128,7 +128,7 @@ function SideFrame({ pathname }: { pathname: string | null }) {
           const className = cn(
             "relative flex h-10 w-full shrink-0 items-center gap-3 rounded-sm px-3 text-sm transition-colors navmini:w-10 navmini:justify-center navmini:px-0",
             active
-              ? "bg-card font-semibold text-foreground before:absolute before:top-1/2 before:left-0 before:size-1.5 before:-translate-y-1/2 before:rounded-[1px] before:bg-primary"
+              ? "bg-card font-semibold text-foreground"
               : "text-muted-foreground hover:bg-card hover:text-chip",
           );
           const content = (
@@ -141,12 +141,12 @@ function SideFrame({ pathname }: { pathname: string | null }) {
                 </span>
               )}
               {baseHref === "/mensajes" && activity.messages > 0 && (
-                <span className="data flex h-[18px] min-w-[18px] items-center justify-center rounded-xs bg-primary px-1 text-[10px] font-medium text-white navmini:absolute navmini:-top-0.5 navmini:-right-1 navmini:h-4 navmini:min-w-4 navmini:text-[9px]">
+                <span className="data flex h-[18px] min-w-[18px] items-center justify-center rounded-xs bg-primary px-1 text-[10px] font-medium text-primary-foreground navmini:absolute navmini:-top-0.5 navmini:-right-1 navmini:h-4 navmini:min-w-4 navmini:text-[9px]">
                   {activity.messages > 99 ? "99+" : activity.messages}
                 </span>
               )}
               {baseHref === "/notificaciones" && count > 0 && (
-                <span className="data flex h-[18px] min-w-[18px] items-center justify-center rounded-xs bg-primary px-1 text-[10px] font-medium text-white navmini:absolute navmini:-top-0.5 navmini:-right-1 navmini:h-4 navmini:min-w-4 navmini:text-[9px]">
+                <span className="data flex h-[18px] min-w-[18px] items-center justify-center rounded-xs bg-primary px-1 text-[10px] font-medium text-primary-foreground navmini:absolute navmini:-top-0.5 navmini:-right-1 navmini:h-4 navmini:min-w-4 navmini:text-[9px]">
                   {count > 99 ? "99+" : count}
                 </span>
               )}

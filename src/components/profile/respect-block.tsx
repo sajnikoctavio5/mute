@@ -28,7 +28,7 @@ export function RespectBlock({ userId, isMe }: { userId: string; isMe: boolean }
         <span className="panel-label text-muted-foreground">Respeto</span>
         <span className="data text-xl leading-none font-semibold">{formatNumber(r.total)}</span>
       </div>
-      <p className="min-w-0 flex-1 text-[13px] leading-snug text-muted-foreground">{hint}</p>
+      <p className="min-w-0 flex-1 text-sm leading-snug text-muted-foreground">{hint}</p>
       <div className="flex flex-col items-end gap-1" aria-label={`${r.towardBoost} de 3 hacia el próximo empujón`} role="img">
         <div className="flex gap-1">
           {[0, 1, 2].map((i) => (

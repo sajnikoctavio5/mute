@@ -18,7 +18,7 @@ export function SectionHeader({ label, title, lead, action }: SectionHeaderProps
         <h2 className="font-heading text-xl leading-tight">{title}</h2>
         {action}
       </div>
-      {lead && <p className="mt-1 max-w-xl text-[0.9375rem] text-muted-foreground">{lead}</p>}
+      {lead && <p className="mt-1 max-w-xl text-sm text-muted-foreground">{lead}</p>}
     </header>
   );
 }

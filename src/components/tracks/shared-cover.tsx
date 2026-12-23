@@ -10,10 +10,10 @@ import { ViewTransition, type ReactNode } from "react";
   Para que el viaje pase, la página del tema tiene que dibujar la tapa en el mismo momento en que se
   navega, antes de terminar de cargar el resto: por eso se recuerda acá la tapa de cada tema que se vio.
 */
-const seen = new Map<string, string | null>();
+const seen = new Map<string, { title: string; coverUrl: string | null }>();
 
-export function rememberCover(trackId: string, coverUrl: string | null) {
-  seen.set(trackId, coverUrl);
+export function rememberCover(trackId: string, title: string, coverUrl: string | null) {
+  seen.set(trackId, { title, coverUrl });
 }
 
 /** La tapa de un tema que ya se vio en esta sesión (undefined si no se vio). */

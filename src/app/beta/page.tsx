@@ -59,7 +59,7 @@ export default function BetaPage() {
       <TopBar back title="Beta" right={<span className="size-10" />} />
       <main className="mx-auto flex w-full max-w-xl flex-col gap-8 px-gutter pt-6 pb-12">
         <header className="flex flex-col gap-3">
-          <span className="section-label text-primary">Versión beta</span>
+          <span className="section-label">Versión beta</span>
           <h1 className="font-heading text-title">
             Ayudanos a afinarla
           </h1>
@@ -69,7 +69,7 @@ export default function BetaPage() {
         </header>
 
         {sent ? (
-          <section className="flex flex-col items-start gap-4 rounded-lg border border-border bg-card p-5">
+          <section className="flex flex-col items-start gap-4 rounded-lg bg-card p-5">
             <h2 className="text-subtitle font-semibold">Gracias, nos llegó</h2>
             <p className="text-muted-foreground">Cada mensaje nos ayuda a mejorar la app para toda la escena.</p>
             <Button variant="outline" onClick={() => setSent(false)}>
@@ -89,10 +89,10 @@ export default function BetaPage() {
                     onClick={() => setKind(value)}
                     className={cn(
                       "flex flex-col items-start gap-2 rounded-md border px-3 py-3 text-left text-sm font-medium transition-colors",
-                      kind === value ? "border-primary bg-primary/10" : "border-border bg-card hover:border-wave",
+                      kind === value ? "border-primary bg-primary/10" : "border-transparent bg-card hover:bg-elevated",
                     )}
                   >
-                    <Icon className={cn("size-4", kind === value ? "text-primary" : "text-muted-foreground")} strokeWidth={1.5} />
+                    <Icon className={cn("size-4", kind === value ? "text-foreground" : "text-muted-foreground")} strokeWidth={1.5} />
                     {label}
                   </button>
                 ))}

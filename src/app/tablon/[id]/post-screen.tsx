@@ -51,15 +51,15 @@ function ReplyItem({ r, canDelete, onDelete }: { r: PostReply; canDelete: boolea
               @{r.author.username}
             </Link>
           )}
-          <span className="data text-[11px] text-muted-foreground">{timeAgo(r.created_at)}</span>
+          <span className="data text-xs text-muted-foreground">{timeAgo(r.created_at)}</span>
         </div>
-        <p className="text-[15px] leading-relaxed break-words whitespace-pre-line text-chip">{r.body}</p>
+        <p className="text-sm leading-relaxed break-words whitespace-pre-line text-chip">{r.body}</p>
         {r.track && (
           <Link
             href={`/tema/${r.track.id}`}
-            className="flex items-center gap-2 self-start rounded-sm border border-primary/40 px-2.5 py-1.5 text-[13px] text-chip hover:border-primary"
+            className="flex items-center gap-2 self-start rounded-sm bg-card px-2.5 py-1.5 text-sm text-chip hover:bg-elevated"
           >
-            <Music2 className="size-3.5 text-primary" strokeWidth={1.5} /> {r.track.title}
+            <Music2 className="size-3.5" strokeWidth={1.5} /> {r.track.title}
           </Link>
         )}
         {canDelete && (
@@ -202,7 +202,7 @@ export function PostScreen() {
               className="flex flex-col gap-5"
             >
               <div className="flex items-center justify-between gap-3">
-                <span className={cn("section-label flex items-center gap-2", !p.closed && "text-primary")}>
+                <span className={cn("section-label flex items-center gap-2", !p.closed && "text-foreground")}>
                   {(() => {
                     const Icon = kindIcon[p.kind];
                     return <Icon className="size-4" />;
@@ -217,7 +217,7 @@ export function PostScreen() {
                 {p.track && (
                   <Link
                     href={`/tema/${p.track.id}`}
-                    className="flex h-7 items-center gap-2 rounded-xs border border-border px-2.5 text-[13px] text-chip hover:border-wave"
+                    className="flex h-7 items-center gap-2 rounded-xs bg-card px-2.5 text-sm text-chip hover:bg-elevated"
                   >
                     <Music2 className="size-3.5" strokeWidth={1.5} /> {p.track.title}
                   </Link>
@@ -248,7 +248,7 @@ export function PostScreen() {
 
               {!isAuthor &&
                 (p.closed ? (
-                  <p className="rounded-md border border-border px-4 py-3 text-sm text-muted-foreground">
+                  <p className="rounded-md bg-card px-4 py-3 text-sm text-muted-foreground">
                     Este posteo ya está resuelto: no recibe más respuestas.
                   </p>
                 ) : composing && me ? (

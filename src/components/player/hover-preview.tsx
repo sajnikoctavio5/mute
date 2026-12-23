@@ -135,7 +135,7 @@ export function PreviewBadge({ active, className }: { active: boolean; className
     <span
       aria-hidden
       className={cn(
-        "pointer-events-none absolute bottom-2 left-2 z-10 flex items-center gap-1.5 rounded-xs bg-background/85 px-1.5 py-1 text-[10px] font-medium tracking-wide text-primary uppercase backdrop-blur-sm transition-opacity duration-200",
+        "pointer-events-none absolute bottom-2 left-2 z-10 flex items-center gap-1.5 rounded-xs bg-background/85 px-1.5 py-1 text-xs font-medium tracking-wide text-primary uppercase backdrop-blur-sm transition-opacity duration-200",
         active ? "opacity-100" : "opacity-0",
         className,
       )}

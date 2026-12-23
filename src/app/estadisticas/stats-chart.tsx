@@ -61,7 +61,7 @@ export function StatsChart({ data, metric, label }: { data: DailyStat[]; metric:
         <div className="pointer-events-none absolute inset-0 flex flex-col justify-between" aria-hidden>
           {[max, max / 2, 0].map((v) => (
             <div key={v} className="flex items-center gap-2">
-              <span className="data w-8 shrink-0 text-right text-[10px] text-muted-foreground">
+              <span className="data w-8 shrink-0 text-right text-xs text-muted-foreground">
                 {formatNumber(v)}
               </span>
               <span className={cn("h-px flex-1", v === 0 ? "bg-wave" : "bg-border")} />
@@ -116,7 +116,7 @@ export function StatsChart({ data, metric, label }: { data: DailyStat[]; metric:
 
       {/* Eje X: primer día, mitad y hoy */}
       {data.length > 0 && (
-        <div className="data ml-10 flex justify-between text-[10px] text-muted-foreground" aria-hidden>
+        <div className="data ml-10 flex justify-between text-xs text-muted-foreground" aria-hidden>
           <span>{DAY_FMT.format(asDate(data[0].day))}</span>
           {data.length > 2 && <span>{DAY_FMT.format(asDate(data[Math.floor((data.length - 1) / 2)].day))}</span>}
           <span>{DAY_FMT.format(asDate(data[data.length - 1].day))}</span>

@@ -43,7 +43,7 @@ export function ConfirmDialog({
       <DialogContent showCloseButton={false} className="max-w-[calc(100%-2rem)] gap-5 rounded-lg border-border bg-card p-5 sm:max-w-sm">
         <DialogHeader className="text-left">
           <DialogTitle className="font-heading text-xl">{title}</DialogTitle>
-          <DialogDescription className="text-[0.9375rem] leading-relaxed">{description}</DialogDescription>
+          <DialogDescription className="text-sm leading-relaxed">{description}</DialogDescription>
         </DialogHeader>
         {children}
         <DialogFooter className="grid grid-cols-2 gap-2 sm:grid-cols-2">

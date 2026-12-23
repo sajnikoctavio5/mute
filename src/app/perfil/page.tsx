@@ -33,12 +33,12 @@ export default function MiPerfilPage() {
         <header className="flex items-center gap-5 lg:gap-12 lg:px-8">
           <span
             aria-hidden
-            className="flex size-24 shrink-0 items-center justify-center rounded-lg border border-dashed border-wave bg-card text-wave lg:size-36"
+            className="flex size-24 shrink-0 items-center justify-center rounded-lg bg-card text-wave lg:size-36"
           >
             <User className="size-12 lg:size-16" strokeWidth={1} />
           </span>
           <div className="flex min-w-0 flex-col gap-2">
-            <h1 className="font-heading text-[1.75rem] leading-tight text-muted-foreground lg:text-[2.25rem]">Sin perfil</h1>
+            <h1 className="font-heading text-title text-muted-foreground">Sin perfil</h1>
             <p className="text-sm text-muted-foreground">
               Todavía no tenés cuenta. Igual podés escuchar todo, editar los temas para practicar arriba y cargar tus temas.
             </p>
@@ -46,24 +46,24 @@ export default function MiPerfilPage() {
         </header>
 
         <section className="grid gap-3 sm:grid-cols-3" aria-label="Lo que podés hacer sin cuenta">
-          <Link href="/" className="flex flex-col gap-2 rounded-lg border border-border bg-card p-4 transition-colors hover:border-wave">
-            <Disc3 className="size-5 text-primary" strokeWidth={1.5} />
+          <Link href="/" className="flex flex-col gap-2 rounded-lg bg-card p-4 transition-colors hover:bg-elevated">
+            <Disc3 className="size-5 text-chip" strokeWidth={1.5} />
             <span className="font-semibold">Escuchar</span>
             <span className="text-xs text-muted-foreground">Todo el feed, el ranking y los perfiles.</span>
           </Link>
-          <Link href="/guardados" className="flex flex-col gap-2 rounded-lg border border-border bg-card p-4 transition-colors hover:border-wave">
-            <CloudDownload className="size-5 text-primary" strokeWidth={1.5} />
+          <Link href="/guardados" className="flex flex-col gap-2 rounded-lg bg-card p-4 transition-colors hover:bg-elevated">
+            <CloudDownload className="size-5 text-chip" strokeWidth={1.5} />
             <span className="font-semibold">Guardados</span>
             <span className="text-xs text-muted-foreground">Los temas que guardaste para escuchar sin internet.</span>
           </Link>
-          <Link href="/subir" className="flex flex-col gap-2 rounded-lg border border-border bg-card p-4 transition-colors hover:border-wave">
-            <Mic2 className="size-5 text-primary" strokeWidth={1.5} />
+          <Link href="/subir" className="flex flex-col gap-2 rounded-lg bg-card p-4 transition-colors hover:bg-elevated">
+            <Mic2 className="size-5 text-chip" strokeWidth={1.5} />
             <span className="font-semibold">Cargar un tema</span>
             <span className="text-xs text-muted-foreground">Lo armás sin cuenta; la cuenta se pide al publicar.</span>
           </Link>
         </section>
 
-        <section className="flex flex-col gap-4 rounded-lg border border-border bg-card p-5 sm:flex-row sm:items-center sm:justify-between">
+        <section className="flex flex-col gap-4 rounded-lg bg-card p-5 sm:flex-row sm:items-center sm:justify-between">
           <div className="flex items-start gap-3">
             <ListMusic className="mt-0.5 size-5 shrink-0 text-muted-foreground" strokeWidth={1.5} />
             <p className="text-sm text-muted-foreground">

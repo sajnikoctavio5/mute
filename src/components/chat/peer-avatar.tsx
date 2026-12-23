@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 export function PeerAvatar({ peer, className }: { peer: ProfileLite | null; className?: string }) {
   const name = peer?.display_name || peer?.username || "?";
   return (
-    <Avatar className={cn("size-10 shrink-0 rounded-full border border-border", className)}>
+    <Avatar className={cn("size-10 shrink-0 rounded-full bg-card", className)}>
       {peer?.avatar_url && <AvatarImage src={peer.avatar_url} alt="" className="rounded-full object-cover" />}
       <AvatarFallback className="rounded-full bg-elevated text-xs">{name.slice(0, 2).toUpperCase()}</AvatarFallback>
     </Avatar>

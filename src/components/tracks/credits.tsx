@@ -46,10 +46,10 @@ export function CreditsList({ credits }: { credits: Credit[] }) {
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
         {credits.map((c, i) => (
           <div key={i} className="contents">
-            <dt className="data text-[11px] uppercase tracking-wider text-muted-foreground">{roleLabel(c.role)}</dt>
+            <dt className="data text-xs uppercase tracking-wider text-muted-foreground">{roleLabel(c.role)}</dt>
             <dd className="truncate">
               {c.username && real.data?.has(c.username.toLowerCase()) ? (
-                <Link href={`/u/${c.username}`} className="font-medium text-primary hover:underline underline-offset-4">
+                <Link href={`/u/${c.username}`} className="font-medium hover:underline underline-offset-4">
                   @{c.username}
                 </Link>
               ) : (
@@ -74,7 +74,7 @@ export function CreditsEditor({ value, onChange }: { value: { role: CreditRole; 
             value={row.role}
             onChange={(e) => set(i, { role: e.target.value as CreditRole })}
             aria-label="Rol"
-            className="h-11 shrink-0 rounded-md border border-border bg-card px-2 text-sm"
+            className="h-11 shrink-0 rounded-md bg-card px-2 text-sm"
           >
             {CREDIT_ROLES.map((r) => (
               <option key={r.value} value={r.value}>
@@ -88,7 +88,7 @@ export function CreditsEditor({ value, onChange }: { value: { role: CreditRole; 
             placeholder="@usuario o nombre"
             aria-label="Quién"
             maxLength={41}
-            className={cn("h-11 bg-card", row.text.trim().startsWith("@") && "text-primary")}
+            className={cn("h-11", row.text.trim().startsWith("@") && "font-semibold")}
           />
           <Button type="button" variant="ghost" size="icon-sm" aria-label="Sacar crédito" onClick={() => onChange(value.filter((_, j) => j !== i))}>
             <X strokeWidth={1.5} />

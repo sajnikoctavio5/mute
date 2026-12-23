@@ -10,7 +10,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
       theme="dark"
       className="toaster group"
       icons={{
-        success: <CircleCheckIcon className="size-4 text-primary" strokeWidth={1.5} />,
+        success: <CircleCheckIcon className="size-4 text-chip" strokeWidth={1.5} />,
         info: <InfoIcon className="size-4" strokeWidth={1.5} />,
         warning: <TriangleAlertIcon className="size-4" strokeWidth={1.5} />,
         error: <OctagonXIcon className="size-4 text-destructive" strokeWidth={1.5} />,
@@ -26,7 +26,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
       }
       toastOptions={{
         classNames: {
-          toast: "cn-toast mute-console font-mono text-[13px]",
+          toast: "cn-toast mute-console font-mono text-sm",
           title: "font-mono font-medium tracking-tight",
           description: "font-mono text-muted-foreground",
         },

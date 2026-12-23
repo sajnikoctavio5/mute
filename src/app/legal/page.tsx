@@ -10,9 +10,9 @@ function Section({ n, title, children }: { n: string; title: string; children: R
   return (
     <section className="flex flex-col gap-3 border-t border-border pt-6">
       <h2 className="flex items-baseline gap-3 text-subtitle font-semibold">
-        <span className="data text-sm text-primary">{n}</span> {title}
+        <span className="data text-sm text-muted-foreground">{n}</span> {title}
       </h2>
-      <div className="flex flex-col gap-3 text-[0.9375rem] leading-relaxed text-chip">{children}</div>
+      <div className="flex flex-col gap-3 text-sm leading-relaxed text-chip">{children}</div>
     </section>
   );
 }
@@ -30,8 +30,8 @@ export default function LegalPage() {
           <h1 className="font-heading text-title">
             Términos y privacidad
           </h1>
-          <p className="rounded-md border border-border px-4 py-3 text-sm text-muted-foreground">
-            <span className="section-label mr-2 text-primary">Borrador</span>
+          <p className="rounded-md bg-card px-4 py-3 text-sm text-muted-foreground">
+            <span className="section-label mr-2 text-foreground">Borrador</span>
             Estos textos todavía están en revisión. Mientras tanto, cualquier consulta mandala desde{" "}
             <Link href="/beta" className="text-chip underline underline-offset-4">
               Beta
@@ -71,7 +71,7 @@ export default function LegalPage() {
 
         <Section n="04" title="Buena onda">
           <p>No se permite:</p>
-          <ul className="flex list-disc flex-col gap-1.5 pl-5 marker:text-primary">
+          <ul className="flex list-disc flex-col gap-1.5 pl-5 marker:text-muted-foreground">
             <li>subir material ajeno como propio;</li>
             <li>acosar, amenazar, discriminar o publicar contenido sexual explícito;</li>
             <li>spam, estafas o publicidad engañosa.</li>
@@ -83,7 +83,7 @@ export default function LegalPage() {
         </Section>
 
         <Section n="05" title="Privacidad: qué datos guardamos">
-          <ul className="flex list-disc flex-col gap-1.5 pl-5 marker:text-primary">
+          <ul className="flex list-disc flex-col gap-1.5 pl-5 marker:text-muted-foreground">
             <li>Tu mail (para entrar). No se muestra a nadie.</li>
             <li>
               Tu perfil: nombre, usuario, foto, rol, estilos y bio son públicos. Tus redes (Instagram, WhatsApp, Spotify)

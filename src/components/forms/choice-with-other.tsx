@@ -6,7 +6,6 @@ import { Plus } from "lucide-react";
 import { inputClass } from "@/components/forms/field";
 import { ChipButton } from "@/components/mute/tag";
 import { Input } from "@/components/ui/input";
-import { cn } from "@/lib/utils";
 
 /**
  * Chips para elegir una opción, con "+ Otro" para escribir una nueva (texto libre, máx. 30).
@@ -51,7 +50,6 @@ export function ChoiceWithOther({
             setOther((v) => !v);
             onChange(null);
           }}
-          className={cn(!other && "border-dashed")}
         >
           <Plus className="mr-1 size-3.5" strokeWidth={1.5} /> Otro
         </ChipButton>

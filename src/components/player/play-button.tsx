@@ -27,7 +27,7 @@ export function PlayButton({
       aria-label={label ?? (playing ? "Pausar" : "Reproducir")}
       aria-pressed={playing}
       className={cn(
-        "relative z-10 flex shrink-0 items-center justify-center rounded-full bg-primary text-white transition-[background-color,transform] duration-150 hover:bg-primary-press active:scale-95",
+        "relative z-10 flex shrink-0 items-center justify-center rounded-full bg-primary text-white transition-[background-color,transform] duration-150 hover:bg-primary-hover active:scale-95",
         dims,
         className,
       )}

@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 
-/** Campo de formulario: etiqueta en mayúsculas chicas, control y una ayuda o error debajo. */
+/** Campo de formulario: etiqueta, control y una ayuda o error debajo. */
 export function Field({
   label,
   htmlFor,
@@ -25,7 +25,7 @@ export function Field({
     <div className={cn("flex flex-col gap-2", className)}>
       <Label htmlFor={htmlFor} className="section-label flex items-baseline gap-2 text-muted-foreground">
         {label}
-        {optional && <span className="normal-case tracking-normal text-wave">(opcional)</span>}
+        {optional && <span className="font-normal">(opcional)</span>}
       </Label>
       {children}
       {error ? (
@@ -40,5 +40,5 @@ export function Field({
 }
 
 /** Clases comunes para inputs y textareas: misma altura y fondo que el resto de MUTE. */
-export const inputClass = "h-11 rounded-md bg-card text-base md:text-[0.9375rem] dark:bg-card";
-export const textareaClass = "min-h-28 rounded-md bg-card text-base md:text-[0.9375rem] dark:bg-card";
+export const inputClass = "h-11 rounded-md text-base md:text-sm";
+export const textareaClass = "min-h-28 rounded-md text-base md:text-sm";

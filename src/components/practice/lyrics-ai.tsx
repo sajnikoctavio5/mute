@@ -53,7 +53,7 @@ export function LyricsAi({
   };
 
   return (
-    <div className="flex flex-col gap-3 rounded-md border border-border bg-background p-3">
+    <div className="flex flex-col gap-3 rounded-md bg-background p-3">
       <div className="flex items-center justify-between gap-2">
         <span className="section-label">Ayuda IA</span>
         <Button type="button" variant="ghost" size="icon-sm" aria-label="Cerrar ayuda IA" onClick={onClose}>
@@ -82,7 +82,7 @@ export function LyricsAi({
           onChange={(e) => setPedido(e.target.value.slice(0, LYRIC_LIMITS.pedido))}
           placeholder={mode === "rimas" ? "Palabra (opcional)" : "Pedido (opcional): ej. que hable del barrio"}
           aria-label="Pedido para la IA"
-          className="h-10 min-w-0 flex-1 rounded-md border border-border bg-card px-3 text-sm outline-none focus-visible:border-primary/60"
+          className="h-10 min-w-0 flex-1 rounded-md bg-card px-3 text-sm outline-none focus-visible:border-primary/60"
         />
         <Button type="submit" disabled={busy} className="h-10">
           {busy ? "Pensando…" : "Pedir"}
@@ -91,7 +91,7 @@ export function LyricsAi({
 
       {answer && (
         <div className="flex flex-col gap-2 border-t border-border pt-3">
-          <p className="data whitespace-pre-wrap text-[13px] leading-6 text-foreground">{answer}</p>
+          <p className="data whitespace-pre-wrap text-sm leading-6 text-foreground">{answer}</p>
           <div className="flex flex-wrap gap-2">
             {(mode === "seguir" || mode === "ideas") && (
               <Button
@@ -115,7 +115,7 @@ export function LyricsAi({
           </div>
         </div>
       )}
-      <p className="text-[11px] text-muted-foreground">Es una ayuda: la letra es tuya. Revisala y cambiala a tu manera.</p>
+      <p className="text-xs text-muted-foreground">Es una ayuda: la letra es tuya. Revisala y cambiala a tu manera.</p>
     </div>
   );
 }
