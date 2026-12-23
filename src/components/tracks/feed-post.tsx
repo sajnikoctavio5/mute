@@ -94,7 +94,7 @@ export function FeedPost({
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, margin: "-60px" }}
       transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-      className="border-b border-border py-5 lg:@feed:grid lg:@feed:grid-cols-[200px_minmax(0,1fr)] lg:@feed:gap-x-6 lg:@feed:py-6"
+      className="py-3 lg:border-b lg:border-border lg:@feed:grid lg:@feed:grid-cols-[200px_minmax(0,1fr)] lg:@feed:gap-x-6 lg:@feed:py-6"
     >
       {/* Autor */}
       <header className="flex items-center gap-2.5 pb-3 lg:@feed:col-start-2 lg:@feed:row-start-1">
@@ -127,11 +127,11 @@ export function FeedPost({
         href={`/tema/${track.id}`}
         onPointerEnter={preview.onPointerEnter}
         onPointerLeave={preview.onPointerLeave}
-        className="relative block overflow-hidden rounded-md lg:@feed:col-start-1 lg:@feed:row-span-4 lg:@feed:row-start-1 lg:@feed:size-[200px]"
+        className="relative -mx-gutter block overflow-hidden sm:mx-0 sm:rounded-md lg:@feed:col-start-1 lg:@feed:row-span-4 lg:@feed:row-start-1 lg:@feed:size-[200px]"
         aria-label={`Abrir ${track.title}`}
       >
         <SharedCover trackId={track.id}>
-            <Cover id={track.id} title={track.title} src={pt.coverUrl} alt={`Portada de ${track.title}`} className="w-full rounded-md border-0 lg:@feed:size-[200px]" />
+            <Cover id={track.id} title={track.title} src={pt.coverUrl} alt={`Portada de ${track.title}`} className="w-full rounded-none sm:rounded-md lg:@feed:size-[200px]" />
           </SharedCover>
         <PreviewBadge active={preview.active} />
       </Link>
