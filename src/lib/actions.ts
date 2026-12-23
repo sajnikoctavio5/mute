@@ -114,7 +114,7 @@ export async function setBlock(blockedId: string, uid: string, block: boolean) {
 
 /* ---------- Denuncias ---------- */
 
-export type ReportTarget = "track" | "post" | "profile" | "comment";
+export type ReportTarget = "track" | "post" | "profile" | "comment" | "story";
 
 export async function sendReport(uid: string, target_type: ReportTarget, target_id: string, reason: string) {
   check(await supabase.from("reports").insert({ reporter_id: uid, target_type, target_id, reason }));

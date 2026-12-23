@@ -48,7 +48,8 @@ export type GateReason =
   | "cobrar"
   | "playlist"
   | "descargar"
-  | "ia";
+  | "ia"
+  | "historia";
 
 const copy: Record<GateReason, string> = {
   subir: "Para publicar tu tema necesitás una cuenta. Es gratis y tardás un minuto. Lo que cargaste queda guardado: cuando entres, lo publicás con un toque.",
@@ -67,6 +68,7 @@ const copy: Record<GateReason, string> = {
   cobrar: "Para cobrar tus beats con Mercado Pago necesitás una cuenta.",
   playlist: "Para armar tus playlists necesitás una cuenta.",
   descargar: "Para descargar temas necesitás una cuenta.",
+  historia: "Para subir una historia necesitás una cuenta. Es gratis y tardás un minuto.",
   ia: "Para usar la ayuda con IA necesitás una cuenta. Es gratis.",
 };
 

@@ -18,19 +18,19 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { deleteComment, deletePost } from "@/lib/actions";
 import { friendlyError, timeAgo } from "@/lib/format";
 import { removeOwnFile } from "@/lib/storage";
-import { supabase } from "@/lib/supabase";
+import { publicUrl, supabase } from "@/lib/supabase";
 import { useAsync } from "@/lib/use-async";
 
 type Report = {
   id: string;
-  target_type: "track" | "post" | "profile" | "comment";
+  target_type: "track" | "post" | "profile" | "comment" | "story";
   target_id: string;
   reason: string;
   created_at: string;
   reporter: { username: string } | null;
 };
 
-type Target = { label: string; href: string | null; gone?: boolean; files?: { audio: string; cover: string | null; masters: (string | null)[] } };
+type Target = { label: string; href: string | null; gone?: boolean; files?: { audio: string | null; cover: string | null; masters: (string | null)[] } };
 
 type Feedback = {
   id: string;
@@ -42,7 +42,7 @@ type Feedback = {
   author: { username: string } | null;
 };
 
-const TYPE_LABEL = { track: "Tema", post: "Posteo", profile: "Perfil", comment: "Comentario" } as const;
+const TYPE_LABEL = { track: "Tema", post: "Posteo", profile: "Perfil", comment: "Comentario", story: "Historia" } as const;
 
 async function loadReports() {
   const { data, error } = await supabase
@@ -55,11 +55,17 @@ async function loadReports() {
 
   // Datos de lo denunciado, para mostrar qué es y linkearlo.
   const ids = (t: Report["target_type"]) => [...new Set(reports.filter((r) => r.target_type === t).map((r) => r.target_id))];
-  const [tracks, posts, profiles, comments] = await Promise.all([
+  const [tracks, posts, profiles, comments, stories] = await Promise.all([
     ids("track").length ? supabase.from("tracks").select("id,title,audio_path,cover_path,master_mp3_path,master_wav_path").in("id", ids("track")) : null,
     ids("post").length ? supabase.from("posts").select("id,body").in("id", ids("post")) : null,
     ids("profile").length ? supabase.from("profiles").select("id,username").in("id", ids("profile")) : null,
     ids("comment").length ? supabase.from("comments").select("id,body,track_id").in("id", ids("comment")) : null,
+    ids("story").length
+      ? supabase
+          .from("stories")
+          .select("id,title,caption,audio_path,cover_path,author:profiles!stories_user_id_fkey(username),track:tracks!stories_track_id_fkey(title)")
+          .in("id", ids("story"))
+      : null,
   ]);
   const targets = new Map<string, Target>();
   for (const t of tracks?.data ?? [])
@@ -67,6 +73,13 @@ async function loadReports() {
   for (const p of posts?.data ?? []) targets.set(p.id, { label: p.body.slice(0, 120), href: `/tablon/${p.id}` });
   for (const p of profiles?.data ?? []) targets.set(p.id, { label: `@${p.username}`, href: `/u/${p.username}` });
   for (const c of comments?.data ?? []) targets.set(c.id, { label: c.body.slice(0, 120), href: `/tema/${c.track_id}` });
+  type StoryRow = { id: string; title: string | null; caption: string | null; audio_path: string | null; cover_path: string | null; author: { username: string } | null; track: { title: string } | null };
+  for (const s of (stories?.data ?? []) as unknown as StoryRow[])
+    targets.set(s.id, {
+      label: [s.track?.title ?? s.title, s.caption, `@${s.author?.username}`].filter(Boolean).join(" · ").slice(0, 160),
+      href: publicUrl("audio", s.audio_path) ?? (s.author ? `/u/${s.author.username}` : null),
+      files: { audio: s.audio_path, cover: s.cover_path, masters: [] },
+    });
   return reports.map((r) => ({ ...r, target: targets.get(r.target_id) ?? { label: "Ya no existe (lo borraron)", href: null, gone: true } }));
 }
 
@@ -112,6 +125,12 @@ export default function AdminPage() {
         for (const m of r.target.files?.masters ?? []) await removeOwnFile("masters", m, session.user.id, true);
       } else if (r.target_type === "post") await deletePost(r.target_id);
       else if (r.target_type === "comment") await deleteComment(r.target_id);
+      else if (r.target_type === "story") {
+        const { error } = await supabase.from("stories").delete().eq("id", r.target_id);
+        if (error) throw error;
+        await removeOwnFile("audio", r.target.files?.audio, session.user.id, true);
+        await removeOwnFile("covers", r.target.files?.cover, session.user.id, true);
+      }
       // Se borran también las denuncias de ese mismo contenido.
       await supabase.from("reports").delete().eq("target_id", r.target_id);
       reports.setData((list) => (list ?? []).filter((x) => x.target_id !== r.target_id));

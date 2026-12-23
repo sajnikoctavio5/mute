@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
 import { motion } from "framer-motion";
-import { ArrowRight, Check, Download, Flag, ListPlus, Lock, MessageCircle, MoreHorizontal, Pencil, Share2, ShoppingBag, ShoppingCart, SlidersHorizontal, Trash2, X } from "lucide-react";
+import { CirclePlus, ArrowRight, Check, Download, Flag, ListPlus, Lock, MessageCircle, MoreHorizontal, Pencil, Share2, ShoppingBag, ShoppingCart, SlidersHorizontal, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 
 import { useAccountGate } from "@/components/auth/account-gate";
@@ -208,6 +208,11 @@ export function TrackScreen() {
                 <DropdownMenuItem onClick={() => shareLink(track.title, `/tema/${track.id}`)}>
                   <Share2 strokeWidth={1.5} /> Compartir
                 </DropdownMenuItem>
+                {!track.is_private && (
+                  <DropdownMenuItem onClick={() => router.push(`/historia/nueva?tema=${track.id}`)}>
+                    <CirclePlus strokeWidth={1.5} /> Subir a tu historia
+                  </DropdownMenuItem>
+                )}
                 {isOwner && (
                   <DropdownMenuItem onClick={() => router.push(`/tema/${track.id}/editar`)}>
                     <Pencil strokeWidth={1.5} /> Editar datos

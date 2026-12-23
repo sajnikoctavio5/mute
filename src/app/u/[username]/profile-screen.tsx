@@ -11,6 +11,9 @@ import { useAccountGate } from "@/components/auth/account-gate";
 import { ConfirmDialog } from "@/components/forms/confirm-dialog";
 import { useOpenChat } from "@/components/chat/use-open-chat";
 import { ContactSheet } from "@/components/social/contact-sheet";
+import { HighlightsRow } from "@/components/stories/highlights-row";
+import { StoryRing } from "@/components/stories/story-ring";
+import { firstUnseen, StoryViewer } from "@/components/stories/story-viewer";
 import { ReportDialog } from "@/components/social/report-dialog";
 import { getIsBlocked, getIsFollowing, setBlock, setFollow } from "@/lib/actions";
 import { InstallAppSheet, useInstallApp } from "@/components/layout/install-app";
@@ -36,6 +39,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { formatNumber, friendlyError } from "@/lib/format";
 import { getProfileByUsername, getProfileStats, getTracksByUser } from "@/lib/queries";
 import { shareLink } from "@/lib/share";
+import { getHighlights, getSeen, getStoriesByUser, isLive, type StoryGroup } from "@/lib/stories";
+import { playStory } from "@/lib/story-audio";
 import type { Track } from "@/lib/types";
 import { useAsync } from "@/lib/use-async";
 import { cn } from "@/lib/utils";
@@ -66,6 +71,16 @@ export function ProfileScreen() {
 
   const uid = session?.user.id;
   const isMe = !!uid && uid === userId;
+  // Historias vigentes (anillo en la foto) y destacadas. Null si la base todavía no las tiene.
+  const stories = useAsync(async () => {
+    const list = userId ? await getStoriesByUser(userId) : null;
+    if (!userId || !list) return null;
+    const [highlights, seen] = await Promise.all([getHighlights(userId, list), getSeen(uid, list.map((s) => s.id))]);
+    return { list, highlights, seen };
+  }, [userId, uid]);
+  const live = (stories.data?.list ?? []).filter(isLive);
+  const seenStories = stories.data?.seen;
+  const [storyOpen, setStoryOpen] = useState<StoryGroup | null>(null);
   const rel = useAsync(
     async () =>
       uid && userId && uid !== userId
@@ -85,6 +100,13 @@ export function ProfileScreen() {
   ].filter(Boolean) as { label: string; href: string }[];
   // Anillo naranja en la foto mientras suena un tema de esta persona (como una historia en vivo).
   const playingTheirs = isPlaying && !!current && (tracks.data ?? []).some((t) => t.id === current.id);
+
+  function openStories() {
+    if (!p || !live.length) return;
+    const group = { key: p.id, userId: p.id, author: p, stories: live };
+    void playStory(live[firstUnseen(group, seenStories)]).catch(() => undefined);
+    setStoryOpen(group);
+  }
 
   async function toggleFollow() {
     if (!uid || !userId) return;
@@ -110,6 +132,13 @@ export function ProfileScreen() {
       toast.error(friendlyError(err));
     }
   }
+
+  const photo = p && (
+    <Avatar className="size-[84px] border-[3px] border-background sm:size-28">
+      {p.avatar_url && <AvatarImage src={p.avatar_url} alt={`Foto de ${name}`} className="object-cover" />}
+      <AvatarFallback className="font-heading bg-elevated text-2xl">{name.slice(0, 2)}</AvatarFallback>
+    </Avatar>
+  );
 
   return (
     <>
@@ -201,17 +230,22 @@ export function ProfileScreen() {
             >
               {/* Foto + números, como en Instagram */}
               <div className="flex items-center gap-6 sm:gap-10">
-                <div
-                  className={cn(
-                    "shrink-0 rounded-full p-[3px] transition-colors duration-300",
-                    playingTheirs ? "bg-primary" : "bg-border",
-                  )}
-                >
-                  <Avatar className="size-[84px] border-[3px] border-background sm:size-28">
-                    {p.avatar_url && <AvatarImage src={p.avatar_url} alt={`Foto de ${name}`} className="object-cover" />}
-                    <AvatarFallback className="font-heading bg-elevated text-2xl">{name.slice(0, 2)}</AvatarFallback>
-                  </Avatar>
-                </div>
+                {live.length > 0 ? (
+                  <button type="button" onClick={openStories} aria-label={`Ver la historia de @${p.username}`} className="shrink-0 rounded-full">
+                    <StoryRing seen={live.map((s) => !isMe && !!seenStories?.has(s.id))} className="p-1.5">
+                      {photo}
+                    </StoryRing>
+                  </button>
+                ) : (
+                  <div
+                    className={cn(
+                      "shrink-0 rounded-full p-[3px] transition-colors duration-300",
+                      playingTheirs ? "bg-primary" : "bg-border",
+                    )}
+                  >
+                    {photo}
+                  </div>
+                )}
 
                 <dl className="grid flex-1 grid-cols-3 text-center sm:max-w-md">
                   {[
@@ -316,9 +350,21 @@ export function ProfileScreen() {
                 </div>
               )}
 
-              {/* Accesos propios, como las historias destacadas */}
+              {/* Historias destacadas: las que quedan para siempre */}
+              {stories.data && (
+                <HighlightsRow
+                  userId={p.id}
+                  author={p}
+                  isMe={isMe}
+                  stories={stories.data.list}
+                  highlights={stories.data.highlights}
+                  onChanged={stories.reload}
+                />
+              )}
+
+              {/* Accesos propios: en fila y sin círculos, para que no se confundan con las destacadas */}
               {isMe && (
-                <div className="-mx-gutter flex gap-5 overflow-x-auto px-gutter pt-2 pb-1 scrollbar-none">
+                <div className="-mx-gutter flex gap-2 overflow-x-auto px-gutter pt-1 pb-1 scrollbar-none">
                   {[
                     { label: "Estadísticas", icon: ChartColumn, href: "/estadisticas" },
                     { label: "Compras", icon: Package, href: "/compras" },
@@ -331,11 +377,9 @@ export function ProfileScreen() {
                     { label: "Feedback", icon: MessageSquareText, href: "/beta" },
                     ...(isAdmin ? [{ label: "Admin", icon: ShieldCheck, href: "/admin" }] : []),
                   ].map(({ label, icon: Icon, href }) => (
-                    <Link key={href} href={href} className="group flex w-16 shrink-0 flex-col items-center gap-1.5">
-                      <span className="flex size-16 items-center justify-center rounded-full bg-card text-chip transition-colors group-hover:bg-elevated">
-                        <Icon className="size-5" strokeWidth={1.5} />
-                      </span>
-                      <span className="text-xs text-muted-foreground">{label}</span>
+                    <Link key={href} href={href} className="flex h-10 shrink-0 items-center gap-2 rounded-md bg-card px-3 text-sm text-chip transition-colors hover:bg-elevated">
+                      <Icon className="size-4" strokeWidth={1.5} />
+                      {label}
                     </Link>
                   ))}
                 </div>
@@ -409,6 +453,16 @@ export function ProfileScreen() {
               )}
             </section>
 
+            {storyOpen && (
+              <StoryViewer
+                groups={[storyOpen]}
+                seen={seenStories}
+                onSeen={(id) => stories.setData((d) => (d ? { ...d, seen: new Set(d.seen).add(id) } : d))}
+                onDeleted={stories.reload}
+                onHighlighted={stories.reload}
+                onClose={() => setStoryOpen(null)}
+              />
+            )}
             <ContactSheet userId={p.id} open={contactOpen} onOpenChange={setContactOpen} />
             <InstallAppSheet open={installOpen} onOpenChange={setInstallOpen} />
             <ReportDialog target={{ type: "profile", id: p.id }} open={reportOpen} onOpenChange={setReportOpen} />
