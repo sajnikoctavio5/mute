@@ -55,7 +55,7 @@ function SearchEntry() {
     <Link
       href="/buscar"
       // En compu el buscador ya está en la barra de arriba.
-      className="flex h-12 items-center gap-3 rounded-md border border-border bg-card px-3.5 text-[15px] text-muted-foreground transition-colors hover:border-wave lg:hidden"
+      className="flex h-12 items-center gap-3 rounded-md bg-card px-3.5 text-sm text-muted-foreground transition-colors hover:bg-elevated lg:hidden"
     >
       <Search className="size-4" strokeWidth={1.5} aria-hidden />
       Temas, personas, estilos…
@@ -92,7 +92,7 @@ function DiscoverHome() {
 
           <TrackRow
             id="para-vos"
-            label={data.personal ? "hecho para vos" : "para arrancar"}
+            label={data.personal ? "Hecho para vos" : "Para arrancar"}
             title="Para vos"
             lead={
               data.personal && data.tasteLabels.length
@@ -104,7 +104,7 @@ function DiscoverHome() {
 
           <TrackRow
             id="subiendo"
-            label="esta semana"
+            label="Esta semana"
             title="Subiendo"
             lead="Likes, comentarios y escuchas de los últimos 7 días."
             tracks={data.rising}
@@ -122,9 +122,9 @@ function DiscoverHome() {
 
           <ProducerRow producers={data.producers} />
 
-          <TrackRow id="lo-nuevo" label="recién subidos" title="Lo nuevo" tracks={data.fresh} />
+          <TrackRow id="lo-nuevo" label="Recién subidos" title="Lo nuevo" tracks={data.fresh} />
 
-          {data.recent.length > 2 && <TrackRow label="en este dispositivo" title="Volvé a escuchar" tracks={data.recent} />}
+          {data.recent.length > 2 && <TrackRow label="En este dispositivo" title="Volvé a escuchar" tracks={data.recent} />}
 
           <GenreGrid genres={data.genres} />
 
@@ -160,10 +160,10 @@ function QuickGrid({ recent }: { recent: Track[] }) {
         const playing = current?.id === pt.id && isPlaying;
         return (
           <button key={pt.id} type="button" className={tile} onClick={() => playOrToggle(pt, queue)} aria-label={playing ? `Pausar ${pt.title}` : `Reproducir ${pt.title}`}>
-            <Cover src={pt.coverUrl} alt="" className="size-14 rounded-none border-0" iconSize="size-5" />
+            <Cover id={pt.id} title={pt.title} src={pt.coverUrl} alt="" className="size-14 rounded-none border-0" />
             <span className="flex min-w-0 flex-1 items-center gap-2">
               {current?.id === pt.id && <Equalizer playing={isPlaying} />}
-              <span className="truncate text-[13px] font-semibold">{pt.title}</span>
+              <span className="truncate text-sm font-semibold">{pt.title}</span>
             </span>
           </button>
         );
@@ -173,7 +173,7 @@ function QuickGrid({ recent }: { recent: Track[] }) {
           <span className="flex size-14 shrink-0 items-center justify-center bg-elevated text-chip">
             <Icon className="size-5" strokeWidth={1.5} aria-hidden />
           </span>
-          <span className="truncate text-[13px] font-semibold">{label}</span>
+          <span className="truncate text-sm font-semibold">{label}</span>
         </Link>
       ))}
     </nav>
@@ -205,7 +205,7 @@ function RowShell({
         <div className="flex min-w-0 flex-col gap-0.5">
           {label && <span className="section-label truncate">{label}</span>}
           <h2 className="font-heading text-xl leading-tight">{title}</h2>
-          {lead && <p className="truncate text-[13px] text-muted-foreground">{lead}</p>}
+          {lead && <p className="truncate text-sm text-muted-foreground">{lead}</p>}
         </div>
         <div className="flex shrink-0 items-center gap-1">
           {action}
@@ -265,11 +265,11 @@ function TrackTile({ track, pt, queue, rank }: { track: Track; pt: PlayerTrack; 
     <article className="flex w-[9.5rem] shrink-0 snap-start flex-col gap-2 sm:w-40 lg:w-44">
       <div className="group relative">
         <button type="button" className="block w-full" onClick={() => playOrToggle(pt, queue)} aria-label={playing ? `Pausar ${track.title}` : `Reproducir ${track.title}`}>
-          <Cover src={pt.coverUrl} alt="" className={cn("w-full rounded-sm transition-[border-color]", isCurrent && "border-wave")} iconSize="size-9" />
+          <Cover id={pt.id} title={pt.title} src={pt.coverUrl} alt="" className="w-full rounded-sm" />
         </button>
         {rank != null && (
-          <span className={cn("data absolute top-1.5 left-1.5 rounded-xs bg-background/85 px-1.5 py-0.5 text-[11px]", rank === 1 ? "text-primary" : "text-chip")}>
-            {String(rank).padStart(2, "0")}
+          <span className={cn("data absolute bottom-1.5 left-1.5 rounded-xs bg-background/85 px-1.5 py-0.5 text-xs", "text-chip")}>
+            {rank}
           </span>
         )}
         <PlayButton
@@ -285,14 +285,14 @@ function TrackTile({ track, pt, queue, rank }: { track: Track; pt: PlayerTrack; 
         />
       </div>
       <div className="flex min-w-0 flex-col">
-        <Link href={`/tema/${track.id}`} className="flex items-center gap-1.5 text-[14px] leading-snug font-semibold hover:underline">
+        <Link href={`/tema/${track.id}`} className="flex items-center gap-1.5 font-heading text-sm leading-snug hover:underline">
           {isCurrent && <Equalizer playing={isPlaying} />}
           <span className="truncate">{track.title}</span>
         </Link>
-        <Link href={`/u/${pt.username}`} className="truncate text-[13px] text-muted-foreground hover:text-chip">
+        <Link href={`/u/${pt.username}`} className="truncate text-sm text-muted-foreground hover:text-chip">
           @{pt.username}
         </Link>
-        {meta && <span className="data mt-0.5 truncate text-[11px] text-muted-foreground">{meta}</span>}
+        {meta && <span className="data mt-0.5 truncate text-xs text-muted-foreground">{meta}</span>}
       </div>
     </article>
   );
@@ -303,18 +303,18 @@ function TrackTile({ track, pt, queue, rank }: { track: Track; pt: PlayerTrack; 
 function ProducerRow({ producers }: { producers: NewProducer[] }) {
   if (!producers.length) return null;
   return (
-    <RowShell label="recién llegados" title="Productores nuevos" lead="Gente que se sumó hace poco y ya subió algo.">
+    <RowShell label="Recién llegados" title="Productores nuevos" lead="Gente que se sumó hace poco y ya subió algo.">
       {producers.map((p) => {
         const name = p.display_name || p.username;
         return (
           <Link key={p.id} href={`/u/${p.username}`} className="group flex w-28 shrink-0 snap-start flex-col items-center gap-2 text-center">
-            <Avatar className="size-24 border border-border transition-colors group-hover:border-wave">
+            <Avatar className="size-24">
               {p.avatar_url && <AvatarImage src={p.avatar_url} alt="" className="object-cover" />}
               <AvatarFallback className="bg-elevated font-heading text-2xl text-chip">{name.slice(0, 1).toUpperCase()}</AvatarFallback>
             </Avatar>
             <span className="flex w-full flex-col">
-              <span className="truncate text-[13px] font-semibold">{name}</span>
-              <span className="data text-[11px] text-muted-foreground">
+              <span className="truncate text-sm font-semibold">{name}</span>
+              <span className="data text-xs text-muted-foreground">
                 {formatNumber(p.tracks)} {p.tracks === 1 ? "tema" : "temas"}
               </span>
             </span>
@@ -332,7 +332,7 @@ function GenreGrid({ genres }: { genres: GenreTile[] }) {
   return (
     <section className="flex flex-col gap-3" aria-label="Explorar por género">
       <header className="flex flex-col gap-0.5">
-        <span className="section-label">explorar por género</span>
+        <span className="section-label">Explorar por género</span>
         <h2 className="font-heading text-xl leading-tight">Géneros</h2>
       </header>
       <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4">
@@ -342,14 +342,14 @@ function GenreGrid({ genres }: { genres: GenreTile[] }) {
             <li key={g.name}>
               <Link
                 href={`/descubrir?genero=${encodeURIComponent(g.name)}`}
-                className="group relative flex h-20 items-start justify-between overflow-hidden rounded-sm border border-border bg-card p-3 transition-colors hover:border-wave"
+                className="group relative flex h-20 items-start justify-between overflow-hidden rounded-sm bg-card p-3 transition-colors hover:bg-elevated"
               >
                 <span className="flex flex-col">
-                  <span className="font-heading text-[15px] leading-tight">{g.name}</span>
-                  <span className="data text-[11px] text-muted-foreground">{formatNumber(g.count)}</span>
+                  <span className="font-heading text-sm leading-tight">{g.name}</span>
+                  <span className="data text-xs text-muted-foreground">{formatNumber(g.count)}</span>
                 </span>
                 {/* Portada del tema más escuchado del género, inclinada en la esquina como un disco asomando. */}
-                <span className="absolute -right-3 -bottom-3 size-16 rotate-[18deg] overflow-hidden rounded-xs border border-border bg-elevated transition-transform duration-200 group-hover:rotate-[10deg]">
+                <span className="absolute -right-3 -bottom-3 size-16 rotate-[18deg] overflow-hidden rounded-xs bg-elevated transition-transform duration-200 group-hover:rotate-[10deg]">
                   {cover && (
                     // eslint-disable-next-line @next/next/no-img-element -- portadas de Supabase Storage
                     <img src={cover} alt="" className="size-full object-cover" loading="lazy" decoding="async" />
@@ -373,7 +373,7 @@ function ExploreMosaic({ tracks }: { tracks: Track[] }) {
   return (
     <section className="flex flex-col gap-3" aria-label="Más para explorar">
       <header className="flex flex-col gap-0.5">
-        <span className="section-label">se mezcla todos los días</span>
+        <span className="section-label">Se mezcla todos los días</span>
         <h2 className="font-heading text-xl leading-tight">Más para explorar</h2>
       </header>
       <ul className="-mx-gutter grid grid-flow-dense grid-cols-3 gap-0.5 lg:mx-0 lg:grid-cols-5 lg:gap-1">
@@ -390,16 +390,13 @@ function ExploreMosaic({ tracks }: { tracks: Track[] }) {
             >
               {/* El cuadro grande toma el alto de las dos filas que ocupa: la portada lo llena entero. */}
               <Link href={`/tema/${t.id}`} className="absolute inset-0" aria-label={`${t.title}, de @${pt.username}`}>
-                <Cover src={pt.coverUrl} alt="" className="aspect-auto size-full rounded-none border-0" iconSize={big ? "size-10" : "size-6"} />
-                {!pt.coverUrl && (
-                  <span className="absolute inset-x-2 bottom-2 truncate text-left text-[12px] font-semibold text-chip">{t.title}</span>
-                )}
+                <Cover id={pt.id} title={pt.title} src={pt.coverUrl} alt="" className="aspect-auto size-full rounded-none border-0" />
               </Link>
               <button
                 type="button"
                 onClick={() => playOrToggle(pt, queue)}
                 aria-label={isCurrent && isPlaying ? `Pausar ${t.title}` : `Reproducir ${t.title}`}
-                className="absolute top-1.5 right-1.5 flex size-7 items-center justify-center rounded-full bg-background/80 text-foreground"
+                className="absolute right-1.5 bottom-1.5 flex size-7 items-center justify-center rounded-full bg-background/80 text-foreground"
               >
                 {isCurrent ? <Equalizer playing={isPlaying} /> : <PlayGlyph />}
               </button>
@@ -443,10 +440,10 @@ function GenreView({ genre }: { genre: string }) {
         )}
         {g.data && g.data.top.length > 0 && (
           <>
-            <TrackRow label="recién subidos" title={`Lo nuevo en ${genre}`} tracks={g.data.fresh} />
+            <TrackRow label="Recién subidos" title={`Lo nuevo en ${genre}`} tracks={g.data.fresh} />
             <section className="flex flex-col gap-3" aria-label="Lo más escuchado">
               <header className="flex flex-col gap-0.5">
-                <span className="section-label">de siempre</span>
+                <span className="section-label">De siempre</span>
                 <h2 className="font-heading text-xl leading-tight">Lo más escuchado</h2>
               </header>
               <div className="flex flex-col">

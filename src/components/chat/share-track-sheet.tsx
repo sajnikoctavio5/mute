@@ -56,11 +56,11 @@ export function ShareTrackSheet({
     <Drawer open={open} onOpenChange={onOpenChange}>
       <DrawerContent className="mx-auto max-w-lg">
         <DrawerHeader className="items-start gap-1 px-gutter pt-5 text-left">
-          <DrawerTitle className="font-heading text-left text-xl">mandar un tema</DrawerTitle>
+          <DrawerTitle className="font-heading text-left text-xl">Mandar un tema</DrawerTitle>
           <DrawerDescription className="text-left">Se escucha directo desde el chat.</DrawerDescription>
         </DrawerHeader>
         <div className="flex max-h-[60vh] min-h-[40vh] flex-col px-gutter pb-[calc(1.5rem+env(safe-area-inset-bottom))]">
-          <label className="mb-2 flex h-11 shrink-0 items-center gap-2.5 rounded-md border border-border bg-card px-3 text-sm">
+          <label className="mb-2 flex h-11 shrink-0 items-center gap-2.5 rounded-md bg-elevated px-3 text-sm">
             <Search className="size-4 text-muted-foreground" strokeWidth={1.5} />
             <input
               value={q}
@@ -69,7 +69,7 @@ export function ShareTrackSheet({
               className="w-full bg-transparent outline-none placeholder:text-muted-foreground"
             />
           </label>
-          {!results && <span className="section-label px-1 pt-2 pb-1">tus temas</span>}
+          {!results && <span className="section-label px-1 pt-2 pb-1">Tus temas</span>}
           <div className="flex flex-col overflow-y-auto">
             {list.map((t) => (
               <button
@@ -81,10 +81,10 @@ export function ShareTrackSheet({
                   onOpenChange(false);
                 }}
               >
-                <Cover src={publicUrl("covers", t.cover_path)} alt="" className="size-11 rounded-sm" iconSize="size-4" />
+                <Cover id={t.id} title={t.title} src={publicUrl("covers", t.cover_path)} alt="" className="size-11 rounded-sm" />
                 <span className="flex min-w-0 flex-col">
                   <span className="truncate text-sm font-medium">{t.title}</span>
-                  <span className="data truncate text-[11px] text-muted-foreground">
+                  <span className="data truncate text-xs text-muted-foreground">
                     @{t.profile?.username ?? "anónimo"}
                     {t.bpm ? ` · ${t.bpm} bpm` : ""}
                     {t.musical_key ? ` · ${t.musical_key}` : ""}

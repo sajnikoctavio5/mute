@@ -77,8 +77,8 @@ export function SellerScreen() {
               <span
                 className={
                   connected
-                    ? "data inline-flex items-center gap-1 rounded-xs border border-primary/50 px-2 py-0.5 text-[11px] text-primary"
-                    : "data inline-flex items-center rounded-xs border border-wave px-2 py-0.5 text-[11px] text-muted-foreground"
+                    ? "data inline-flex items-center gap-1 rounded-xs bg-elevated px-2 py-0.5 text-xs text-foreground"
+                    : "data inline-flex items-center rounded-xs bg-elevated px-2 py-0.5 text-xs text-muted-foreground"
                 }
               >
                 {connected ? (

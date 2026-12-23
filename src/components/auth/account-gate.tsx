@@ -183,14 +183,14 @@ export function AccountGateProvider({ children }: { children: ReactNode }) {
         <DrawerContent className="mx-auto max-w-lg">
           <DrawerHeader className="items-start gap-4 px-gutter pt-6 text-left">
             <Logo />
-            <DrawerTitle className="font-heading text-left text-[1.75rem] leading-none">
+            <DrawerTitle className="font-heading text-left text-title leading-none">
               {loggedInWithoutProfile ? (
                 <>
-                  Completá tu <span className="text-primary">perfil</span>
+                  Completá tu perfil
                 </>
               ) : (
                 <>
-                  Necesitás una <span className="text-primary">cuenta</span>
+                  Necesitás una cuenta
                 </>
               )}
             </DrawerTitle>

@@ -106,7 +106,7 @@ function group(list: Notification[]) {
 function Face({ n, className }: { n: Notification; className?: string }) {
   const name = n.actor?.display_name || n.actor?.username || "?";
   return (
-    <Avatar className={cn("size-11 rounded-full border border-border", className)}>
+    <Avatar className={cn("size-11 rounded-full bg-card", className)}>
       {n.actor?.avatar_url && <AvatarImage src={n.actor.avatar_url} alt="" className="rounded-full object-cover" />}
       <AvatarFallback className="rounded-full bg-elevated text-xs">{name.slice(0, 2).toUpperCase()}</AvatarFallback>
     </Avatar>
@@ -240,7 +240,7 @@ export default function NotificacionesPage() {
                           </>
                         )}{" "}
                         <span className="text-chip">{text(row)}</span>{" "}
-                        <span className="data text-[11px] whitespace-nowrap text-muted-foreground">{shortAgo(n.created_at)}</span>
+                        <span className="data text-xs whitespace-nowrap text-muted-foreground">{shortAgo(n.created_at)}</span>
                         {unread && <span className="sr-only">(nueva)</span>}
                       </Link>
                       {n.type === "follow" && actorId ? (
@@ -254,7 +254,7 @@ export default function NotificacionesPage() {
                         </Button>
                       ) : n.track ? (
                         <Link href={href(n)} className="shrink-0" tabIndex={-1} aria-hidden>
-                          <Cover src={cover} alt="" className="size-11 rounded-sm" iconSize="size-4" />
+                          <Cover id={n.track_id ?? n.id} title={n.track.title} src={cover} alt="" className="size-11 rounded-sm" />
                         </Link>
                       ) : null}
                     </motion.li>

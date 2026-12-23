@@ -126,8 +126,8 @@ export function PurchasesScreen() {
               </span>
               <span
                 className={cn(
-                  "data rounded-xs border px-2 py-0.5 text-[11px]",
-                  o.status === "approved" ? "border-primary/50 text-primary" : "border-wave text-muted-foreground",
+                  "data rounded-xs px-2 py-0.5 text-xs",
+                  o.status === "approved" ? "bg-elevated text-foreground" : "bg-elevated text-muted-foreground",
                 )}
               >
                 {STATUS_LABEL[o.status]}
@@ -138,7 +138,7 @@ export function PurchasesScreen() {
                 const key = `${it.track_id}-${it.format}`;
                 return (
                   <li key={key} className="flex items-center gap-3 py-3">
-                    <span className="data flex h-8 w-11 shrink-0 items-center justify-center rounded-xs border border-wave text-[11px] text-chip">
+                    <span className="data flex h-8 w-11 shrink-0 items-center justify-center rounded-xs bg-elevated text-xs text-chip">
                       {it.format.toUpperCase()}
                     </span>
                     <div className="flex min-w-0 flex-1 flex-col">

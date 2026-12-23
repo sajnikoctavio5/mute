@@ -40,7 +40,7 @@ function Subir() {
           <h1 className="font-heading text-title">
             {version ? (
               <>
-                Subí la <span className="text-primary">v{version.next}</span>
+                Subí la v{version.next}
               </>
             ) : (
               <>

@@ -27,7 +27,7 @@ export function FeedbackFaders({ comments }: { comments: Comment[] }) {
 
   if (!people) {
     return (
-      <p className="rounded-lg border border-dashed border-wave px-4 py-3 text-sm text-muted-foreground">
+      <p className="rounded-lg bg-card px-4 py-3 text-sm text-muted-foreground">
         Todavía nadie puntuó la mezcla, la melodía o los drums. Cuando comenten con puntaje, acá vas a ver el promedio en
         faders.
       </p>
@@ -35,10 +35,10 @@ export function FeedbackFaders({ comments }: { comments: Comment[] }) {
   }
 
   return (
-    <div className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4 sm:p-5">
+    <div className="flex flex-col gap-3 rounded-lg bg-card p-4 sm:p-5">
       <div className="flex items-baseline justify-between gap-3">
         <span className="section-label">Resumen del feedback</span>
-        <span className="data text-[11px] text-muted-foreground">
+        <span className="data text-xs text-muted-foreground">
           {people} {people === 1 ? "persona" : "personas"}
         </span>
       </div>
@@ -47,7 +47,7 @@ export function FeedbackFaders({ comments }: { comments: Comment[] }) {
           const pos = avg == null ? 0 : (avg - 1) / 4; // 1 abajo, 5 arriba
           return (
             <div key={key} className="flex flex-col items-center gap-2" aria-label={`${label}: ${avg == null ? "sin votos" : `${avg.toFixed(1)} de 5`}`}>
-              <span className={cn("data text-lg", avg != null && avg >= 4 ? "text-primary" : "text-foreground")}>
+              <span className={"data text-xl"}>
                 {avg == null ? "–" : avg.toFixed(1)}
               </span>
               {/* Riel del fader con marcas de 1 a 5 */}
@@ -65,7 +65,7 @@ export function FeedbackFaders({ comments }: { comments: Comment[] }) {
                 <motion.div
                   className={cn(
                     "absolute left-1/2 h-5 w-9 -translate-x-1/2 rounded-sm border shadow-md",
-                    avg == null ? "border-border bg-elevated" : "border-primary bg-background",
+                    avg == null ? "border-transparent bg-raised" : "border-primary bg-background",
                   )}
                   initial={reduce ? false : { bottom: "0%" }}
                   animate={{ bottom: `calc(${pos * 86}% + 7% - 10px)` }}
@@ -75,7 +75,7 @@ export function FeedbackFaders({ comments }: { comments: Comment[] }) {
                 </motion.div>
               </div>
               <span className="section-label">{label}</span>
-              <span className="data text-[10px] text-muted-foreground">{n ? `${n} ${n === 1 ? "voto" : "votos"}` : "sin votos"}</span>
+              <span className="data text-xs text-muted-foreground">{n ? `${n} ${n === 1 ? "voto" : "votos"}` : "sin votos"}</span>
             </div>
           );
         })}

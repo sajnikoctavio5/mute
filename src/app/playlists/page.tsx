@@ -92,13 +92,13 @@ export default function PlaylistsPage() {
                     covers={(p.preview ?? []).map(
                       (r) => r.track?.cover_path ?? null,
                     )}
-                    className="w-full transition-colors group-hover:border-wave"
+                    className="w-full"
                   />
                   <span className="flex min-w-0 flex-col gap-0.5">
-                    <span className="truncate text-[15px] font-semibold">
+                    <span className="truncate text-sm font-semibold">
                       {p.name}
                     </span>
-                    <span className="data flex items-center gap-1 text-[11px] text-muted-foreground">
+                    <span className="data flex items-center gap-1 text-xs text-muted-foreground">
                       {!p.is_public && (
                         <Lock
                           className="size-3"

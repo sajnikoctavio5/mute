@@ -171,7 +171,7 @@ export function IconEditor({
   };
 
   const tool =
-    "flex h-9 items-center justify-center gap-1.5 rounded-xs border border-wave px-2.5 text-[13px] text-chip transition-colors hover:border-muted-foreground disabled:opacity-40";
+    "flex h-9 items-center justify-center gap-1.5 rounded-xs bg-elevated px-2.5 text-sm text-chip transition-colors hover:bg-raised disabled:opacity-40";
 
   return (
     <div className="flex flex-col gap-4">
@@ -185,7 +185,7 @@ export function IconEditor({
           onPointerMove={onMove}
           onPointerUp={onUp}
           onPointerCancel={onUp}
-          className="grid aspect-square w-full max-w-[300px] touch-none select-none overflow-hidden rounded-sm border border-border bg-background"
+          className="grid aspect-square w-full max-w-[300px] touch-none select-none overflow-hidden rounded-sm bg-background"
           style={{ gridTemplateColumns: `repeat(${N}, 1fr)` }}
         >
           {Array.from(bits).map((b, i) => {
@@ -206,10 +206,10 @@ export function IconEditor({
           })}
         </div>
         <div className="flex shrink-0 flex-col items-center gap-1.5">
-          <div className="flex size-16 items-center justify-center rounded-sm border border-border bg-background text-foreground">
+          <div className="flex size-16 items-center justify-center rounded-sm bg-background text-foreground">
             <IconGlyph icon={preview} className="size-12" />
           </div>
-          <span className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">
+          <span className="font-mono text-xs uppercase tracking-widest text-muted-foreground">
             Así queda
           </span>
         </div>

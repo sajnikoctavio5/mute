@@ -67,13 +67,8 @@ function NavFrame({ pathname }: { pathname: string | null }) {
             </>
           ) : (
             <>
-              {/* LED de estado, como en un sinte: se prende en la sección donde estás */}
-              <span
-                className={cn("size-1 rounded-[1px] transition-colors", active ? "bg-primary" : "bg-transparent")}
-                aria-hidden
-              />
               <Icon className="size-5" strokeWidth={active ? 2 : 1.5} />
-              <span className="panel-label text-[9px] tracking-[0.12em] text-inherit">{label}</span>
+              <span className="text-xs leading-none font-medium">{label}</span>
             </>
           );
           const className = cn(

@@ -57,7 +57,7 @@ export function MiniPlayer() {
       >
         <ListMusic className="size-[18px]" strokeWidth={1.5} />
         {upNext.length > 0 && (
-          <span className="data absolute top-1 right-0.5 flex h-3.5 min-w-3.5 items-center justify-center rounded-xs bg-primary px-0.5 text-[9px] leading-none text-white">
+          <span className="data absolute top-1 right-0.5 flex h-3.5 min-w-3.5 items-center justify-center rounded-xs bg-primary px-0.5 text-[9px] leading-none text-primary-foreground">
             {upNext.length > 9 ? "9+" : upNext.length}
           </span>
         )}
@@ -83,7 +83,7 @@ export function MiniPlayer() {
           <div className="mx-auto flex max-w-3xl flex-col gap-0.5 px-3 pt-2.5 pb-1 lg:hidden">
             <div className="flex items-center gap-1">
               <Link href={`/tema/${current.id}`} className="mr-1 flex min-w-0 flex-1 items-center gap-3">
-                <Cover src={current.coverUrl} alt="" className="size-10 rounded-xs" iconSize="size-4" />
+                <Cover id={current.id} title={current.title} src={current.coverUrl} alt="" className="size-10 rounded-xs" />
                 <div className="flex min-w-0 flex-col">
                   <span className="truncate text-sm font-semibold">{current.title}</span>
                   <span className="truncate text-xs text-muted-foreground">@{current.username}</span>
@@ -105,7 +105,7 @@ export function MiniPlayer() {
           {/* ---------- Compu ---------- */}
           <div className="hidden h-mini-player grid-cols-[minmax(0,1fr)_minmax(0,640px)_minmax(0,1fr)] items-center gap-6 px-6 lg:grid">
             <Link href={`/tema/${current.id}`} className="group flex min-w-0 items-center gap-3">
-              <Cover src={current.coverUrl} alt="" className="size-14 shrink-0 rounded-sm" iconSize="size-5" />
+              <Cover id={current.id} title={current.title} src={current.coverUrl} alt="" className="size-14 shrink-0 rounded-sm" />
               <div className="flex min-w-0 flex-col gap-0.5">
                 <span className="truncate text-sm font-semibold group-hover:underline">{current.title}</span>
                 <span className="truncate text-xs text-muted-foreground">@{current.username}</span>
@@ -140,18 +140,18 @@ export function MiniPlayer() {
               {/* Medidor y perilla de volumen, como el canal master de una consola */}
               <VuMeter playing={isPlaying} bpm={current.bpm} className="mr-1 hidden xl:flex" />
               <Knob value={volume} onChange={changeVolume} label="Vol" size={30} className="mr-2" />
-              <PlayerLikeButton trackId={current.id} className="border border-border hover:border-wave" />
+              <PlayerLikeButton trackId={current.id} className="hover:bg-elevated" />
               {extras}
               <Link
                 href={`/tema/${current.id}#comentarios`}
-                className="inline-flex h-9 items-center gap-1.5 rounded-sm border border-border px-3 text-[13px] text-chip transition-colors hover:border-wave hover:bg-elevated"
+                className="inline-flex h-9 items-center gap-1.5 rounded-sm bg-elevated px-3 text-sm whitespace-nowrap text-chip transition-colors hover:bg-raised"
               >
                 <MessageCircle className="size-3.5" strokeWidth={1.5} /> Dar feedback
               </Link>
               <Link
                 href={`/tema/${current.id}`}
                 aria-label="Abrir el tema"
-                className="flex size-9 items-center justify-center rounded-sm border border-border text-chip transition-colors hover:border-wave hover:bg-elevated"
+                className="flex size-9 items-center justify-center rounded-sm text-chip transition-colors hover:bg-elevated"
               >
                 <ArrowUpRight className="size-4" strokeWidth={1.5} />
               </Link>

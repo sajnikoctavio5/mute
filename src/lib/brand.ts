@@ -9,11 +9,11 @@
 
 export const BRAND = {
   carbon: "#141310",
-  grafito: "#1B1A17",
+  grafito: "#1F1D19",
   naranja: "#E4572E",
   hueso: "#ECE7DC",
-  grisOnda: "#3B3832",
-  grisTexto: "#918B7F",
+  grisOnda: "#6B6457",
+  grisTexto: "#A39C8F",
   /** Verde señal: SOLO para "nuevo" o "en vivo". */
   senal: "#8DBF6A",
   lema: "Desmuteá el under",

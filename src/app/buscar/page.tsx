@@ -103,7 +103,7 @@ export default function SearchPage() {
               value={text}
               onChange={(e) => setText(e.target.value)}
               placeholder="Temas, personas, estilos…"
-              className="h-12 rounded-md border-border bg-card pl-10 text-[15px] dark:bg-card"
+              className="h-12 rounded-md pl-10 text-sm"
               aria-label="Buscar"
               enterKeyHint="search"
             />

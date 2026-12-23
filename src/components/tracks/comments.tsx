@@ -35,7 +35,7 @@ function Feedback({ c }: { c: Comment }) {
   return (
     <div className="flex flex-wrap gap-1.5">
       {items.map(([label, v]) => (
-        <span key={label} className="data inline-flex items-center gap-1.5 rounded-xs border border-wave px-2 py-1 text-[11px] text-chip">
+        <span key={label} className="data inline-flex items-center gap-1.5 rounded-xs bg-elevated px-2 py-1 text-xs text-chip">
           <span className="text-muted-foreground uppercase">{label}</span> {v}/5
         </span>
       ))}
@@ -60,8 +60,8 @@ function MeterInput({ label, value, onChange }: { label: string; value: number |
             className={cn(
               "data h-8 flex-1 rounded-xs border text-xs transition-colors",
               value != null && n <= value
-                ? "border-primary bg-primary text-white"
-                : "border-wave text-muted-foreground hover:border-muted-foreground",
+                ? "border-transparent bg-primary text-primary-foreground"
+                : "border-transparent bg-elevated text-muted-foreground hover:bg-raised",
             )}
           >
             {n}
@@ -78,8 +78,8 @@ function MarkPicker({ value, onChange, isCurrent }: { value: number | null; onCh
   if (value != null) {
     return (
       <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
-        <MapPin className="size-3.5 text-primary" strokeWidth={1.5} /> Marcado en
-        <span className="data rounded-xs border border-primary/70 px-1.5 py-0.5 text-[11px] text-primary">{formatTime(value)}</span>
+        <MapPin className="size-3.5" strokeWidth={1.5} /> Marcado en
+        <span className="data rounded-xs bg-elevated px-1.5 py-0.5 text-xs text-foreground">{formatTime(value)}</span>
         <button type="button" onClick={() => onChange(null)} aria-label="Sacar la marca" className="text-muted-foreground hover:text-foreground">
           <X className="size-3.5" strokeWidth={1.5} />
         </button>
@@ -167,7 +167,7 @@ function Composer({
             exit={{ height: 0, opacity: 0 }}
             className="overflow-hidden"
           >
-            <div className="flex flex-col gap-2.5 rounded-md border border-border bg-card p-3">
+            <div className="flex flex-col gap-2.5 rounded-md bg-card p-3">
               {FB.map(({ key, label }) => (
                 <MeterInput key={key} label={label} value={fb[key]} onChange={(v) => setFb((s) => ({ ...s, [key]: v }))} />
               ))}
@@ -186,7 +186,7 @@ function Composer({
           </Button>
         )}
         <div className="flex items-center gap-3">
-          <span className="data text-[11px] text-muted-foreground">{body.length}/500</span>
+          <span className="data text-xs text-muted-foreground">{body.length}/500</span>
           <Button type="submit" size="sm" disabled={busy || !body.trim()}>
             {busy && <Loader2 className="animate-spin" />} {parentId ? "Responder" : "Comentar"}
           </Button>
@@ -243,9 +243,9 @@ function CommentItem({
             <span className="text-sm font-semibold">{name}</span>
           )}
           {c.at_seconds != null && <TimeChip seconds={c.at_seconds} onClick={() => onSeek?.(c.at_seconds as number)} />}
-          <span className="data text-[11px] text-muted-foreground">{timeAgo(c.created_at)}</span>
+          <span className="data text-xs text-muted-foreground">{timeAgo(c.created_at)}</span>
         </div>
-        <p className="text-[15px] leading-relaxed break-words whitespace-pre-line text-chip">{c.body}</p>
+        <p className="text-sm leading-relaxed break-words whitespace-pre-line text-chip">{c.body}</p>
         <Feedback c={c} />
         <div className="flex items-center gap-4 pt-0.5">
           {onReply && (
@@ -331,7 +331,7 @@ export function Comments({
         <button
           type="button"
           onClick={() => requireAccount("comentar", () => setComposing(true))}
-          className="flex h-12 items-center gap-3 rounded-md border border-border bg-card px-4 text-left text-sm text-muted-foreground transition-colors hover:border-wave"
+          className="flex h-12 items-center gap-3 rounded-md bg-card px-4 text-left text-sm text-muted-foreground transition-colors hover:bg-elevated"
         >
           <MessageSquare className="size-4" strokeWidth={1.5} />
           Dejá tu feedback: mezcla, melodía, drums…

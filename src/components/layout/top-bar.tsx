@@ -48,7 +48,7 @@ export function TopBar({ back, title, right }: { back?: boolean; title?: string;
             </Link>
             <Link
               href="/buscar"
-              className="hidden h-10 w-full max-w-md items-center gap-2.5 rounded-md border border-border bg-card px-3 text-sm text-muted-foreground transition-colors hover:border-wave lg:flex"
+              className="hidden h-10 w-full max-w-md items-center gap-2.5 rounded-md bg-card px-3 text-sm text-muted-foreground transition-colors hover:bg-elevated lg:flex"
             >
               <Search className="size-4" strokeWidth={1.5} />
               Buscar temas, gente, géneros o BPM
@@ -58,7 +58,7 @@ export function TopBar({ back, title, right }: { back?: boolean; title?: string;
         {title && (
           <span
             className={cn(
-              "section-label truncate py-1 leading-normal",
+              "truncate py-1 text-sm font-semibold",
               back && "pointer-events-none absolute inset-x-0 mx-auto w-fit max-w-[50%] lg:static lg:mx-0 lg:max-w-none",
             )}
           >
@@ -83,7 +83,7 @@ export function TopBar({ back, title, right }: { back?: boolean; title?: string;
           >
             <Bell className="size-5" strokeWidth={1.5} />
             {count > 0 && (
-              <span className="data absolute top-1 right-0.5 flex h-4 min-w-4 items-center justify-center rounded-xs bg-primary px-1 text-[10px] font-medium text-white">
+              <span className="data absolute top-1 right-0.5 flex h-4 min-w-4 items-center justify-center rounded-xs bg-primary px-1 text-[10px] font-medium text-primary-foreground">
                 {count > 99 ? "99+" : count}
               </span>
             )}
@@ -96,7 +96,7 @@ export function TopBar({ back, title, right }: { back?: boolean; title?: string;
           >
             <MessageCircle className="size-5" strokeWidth={1.5} />
             {messages > 0 && (
-              <span className="data absolute top-1 right-0.5 flex h-4 min-w-4 items-center justify-center rounded-xs bg-primary px-1 text-[10px] font-medium text-white">
+              <span className="data absolute top-1 right-0.5 flex h-4 min-w-4 items-center justify-center rounded-xs bg-primary px-1 text-[10px] font-medium text-primary-foreground">
                 {messages > 99 ? "99+" : messages}
               </span>
             )}

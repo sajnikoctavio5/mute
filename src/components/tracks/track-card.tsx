@@ -32,7 +32,7 @@ export function TrackCard({
 }) {
   const { current, isPlaying, playOrToggle } = usePlayer();
   const pt = toPlayerTrack(track);
-  rememberCover(track.id, pt.coverUrl); // para que la tapa viaje a la página del tema
+  rememberCover(track.id, track.title, pt.coverUrl); // para que la tapa viaje a la página del tema
   const preview = useHoverPreview(pt);
   const isCurrent = current?.id === track.id;
 
@@ -49,7 +49,7 @@ export function TrackCard({
     >
       <div className="relative shrink-0" onPointerEnter={preview.onPointerEnter} onPointerLeave={preview.onPointerLeave}>
         <SharedCover trackId={track.id}>
-          <Cover src={pt.coverUrl} alt={`Portada de ${track.title}`} className="size-16 rounded-sm" />
+          <Cover id={track.id} title={track.title} src={pt.coverUrl} alt={`Portada de ${track.title}`} className="size-16 rounded-sm" />
         </SharedCover>
         {preview.active && (
           <span aria-hidden className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-sm bg-background/60">
@@ -60,16 +60,16 @@ export function TrackCard({
 
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <div className="flex min-w-0 flex-col gap-0.5">
-          <h3 className="flex items-center gap-2 truncate text-[15px] leading-tight font-semibold">
+          <h3 className="flex items-center gap-2 truncate text-sm leading-tight font-semibold">
             {isCurrent && <Equalizer playing={isPlaying} />}
             <Link href={`/tema/${track.id}`} className="truncate after:absolute after:inset-0 after:rounded-lg">
               {track.title}
             </Link>
           </h3>
-          <span className="truncate text-[13px] text-muted-foreground">@{pt.username}</span>
+          <span className="truncate text-sm text-muted-foreground">@{pt.username}</span>
         </div>
 
-        <div className="data flex items-center gap-3 truncate text-[11px] text-muted-foreground">
+        <div className="data flex items-center gap-3 truncate text-xs text-muted-foreground">
           {[track.style, track.bpm && `${track.bpm} BPM`, track.musical_key].filter(Boolean).length > 0 && (
             <span className="truncate text-chip">{[track.style, track.bpm && `${track.bpm} BPM`, track.musical_key].filter(Boolean).join(" · ")}</span>
           )}

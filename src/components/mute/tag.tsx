@@ -9,11 +9,11 @@ type TagProps = ComponentProps<"span"> & {
   mono?: boolean;
 };
 
-const base = "inline-flex h-7 shrink-0 items-center rounded-sm border px-2.5 text-xs whitespace-nowrap";
+const base = "inline-flex h-7 shrink-0 items-center rounded-sm px-2.5 text-xs whitespace-nowrap";
 const look = (active?: boolean) =>
-  active ? "border-chip bg-chip font-medium text-background" : "border-wave text-chip";
+  active ? "bg-chip font-medium text-background" : "bg-elevated text-chip";
 
-/** Tag con borde: géneros, moods, BPM, tonalidad. */
+/** Etiqueta sobre superficie, sin borde: géneros, moods, BPM, tonalidad. */
 export function Tag({ active, mono, className, ...props }: TagProps) {
   return <span className={cn(base, look(active), mono && "data tracking-tight", className)} {...props} />;
 }
@@ -28,17 +28,15 @@ export function ChipButton({ active, mono, className, type = "button", children,
       aria-pressed={active}
       className={cn(
         base,
-        "h-8 px-3 text-[13px] transition-colors",
+        "h-8 px-3 text-sm transition-colors",
         look(active),
-        !active && "hover:border-muted-foreground",
+        !active && "hover:bg-raised",
         mono && "data tracking-tight",
         "gap-1.5",
         className,
       )}
       {...props}
     >
-      {/* LED del botón, como una tecla de 808: prendido cuando el filtro está activo */}
-      {active && <span className="size-1.5 shrink-0 rounded-[1px] bg-primary" aria-hidden />}
       {children}
     </button>
   );

@@ -9,6 +9,7 @@ import { toast } from "sonner";
 
 import { useAccountGate } from "@/components/auth/account-gate";
 import { ChoiceWithOther } from "@/components/forms/choice-with-other";
+import { AutoCover } from "@/components/tracks/auto-cover";
 import { CoverMaker } from "@/components/tracks/cover-maker";
 import { creditText, CreditsEditor, toCredit } from "@/components/tracks/credits";
 import { Field, inputClass } from "@/components/forms/field";
@@ -74,7 +75,7 @@ function MasterPicker({
   const label = kind.toUpperCase();
   const hasFile = !!file || hasCurrent;
   return (
-    <div className="flex flex-col gap-3 rounded-md border border-border bg-card px-4 py-3">
+    <div className="flex flex-col gap-3 rounded-md bg-card px-4 py-3">
     <div className="flex items-center gap-3">
       <input
         ref={input}
@@ -90,7 +91,7 @@ function MasterPicker({
       <span
         className={cn(
           "data flex h-10 w-12 shrink-0 items-center justify-center rounded-sm border text-xs",
-          file || hasCurrent ? "border-primary/50 text-primary" : "border-wave text-muted-foreground",
+          file || hasCurrent ? "border-transparent bg-elevated text-foreground" : "border-transparent bg-elevated text-muted-foreground",
         )}
       >
         {label}
@@ -587,8 +588,8 @@ export function TrackForm({ track, versionOf, nextVersion = 2 }: { track?: Track
   return (
     <form onSubmit={submit} className="flex flex-col gap-8" noValidate>
       {versionOf && (
-        <div className="flex items-start gap-3 rounded-md border border-primary/40 bg-primary/5 px-4 py-3.5 text-sm">
-          <GitBranch className="mt-0.5 size-4 shrink-0 text-primary" strokeWidth={1.5} />
+        <div className="flex items-start gap-3 rounded-md bg-card px-4 py-3.5 text-sm">
+          <GitBranch className="mt-0.5 size-4 shrink-0 text-chip" strokeWidth={1.5} />
           <span>
             Versión nueva de <span className="font-medium">{versionOf.title}</span>. Subí el mp3 nuevo: después las comparás A/B
             en la página del tema.
@@ -615,9 +616,9 @@ export function TrackForm({ track, versionOf, nextVersion = 2 }: { track?: Track
                 initial={{ opacity: 0, y: 6 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0 }}
-                className="flex items-center gap-3 rounded-md border border-primary/50 bg-card px-4 py-3"
+                className="flex items-center gap-3 rounded-md bg-card px-4 py-3"
               >
-                <span className="flex size-10 items-center justify-center rounded-sm bg-primary/15 text-primary">
+                <span className="flex size-10 items-center justify-center rounded-sm bg-elevated text-chip">
                   <Check className="size-5" strokeWidth={2} />
                 </span>
                 <div className="flex min-w-0 flex-1 flex-col">
@@ -642,11 +643,11 @@ export function TrackForm({ track, versionOf, nextVersion = 2 }: { track?: Track
                   pickAudio(e.dataTransfer.files?.[0]);
                 }}
                 className={cn(
-                  "flex flex-col items-center gap-3 rounded-lg border border-dashed px-5 py-9 text-center transition-colors hover:border-muted-foreground",
-                  errors.audio ? "border-destructive/60" : "border-wave",
+                  "flex flex-col items-center gap-3 rounded-lg border bg-card px-5 py-9 text-center transition-colors hover:bg-elevated",
+                  errors.audio ? "border-destructive/60" : "border-transparent",
                 )}
               >
-                <FileAudio className="size-8 text-primary" strokeWidth={1.25} />
+                <FileAudio className="size-8 text-chip" strokeWidth={1.25} />
                 <span className="font-semibold">Elegí tu mp3</span>
                 <span className="text-sm text-muted-foreground">Tocá acá (o arrastralo, si estás en la compu)</span>
               </motion.button>
@@ -656,7 +657,7 @@ export function TrackForm({ track, versionOf, nextVersion = 2 }: { track?: Track
       )}
 
       {/* ---------- Portada: subir foto, crearla con íconos o dejarla en gris ---------- */}
-      <Field label="Portada" optional hint="Subí una foto, creá una con íconos o dejala en gris.">
+      <Field label="Portada" optional hint="Subí una foto, creá una con íconos o usá la automática.">
         <input
           ref={coverInput}
           type="file"
@@ -668,12 +669,12 @@ export function TrackForm({ track, versionOf, nextVersion = 2 }: { track?: Track
           }}
         />
         <div className="flex items-center gap-4">
-          <div className="relative flex size-28 shrink-0 items-center justify-center overflow-hidden rounded-md border border-border bg-elevated">
+          <div className="relative flex size-28 shrink-0 items-center justify-center overflow-hidden rounded-md bg-elevated">
             {currentCover ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={currentCover} alt="Portada elegida" className="size-full object-cover" />
             ) : (
-              <Disc3 className="size-10 text-wave" strokeWidth={1} aria-label="Sin portada" />
+              <AutoCover id={track?.id ?? "nuevo"} title={title || "Tu tema"} />
             )}
           </div>
           <div className="flex min-w-0 flex-1 flex-col gap-1.5">
@@ -696,7 +697,7 @@ export function TrackForm({ track, versionOf, nextVersion = 2 }: { track?: Track
                 setReuseCover(false);
               }}
             >
-              <Disc3 strokeWidth={1.5} /> Sin portada (gris)
+              <Disc3 strokeWidth={1.5} /> Tapa automática
             </Button>
           </div>
         </div>
@@ -735,8 +736,8 @@ export function TrackForm({ track, versionOf, nextVersion = 2 }: { track?: Track
                 aria-label="Autodetectar BPM"
                 onClick={() => (bpmAuto ? (setBpmAuto(false), setBpm("")) : autoOn("bpm"))}
                 className={cn(
-                  "panel-label absolute inset-y-1.5 right-1.5 flex items-center gap-1.5 rounded-sm border px-2 transition-colors",
-                  bpmAuto ? "border-primary/60 text-foreground" : "border-wave text-muted-foreground hover:text-foreground",
+                  "absolute inset-y-1.5 right-1.5 flex items-center gap-1.5 rounded-sm px-2 text-xs transition-colors",
+                  bpmAuto ? "bg-raised text-foreground" : "text-muted-foreground hover:text-foreground",
                 )}
               >
                 <span aria-hidden className={cn("size-1.5 rounded-[1px]", bpmAuto ? "bg-primary" : "bg-wave")} />
@@ -811,7 +812,7 @@ export function TrackForm({ track, versionOf, nextVersion = 2 }: { track?: Track
                             setBpm(String(v));
                             setBpmAuto(false);
                           }}
-                          className="data rounded-sm border border-wave px-1.5 py-0.5 text-foreground hover:border-muted-foreground disabled:opacity-40"
+                          className="data rounded-sm bg-elevated px-1.5 py-0.5 text-foreground hover:bg-raised disabled:opacity-40"
                           aria-label={`Usar ${v} BPM`}
                         >
                           {label}
@@ -894,7 +895,7 @@ export function TrackForm({ track, versionOf, nextVersion = 2 }: { track?: Track
               onClick={() => setPaid(value)}
               className={cn(
                 "h-11 rounded-md border text-sm font-medium transition-colors",
-                paid === value ? "border-chip bg-chip text-background" : "border-border bg-card text-chip hover:border-wave",
+                paid === value ? "border-chip bg-chip text-background" : "border-transparent bg-elevated text-chip hover:bg-raised",
               )}
             >
               {label}
@@ -930,7 +931,7 @@ export function TrackForm({ track, versionOf, nextVersion = 2 }: { track?: Track
             </div>
           </Field>
 
-          <p className="rounded-md border border-border bg-card px-4 py-3 text-sm text-muted-foreground">
+          <p className="rounded-md bg-card px-4 py-3 text-sm text-muted-foreground">
             Tip: subí el mp3 para escuchar con tu tag de voz. Para cobrar, conectá tu Mercado Pago en{" "}
             <Link href="/vender" className="text-chip underline underline-offset-4">
               Cobros
@@ -939,7 +940,7 @@ export function TrackForm({ track, versionOf, nextVersion = 2 }: { track?: Track
           </p>
         </>
       ) : (
-        <label className="flex items-center justify-between gap-4 rounded-md border border-border bg-card px-4 py-3.5">
+        <label className="flex items-center justify-between gap-4 rounded-md bg-card px-4 py-3.5">
           <span className="flex flex-col gap-0.5">
             <span className="text-sm font-medium">Permitir descarga</span>
             <span className="text-xs text-muted-foreground">Cualquiera va a poder bajar el mp3.</span>
@@ -966,7 +967,7 @@ export function TrackForm({ track, versionOf, nextVersion = 2 }: { track?: Track
         <CreditsEditor value={credits} onChange={setCredits} />
       </Field>
 
-      <label className="flex items-center justify-between gap-4 rounded-md border border-border bg-card px-4 py-3.5">
+      <label className="flex items-center justify-between gap-4 rounded-md bg-card px-4 py-3.5">
         <span className="flex flex-col gap-0.5">
           <span className="flex items-center gap-1.5 text-sm font-medium">
             <Lock className="size-3.5" strokeWidth={1.5} /> Privado

@@ -28,7 +28,7 @@ export function FeaturedTrack({ track, queue }: { track: Track; queue?: PlayerTr
       className="overflow-hidden rounded-lg border border-border bg-card"
     >
       <div className="relative flex gap-4 p-4 sm:p-5">
-        <Cover src={pt.coverUrl} alt={`Portada de ${track.title}`} className="w-24 sm:w-28" iconSize="size-8" />
+        <Cover id={track.id} title={track.title} src={pt.coverUrl} alt={`Portada de ${track.title}`} className="w-24 sm:w-28" />
         <div className="flex min-w-0 flex-col justify-between gap-2">
           <div className="flex flex-col gap-1">
             <h3 className="truncate text-subtitle font-semibold">
@@ -51,7 +51,7 @@ export function FeaturedTrack({ track, queue }: { track: Track; queue?: PlayerTr
         <PlayButton playing={isCurrent && isPlaying} onClick={() => playOrToggle(pt, queue)} />
         <div className="flex min-w-0 flex-1 flex-col gap-1.5">
           <RealWaveform track={pt} queue={queue} height={44} />
-          <div className="data flex justify-between text-[11px] text-muted-foreground">
+          <div className="data flex justify-between text-xs text-muted-foreground">
             <span>{isCurrent ? formatTime(time) : "00:00"}</span>
             <span>{isCurrent && duration ? formatTime(duration) : "—"}</span>
           </div>

@@ -23,7 +23,7 @@ export function SimilarTracks({ track }: { track: Track }) {
   return (
     <section className="flex flex-col gap-5 sm:gap-8 lg:pl-[calc(360px+3rem)]">
       <SectionHeader label="Si te gustó este" title="Temas parecidos" lead={why || undefined} />
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {list.map((t, i) => (
           <TrackCard key={t.id} track={t} queue={queue} index={i} />
         ))}

@@ -212,7 +212,7 @@ export default function CompletarPerfilPage() {
             <button
               type="button"
               onClick={() => fileInput.current?.click()}
-              className="group relative size-24 shrink-0 overflow-hidden rounded-full border border-border bg-elevated"
+              className="group relative size-24 shrink-0 overflow-hidden rounded-full bg-elevated"
               aria-label="Cambiar foto de perfil"
             >
               {shownAvatar ? (
@@ -256,7 +256,7 @@ export default function CompletarPerfilPage() {
                   onClick={() => setRole(r.value)}
                   className={cn(
                     "flex flex-col items-start gap-1 rounded-md border px-3 py-3 text-left transition-colors",
-                    role === r.value ? "border-primary bg-primary/10" : "border-border bg-card hover:border-wave",
+                    role === r.value ? "border-primary bg-primary/10" : "border-transparent bg-card hover:bg-elevated",
                   )}
                 >
                   <span className="text-sm font-semibold">{r.label}</span>

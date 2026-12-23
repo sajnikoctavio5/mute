@@ -67,7 +67,7 @@ export function ContactSheet({
       <DrawerContent className="mx-auto max-w-lg">
         <DrawerHeader className="items-start gap-2 px-gutter pt-6 text-left">
           <DrawerTitle className="font-heading text-left text-2xl">
-            Contactar{data ? <span className="text-primary"> @{data.username}</span> : null}
+            Contactar{data ? ` @${data.username}` : null}
           </DrawerTitle>
           <DrawerDescription className="text-left">Escribile directo. Buena onda y al grano.</DrawerDescription>
         </DrawerHeader>
@@ -83,9 +83,9 @@ export function ContactSheet({
             links.map(({ icon: Icon, label, value, href }) => (
               <Button key={label} variant="outline" size="lg" asChild className="h-14 justify-start gap-3 px-4">
                 <a href={href} target="_blank" rel="noopener noreferrer">
-                  <Icon strokeWidth={1.5} className="text-primary" />
+                  <Icon strokeWidth={1.5} className="text-chip" />
                   <span className="flex flex-1 flex-col items-start leading-tight">
-                    <span className="section-label text-[10px]">{label}</span>
+                    <span className="section-label">{label}</span>
                     <span className="truncate text-sm font-medium">{value}</span>
                   </span>
                   <ExternalLink strokeWidth={1.5} className="text-muted-foreground" />

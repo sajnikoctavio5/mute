@@ -223,7 +223,7 @@ export function ProfileScreen() {
                       <dd className="data order-1 text-lg leading-tight font-semibold sm:text-xl">
                         {value == null ? "—" : formatNumber(value)}
                       </dd>
-                      <dt className="order-2 text-[13px] text-muted-foreground">{label}</dt>
+                      <dt className="order-2 text-sm text-muted-foreground">{label}</dt>
                     </div>
                   ))}
                 </dl>
@@ -232,7 +232,7 @@ export function ProfileScreen() {
               {/* Nombre, rol, bio y estilos */}
               <div className="flex flex-col gap-1.5">
                 <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
-                  <h1 className="text-[17px] leading-tight font-semibold break-words">{name}</h1>
+                  <h1 className="font-heading text-xl leading-tight break-words">{name}</h1>
                   {p.role && <span className="section-label">{roleLabel[p.role]}</span>}
                 </div>
                 {/* En lugar de la bio: los links que la persona cargó (solo la palabra) */}
@@ -280,7 +280,7 @@ export function ProfileScreen() {
                   </Button>
                 </div>
               ) : blocked ? (
-                <p className="rounded-md border border-border px-4 py-3 text-sm text-muted-foreground">
+                <p className="rounded-md bg-card px-4 py-3 text-sm text-muted-foreground">
                   Bloqueaste a esta persona.{" "}
                   <button type="button" className="font-medium text-foreground underline underline-offset-4" onClick={() => void toggleBlock()}>
                     Desbloquear
@@ -332,7 +332,7 @@ export function ProfileScreen() {
                     ...(isAdmin ? [{ label: "Admin", icon: ShieldCheck, href: "/admin" }] : []),
                   ].map(({ label, icon: Icon, href }) => (
                     <Link key={href} href={href} className="group flex w-16 shrink-0 flex-col items-center gap-1.5">
-                      <span className="flex size-16 items-center justify-center rounded-full border border-border bg-card text-chip transition-colors group-hover:border-wave">
+                      <span className="flex size-16 items-center justify-center rounded-full bg-card text-chip transition-colors group-hover:bg-elevated">
                         <Icon className="size-5" strokeWidth={1.5} />
                       </span>
                       <span className="text-xs text-muted-foreground">{label}</span>
@@ -449,24 +449,15 @@ function GridTile({ track, index, queue }: { track: Track; index: number; queue:
         onPointerEnter={preview.onPointerEnter}
         onPointerLeave={preview.onPointerLeave}
       >
-        {pt.coverUrl ? (
-          <Cover src={pt.coverUrl} alt="" className="size-full rounded-none border-0 transition-opacity duration-150 group-hover:opacity-90" />
-        ) : (
-          <div className="flex size-full flex-col gap-1.5 p-2.5 sm:gap-2.5 sm:p-4">
-            <span className="data truncate text-[9px] text-muted-foreground uppercase sm:text-[10px]">
-              {[track.style, track.bpm && `${track.bpm} BPM`].filter(Boolean).join(" · ") || "Beat"}
-            </span>
-            <span className="font-display-expanded line-clamp-3 text-[13px] leading-[0.95] break-words sm:text-xl">{track.title}</span>
-          </div>
-        )}
+        <Cover id={track.id} title={track.title} src={pt.coverUrl} alt="" className="size-full rounded-none border-0 transition-opacity duration-150 group-hover:opacity-90" />
         <span className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/60 to-transparent" />
-        <span className="data pointer-events-none absolute bottom-2 left-2 flex items-center gap-1 text-[11px] text-white">
+        <span className="data pointer-events-none absolute bottom-2 left-2 flex items-center gap-1 text-xs text-white">
           {isCurrent ? <Equalizer playing={isPlaying} /> : <Headphones className="size-3" strokeWidth={1.5} />}
           {formatNumber(track.plays)}
         </span>
         {isCurrent && <span className="pointer-events-none absolute inset-0 border-2 border-primary" aria-hidden />}
         {track.is_private && (
-          <span className="pointer-events-none absolute top-1.5 left-1.5 flex items-center gap-1 rounded-xs bg-black/70 px-1.5 py-0.5 text-[10px] text-white">
+          <span className="pointer-events-none absolute top-1.5 left-1.5 flex items-center gap-1 rounded-xs bg-black/70 px-1.5 py-0.5 text-xs text-white">
             <Lock className="size-2.5" strokeWidth={2} /> Privado
           </span>
         )}

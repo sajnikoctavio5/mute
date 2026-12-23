@@ -25,7 +25,7 @@ import {
 } from "@/lib/stems";
 import { cn } from "@/lib/utils";
 
-const cardClass = "flex flex-col gap-4 rounded-lg border border-border bg-card p-4 sm:p-5";
+const cardClass = "flex flex-col gap-4 rounded-lg bg-card p-4 sm:p-5";
 
 type Gains = Partial<Record<StemName, number>>;
 const PRESETS_FULL: { label: string; gains: Gains }[] = [
@@ -172,7 +172,7 @@ export function StemsCard({
               : "Apagá la voz para cantar arriba, quedate solo con la batería o bajá el bajo. La primera vez se baja el modelo de IA (unos 170 MB, mejor con wifi) y queda guardado."}
           </p>
           {crashed && (
-            <p role="alert" className="rounded-md border border-dashed border-wave px-3 py-2.5 text-xs">
+            <p role="alert" className="rounded-md bg-card px-3 py-2.5 text-xs">
               La última vez la página se cerró mientras {(STAGE_TEXT[crashed] ?? "separaba").toLowerCase()}: el dispositivo se
               quedó sin memoria. Ya lo hice mucho más liviano. Cerrá otras pestañas y apps y probá de nuevo, o hacelo desde la
               compu.
@@ -194,7 +194,7 @@ export function StemsCard({
           <div className="h-1.5 overflow-hidden rounded-full bg-elevated">
             <div className="h-full rounded-full bg-primary transition-[width] duration-500 ease-out" style={{ width: `${pct}%` }} />
           </div>
-          <span className="data text-[11px] text-muted-foreground">
+          <span className="data text-xs text-muted-foreground">
             {STAGE_TEXT[stage]}
             {(stage === "descargando" || stage === "separando") && ` · ${pct} %`}
             {stage === "separando" && " · podés seguir usando la página"}
@@ -224,7 +224,7 @@ export function StemsCard({
                     aria-label={g > 0 ? `Apagar ${label}` : `Prender ${label}`}
                     className={cn(
                       "w-24 shrink-0 rounded-md border px-2 py-2 text-left text-sm transition-colors",
-                      g > 0 ? "border-primary bg-primary/10 font-semibold" : "border-border text-muted-foreground line-through",
+                      g > 0 ? "border-primary bg-primary/10 font-semibold" : "border-transparent bg-elevated text-muted-foreground line-through",
                     )}
                   >
                     {label}

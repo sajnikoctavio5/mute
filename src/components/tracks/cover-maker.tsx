@@ -801,8 +801,8 @@ function ColorRow({
           onClick={() => onChange(null)}
           aria-pressed={value === null}
           className={cn(
-            "h-8 rounded-xs border px-2.5 text-[12px]",
-            value === null ? "border-chip bg-chip font-medium text-background" : "border-wave text-chip",
+            "h-8 rounded-xs border px-2.5 text-xs",
+            value === null ? "border-chip bg-chip font-medium text-background" : "border-transparent bg-elevated text-chip",
           )}
         >
           {autoLabel}
@@ -818,7 +818,7 @@ function ColorRow({
         />
       ))}
       <label
-        className="relative flex size-8 cursor-pointer items-center justify-center rounded-xs border border-dashed border-wave text-muted-foreground"
+        className="relative flex size-8 cursor-pointer items-center justify-center rounded-xs bg-elevated text-muted-foreground"
         title="Otro color"
       >
         <Plus className="size-3.5" strokeWidth={1.5} />
@@ -854,8 +854,8 @@ function Chips<T extends string>({
           aria-pressed={value === it.id}
           onClick={() => onChange(it.id)}
           className={cn(
-            "h-8 shrink-0 rounded-xs border px-3 text-[13px] transition-colors",
-            value === it.id ? "border-chip bg-chip font-medium text-background" : "border-wave text-chip hover:border-muted-foreground",
+            "h-8 shrink-0 rounded-xs border px-3 text-sm transition-colors",
+            value === it.id ? "border-chip bg-chip font-medium text-background" : "border-transparent bg-elevated text-chip hover:bg-raised",
           )}
         >
           {it.label}
@@ -1108,7 +1108,7 @@ export function CoverMaker({
                 onPointerUp={onCanvasUp}
                 onPointerCancel={onCanvasUp}
                 className={cn(
-                  "aspect-square touch-none rounded-md border border-border motion-safe:transition-[width] motion-safe:duration-200",
+                  "aspect-square touch-none rounded-md bg-elevated motion-safe:transition-[width] motion-safe:duration-200",
                   compact ? "w-[84px]" : "w-[52%] max-w-[240px]",
                   icon && "cursor-grab active:cursor-grabbing",
                 )}
@@ -1148,7 +1148,7 @@ export function CoverMaker({
                 )}
               </div>
             </div>
-            <div role="tablist" aria-label="Partes de la portada" className="grid grid-cols-4 gap-1 rounded-sm border border-border p-0.5">
+            <div role="tablist" aria-label="Partes de la portada" className="grid grid-cols-4 gap-1 rounded-sm bg-elevated p-0.5">
               {TABS.map((t) => (
                 <button
                   key={t.id}
@@ -1160,7 +1160,7 @@ export function CoverMaker({
                     setEditing(null);
                   }}
                   className={cn(
-                    "h-8 rounded-xs text-[13px] transition-colors",
+                    "h-8 rounded-xs text-sm transition-colors",
                     tab === t.id ? "bg-chip font-medium text-background" : "text-muted-foreground hover:text-foreground",
                   )}
                 >
@@ -1191,8 +1191,8 @@ export function CoverMaker({
                     onClick={() => set({ icon: null })}
                     aria-pressed={design.icon === null}
                     className={cn(
-                      "flex h-10 items-center justify-center gap-2 rounded-sm border text-[13px] transition-colors",
-                      design.icon === null ? "border-primary bg-primary/15 text-primary" : "border-border text-chip hover:border-wave",
+                      "flex h-10 items-center justify-center gap-2 rounded-sm border text-sm transition-colors",
+                      design.icon === null ? "border-primary bg-primary/15 text-primary" : "border-transparent bg-elevated text-chip hover:bg-raised",
                     )}
                   >
                     <Ban className="size-4" strokeWidth={1.5} /> Sin ícono
@@ -1200,7 +1200,7 @@ export function CoverMaker({
                   <button
                     type="button"
                     onClick={() => setEditing({ icon: null })}
-                    className="flex h-10 items-center justify-center gap-2 rounded-sm border border-dashed border-wave text-[13px] text-chip transition-colors hover:border-muted-foreground"
+                    className="flex h-10 items-center justify-center gap-2 rounded-sm bg-elevated text-sm text-chip transition-colors hover:bg-raised"
                   >
                     <Pencil className="size-4" strokeWidth={1.5} /> Crear el tuyo
                   </button>
@@ -1209,7 +1209,7 @@ export function CoverMaker({
                 <Chips items={ICON_CATEGORIES} value={category} onChange={setCategory} scroll />
 
                 {category === "mios" && shown.length === 0 ? (
-                  <div className="flex flex-col items-start gap-3 rounded-sm border border-dashed border-border p-4">
+                  <div className="flex flex-col items-start gap-3 rounded-sm bg-elevated p-4">
                     <p className="text-sm text-muted-foreground">
                       Todavía no dibujaste ninguno. Los que hagas quedan guardados en este navegador para usarlos en tus próximos temas.
                     </p>
@@ -1229,7 +1229,7 @@ export function CoverMaker({
                         title={ic.label}
                         className={cn(
                           tileBase,
-                          design.icon === ic.id ? "border-primary bg-primary/15 text-primary" : "border-border text-chip hover:border-wave",
+                          design.icon === ic.id ? "border-primary bg-primary/15 text-primary" : "border-transparent bg-elevated text-chip hover:bg-raised",
                         )}
                       >
                         <IconGlyph icon={ic} className="size-6" />
@@ -1241,7 +1241,7 @@ export function CoverMaker({
                         onClick={() => setEditing({ icon: null })}
                         aria-label="Dibujar otro ícono"
                         title="Dibujar otro"
-                        className={cn(tileBase, "border-dashed border-wave text-muted-foreground hover:border-muted-foreground")}
+                        className={cn(tileBase, "border-transparent bg-elevated text-muted-foreground hover:bg-raised")}
                       >
                         <Plus className="size-5" strokeWidth={1.5} />
                       </button>
@@ -1272,7 +1272,7 @@ export function CoverMaker({
             {tab === "acomodo" && (
               <>
                 {!icon && (
-                  <p className="rounded-sm border border-dashed border-border p-3 text-sm text-muted-foreground">
+                  <p className="rounded-sm bg-elevated p-3 text-sm text-muted-foreground">
                     Elegiste “Sin ícono”. Esto se aplica cuando haya uno.
                   </p>
                 )}
@@ -1428,8 +1428,8 @@ export function CoverMaker({
         </div>
 
         <div className="flex items-center gap-3 border-t border-border px-gutter pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
-          <span className="size-4 shrink-0 rounded-xs border border-border" style={{ background: design.bg }} aria-hidden />
-          <span className="size-4 shrink-0 rounded-xs border border-border" style={{ background: fgShown }} aria-hidden />
+          <span className="size-4 shrink-0 rounded-xs bg-elevated" style={{ background: design.bg }} aria-hidden />
+          <span className="size-4 shrink-0 rounded-xs bg-elevated" style={{ background: fgShown }} aria-hidden />
           <div className="flex-1" />
           <Button type="button" size="lg" onClick={finish} disabled={busy || !!editing}>
             {busy && <Loader2 className="animate-spin" />} Usar esta portada

@@ -28,7 +28,7 @@ export function SeekBar({
 
   return (
     <div className={cn("flex items-center gap-3", className)}>
-      <span className="data w-10 shrink-0 text-[11px] text-muted-foreground">{formatTime(shown)}</span>
+      <span className="data w-10 shrink-0 text-xs text-muted-foreground">{formatTime(shown)}</span>
       <SliderPrimitive.Root
         className="group relative flex h-6 flex-1 touch-none items-center select-none"
         min={0}
@@ -54,7 +54,7 @@ export function SeekBar({
           )}
         />
       </SliderPrimitive.Root>
-      <span className="data w-10 shrink-0 text-right text-[11px] text-muted-foreground">{formatTime(duration)}</span>
+      <span className="data w-10 shrink-0 text-right text-xs text-muted-foreground">{formatTime(duration)}</span>
     </div>
   );
 }

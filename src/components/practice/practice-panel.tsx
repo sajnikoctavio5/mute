@@ -44,9 +44,9 @@ function transposeKey(key: string | null, semitones: number) {
   return NOTES[(((i + semitones) % 12) + 12) % 12] + m[2];
 }
 
-const cardClass = "flex flex-col gap-4 rounded-lg border border-border bg-card p-4 sm:p-5";
+const cardClass = "flex flex-col gap-4 rounded-lg bg-card p-4 sm:p-5";
 const stepBtn =
-  "flex size-11 shrink-0 items-center justify-center rounded-md border border-border bg-background text-chip transition-colors hover:border-wave hover:bg-elevated disabled:opacity-30";
+  "flex size-11 shrink-0 items-center justify-center rounded-md bg-background text-chip transition-colors hover:bg-elevated disabled:opacity-30";
 
 function signed(n: number) {
   return n > 0 ? `+${n}` : n < 0 ? `−${Math.abs(n)}` : "0";
@@ -257,7 +257,7 @@ export function PracticePanel({ track, pt, canDownload }: { track: Track; pt: Pl
       </div>
 
       {!isCurrent && (
-        <div className="flex items-center justify-between gap-3 rounded-lg border border-dashed border-wave px-4 py-3 sm:col-span-2 lg:@split:col-span-12">
+        <div className="flex items-center justify-between gap-3 rounded-lg bg-card px-4 py-3 sm:col-span-2 lg:@split:col-span-12">
           <span className="text-sm">Dale play y practicá arriba del beat.</span>
           <Button size="sm" onClick={() => play(pt)}>
             <Play strokeWidth={1.5} /> Reproducir
@@ -309,7 +309,7 @@ export function PracticePanel({ track, pt, canDownload }: { track: Track; pt: Pl
                   style={{ width: `${Math.round(Math.max(0.08, engine.progress) * 100)}%` }}
                 />
               </div>
-              <span className="data text-[11px] text-muted-foreground">
+              <span className="data text-xs text-muted-foreground">
                 {engine.stage === "cargando" ? "Cargando el procesador de tono" : "Conectando el audio"} ·{" "}
                 {Math.round(Math.max(0.08, engine.progress) * 100)} % · tarda unos segundos, solo la primera vez
               </span>
@@ -434,7 +434,7 @@ export function PracticePanel({ track, pt, canDownload }: { track: Track; pt: Pl
             placeholder={"Escribí acá mientras suena el beat.\nCada línea muestra cuántas sílabas tiene, para que las barras te queden parejas."}
             aria-label="Letra"
             spellCheck
-            className="min-h-64 w-full resize-y lg:h-full rounded-md border border-border bg-background p-3 font-mono text-[14px] leading-7 outline-none focus-visible:border-primary/60"
+            className="min-h-64 w-full resize-y lg:h-full rounded-md bg-background p-3 font-mono text-sm leading-7 outline-none focus-visible:border-primary/60"
           />
           <div className="flex flex-col gap-1.5">
             <span className="section-label">Sílabas</span>
@@ -486,7 +486,7 @@ export function PracticePanel({ track, pt, canDownload }: { track: Track; pt: Pl
         {takes.length > 0 && (
           <ul className="flex flex-col gap-2">
             {takes.map((t, i) => (
-              <li key={t.id} className="flex flex-wrap items-center gap-2 rounded-md border border-border bg-background p-2">
+              <li key={t.id} className="flex flex-wrap items-center gap-2 rounded-md bg-background p-2">
                 <span className="data w-14 shrink-0 text-xs text-muted-foreground">Toma {takes.length - i}</span>
                 <span className="data text-xs text-muted-foreground">
                   {formatTime(t.beatStart)} · {formatTime(t.seconds)}

@@ -199,7 +199,7 @@ export function PlaylistForm({
               className={textareaClass}
             />
           </Field>
-          <label className="flex items-center justify-between gap-4 rounded-md border border-border bg-card px-4 py-3">
+          <label className="flex items-center justify-between gap-4 rounded-md bg-card px-4 py-3">
             <span className="flex flex-col gap-0.5">
               <span className="text-sm font-medium">
                 {isPublic ? "Pública" : "Privada"}

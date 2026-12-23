@@ -17,7 +17,7 @@ export function RenderBar({ fileName, stage, progress, className }: { fileName: 
       aria-valuemax={100}
       aria-valuenow={Math.round(pct)}
       aria-label={`${stage} ${Math.round(pct)} por ciento`}
-      className={cn("data flex flex-col gap-2 rounded-md border border-primary/60 bg-background p-3 text-[11px]", className)}
+      className={cn("data flex flex-col gap-2 rounded-md border border-primary/60 bg-background p-3 text-xs", className)}
     >
       <div className="flex items-center justify-between gap-3 text-muted-foreground">
         <span className="truncate uppercase tracking-[0.18em]">

@@ -111,13 +111,13 @@ export default function PostearPage() {
                   onClick={() => setKind(k.value)}
                   className={cn(
                     "flex flex-col items-start gap-1 rounded-md border px-3 py-3 text-left transition-colors",
-                    kind === k.value ? "border-primary bg-primary/10" : "border-border bg-card hover:border-wave",
+                    kind === k.value ? "border-primary bg-primary/10" : "border-transparent bg-card hover:bg-elevated",
                   )}
                 >
                   <span className="flex items-center gap-2 text-sm font-semibold">
                     {(() => {
                       const Icon = kindIcon[k.value];
-                      return <Icon className={cn("size-4", kind === k.value ? "text-primary" : "text-muted-foreground")} />;
+                      return <Icon className={cn("size-4", kind === k.value ? "text-foreground" : "text-muted-foreground")} />;
                     })()}
                     {k.label}
                   </span>

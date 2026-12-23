@@ -139,13 +139,13 @@ export default function CarritoPage() {
                       className="flex items-center gap-3 py-3"
                     >
                       <Link href={`/tema/${item.track_id}`} className="shrink-0">
-                        <Cover src={publicUrl("covers", item.track?.cover_path)} alt="" className="size-14 rounded-sm" iconSize="size-5" />
+                        <Cover id={item.track_id} title={item.track?.title ?? ""} src={publicUrl("covers", item.track?.cover_path)} alt="" className="size-14 rounded-sm" />
                       </Link>
                       <div className="flex min-w-0 flex-1 flex-col gap-1">
                         <Link href={`/tema/${item.track_id}`} className="truncate text-sm font-medium hover:underline">
                           {item.track?.title}
                         </Link>
-                        <span className="data inline-flex w-fit items-center rounded-xs border border-wave px-1.5 py-0.5 text-[10px] text-chip">
+                        <span className="data inline-flex w-fit items-center rounded-xs bg-elevated px-1.5 py-0.5 text-xs text-chip">
                           {item.format.toUpperCase()}
                         </span>
                       </div>
@@ -169,7 +169,7 @@ export default function CarritoPage() {
                 <span className="data text-base font-semibold">{formatPrice(g.subtotal)}</span>
               </div>
               {canCharge.data && !canCharge.data.has(g.sellerId) ? (
-                <p className="rounded-md border border-dashed border-wave px-3 py-2.5 text-sm text-muted-foreground">
+                <p className="rounded-md bg-card px-3 py-2.5 text-sm text-muted-foreground">
                   @{g.username} todavía no conectó Mercado Pago, así que por ahora no puede cobrar. Escribile desde su perfil.
                 </p>
               ) : (
@@ -194,7 +194,7 @@ export default function CarritoPage() {
         </AnimatePresence>
 
         {gone.length > 0 && (
-          <section className="flex flex-col gap-3 border-t border-dashed border-wave pt-4">
+          <section className="flex flex-col gap-3 border-t border-border pt-4">
             <span className="section-label text-muted-foreground">Ya no están a la venta</span>
             <ul className="flex flex-col gap-2">
               {gone.map((item) => (
