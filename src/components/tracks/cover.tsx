@@ -1,18 +1,21 @@
 import { AutoCover } from "@/components/tracks/auto-cover";
 import { cn } from "@/lib/utils";
 
-/** Portada de un tema. Sin portada: tapa automática con color y el título (sale del id del tema). */
+/** Portada de un tema. Sin portada: tapa automática (un vinilo en los tonos de la interfaz). */
 export function Cover({
   src,
   alt,
   id,
   title,
+  showTitle,
   className,
 }: {
   src: string | null;
   alt: string;
   id: string;
   title: string;
+  /** Escribe el título en la tapa automática (grillas sin texto al lado). */
+  showTitle?: boolean;
   className?: string;
 }) {
   return (
@@ -21,7 +24,7 @@ export function Cover({
         // eslint-disable-next-line @next/next/no-img-element -- portadas de Supabase Storage
         <img src={src} alt={alt} className="size-full object-cover" loading="lazy" decoding="async" />
       ) : (
-        <AutoCover id={id} title={title} />
+        <AutoCover id={id} title={title} showTitle={showTitle} />
       )}
     </div>
   );

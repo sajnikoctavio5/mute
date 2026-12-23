@@ -390,7 +390,7 @@ function ExploreMosaic({ tracks }: { tracks: Track[] }) {
             >
               {/* El cuadro grande toma el alto de las dos filas que ocupa: la portada lo llena entero. */}
               <Link href={`/tema/${t.id}`} className="absolute inset-0" aria-label={`${t.title}, de @${pt.username}`}>
-                <Cover id={pt.id} title={pt.title} src={pt.coverUrl} alt="" className="aspect-auto size-full rounded-none border-0" />
+                <Cover showTitle id={pt.id} title={pt.title} src={pt.coverUrl} alt="" className="aspect-auto size-full rounded-none border-0" />
               </Link>
               <button
                 type="button"
