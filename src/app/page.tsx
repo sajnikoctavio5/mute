@@ -9,6 +9,7 @@ import { useAccountGate } from "@/components/auth/account-gate";
 import { SynthPanel } from "@/components/decor/synth-panel";
 import { InstallAppBanner } from "@/components/layout/install-app";
 import { TopBar } from "@/components/layout/top-bar";
+import { StoriesBar } from "@/components/stories/stories-bar";
 import { LogoStamp } from "@/components/mute/logo";
 import { ChipButton } from "@/components/mute/tag";
 import { PlayButton } from "@/components/player/play-button";
@@ -388,8 +389,8 @@ export default function HomePage() {
     <>
       <TopBar />
       <main className="mx-auto flex w-full max-w-3xl flex-col px-gutter lg:max-w-6xl lg:px-8 lg:pt-2">
-        {/* Acá, arriba de los géneros, va la fila de historias. */}
         <h1 className="sr-only">Inicio</h1>
+        <StoriesBar />
 
         {/* En compu: feed a la izquierda y columna fija a la derecha (ranking y tablón) */}
         <div className="lg:@wide:grid lg:@wide:grid-cols-[minmax(0,1fr)_320px] lg:@wide:items-start lg:@wide:gap-12 xl:@wide:grid-cols-[minmax(0,1fr)_360px]">

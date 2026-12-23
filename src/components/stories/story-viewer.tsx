@@ -216,15 +216,20 @@ export function StoryViewer({ groups: initial, startGroup = 0, seen, onSeen, onD
     go(e.clientX - box.left < box.width * 0.3 ? -1 : 1);
   }
 
-  function onKeyDown(e: React.KeyboardEvent) {
+  // Se escucha en el documento: al cerrar una hoja el foco puede quedar fuera del visor.
+  useEffect(() => {
     if (sheet) return;
-    if (e.key === "ArrowRight") go(1);
-    else if (e.key === "ArrowLeft") go(-1);
-    else if (e.key === " " && !(e.target as HTMLElement).closest("button,a")) {
-      e.preventDefault();
-      setPaused((p) => !p);
-    }
-  }
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "ArrowRight") go(1);
+      else if (e.key === "ArrowLeft") go(-1);
+      else if (e.key === " " && !(e.target as HTMLElement).closest("button,a")) {
+        e.preventDefault();
+        setPaused((p) => !p);
+      }
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [sheet, go]);
 
   /* ---------- Acciones ---------- */
   function leaveFor(path: string) {
@@ -271,7 +276,6 @@ export function StoryViewer({ groups: initial, startGroup = 0, seen, onSeen, onD
           ref={content}
           tabIndex={-1}
           aria-describedby={undefined}
-          onKeyDown={onKeyDown}
           onOpenAutoFocus={(e) => {
             e.preventDefault();
             content.current?.focus();
