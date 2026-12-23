@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowRight, ArrowUpRight, Headphones, Heart, Loader2, Plus } from "lucide-react";
+import { ArrowUpRight, Headphones, Heart, Loader2, Plus } from "lucide-react";
 import { toast } from "sonner";
 
 import { useAccountGate } from "@/components/auth/account-gate";
@@ -24,7 +24,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { getMyLikes, setLike } from "@/lib/actions";
 import { emitLike, useLikeEvents } from "@/lib/like-events";
 import { formatNumber, friendlyError, GENRES, mergeOptions, timeAgo } from "@/lib/format";
-import { getCounts, getOpenPosts, getLatestTracks, getUsedStylesAndMoods, getWeeklyRanking } from "@/lib/queries";
+import { getOpenPosts, getLatestTracks, getUsedStylesAndMoods, getWeeklyRanking } from "@/lib/queries";
 import type { Post, Track } from "@/lib/types";
 import { useAsync } from "@/lib/use-async";
 import { cn } from "@/lib/utils";
@@ -34,7 +34,8 @@ const PAGE = 8;
 type FeedItem =
   | { type: "track"; item: Track }
   | { type: "post"; item: Post }
-  | { type: "synth" };
+  | { type: "synth" }
+  | { type: "ranking" };
 
 /**
  * Feed paginado: trae de a PAGE temas y pide más al llegar al final.
@@ -83,7 +84,7 @@ function useTrackFeed(style: string | null) {
 
 type RankRow = Awaited<ReturnType<typeof getWeeklyRanking>>[number];
 
-function HomeFeed({ genre, posts }: { genre: string | null; posts: Post[] | null }) {
+function HomeFeed({ genre, posts, ranking }: { genre: string | null; posts: Post[] | null; ranking: RankRow[] | null }) {
   const { requireAccount, session } = useAccountGate();
   const feed = useTrackFeed(genre);
   const [liked, setLiked] = useState<Set<string>>(new Set());
@@ -144,6 +145,7 @@ function HomeFeed({ genre, posts }: { genre: string | null; posts: Post[] | null
       ...visiblePosts.map((p) => ({ type: "post" as const, item: p })),
     ].sort((a, b) => b.item.created_at.localeCompare(a.item.created_at));
     if (list.length) list.splice(Math.min(7, list.length), 0, { type: "synth" });
+    if (list.length && !genre) list.splice(Math.min(3, list.length), 0, { type: "ranking" });
     return list;
   }, [feed.tracks, feed.hasMore, posts, genre]);
 
@@ -161,7 +163,7 @@ function HomeFeed({ genre, posts }: { genre: string | null; posts: Post[] | null
   return (
     <section className="mx-auto flex w-full max-w-xl flex-col pb-10 lg:max-w-[600px]">
           {feed.tracks.length === 0 && feed.loading ? (
-            [0, 1, 2].map((i) => <Skeleton key={i} className={cn("aspect-[4/5] w-full rounded-lg bg-card lg:aspect-auto lg:h-[222px]", i === 2 && "hidden lg:block")} />)
+            [0, 1, 2].map((i) => <Skeleton key={i} className={cn("-mx-gutter mb-4 aspect-[4/5] w-auto rounded-none bg-card sm:mx-0 sm:rounded-lg lg:aspect-auto lg:h-[222px]", i === 2 && "hidden lg:block")} />)
           ) : feed.tracks.length === 0 && feed.error ? (
             <ErrorState message={feed.error} onRetry={() => void feed.loadMore()} />
           ) : items.length === 0 ? (
@@ -183,8 +185,24 @@ function HomeFeed({ genre, posts }: { genre: string | null; posts: Post[] | null
               if (f.type === "post")
                 // En compu los posteos del tablón van en la columna de la derecha.
                 return (
-                  <div key={`p-${f.item.id}`} className="border-b border-border py-5 lg:@wide:hidden">
+                  <div key={`p-${f.item.id}`} className="py-3 lg:@wide:hidden">
                     <PostCard post={f.item} />
+                  </div>
+                );
+              if (f.type === "ranking")
+                // Solo en el celu: en compu el ranking está en la columna de la derecha.
+                return (
+                  <div key="ranking" className="py-5 lg:@wide:hidden">
+                    <InstallAppBanner />
+                    {!!ranking?.length && (
+                      <section>
+                        <div className="flex items-baseline justify-between">
+                          <h2 className="font-heading text-xl">Ranking de la semana</h2>
+                          <span className="text-xs text-muted-foreground">likes ×3 + plays</span>
+                        </div>
+                        <RankingList rows={ranking.slice(0, 5)} className="pt-2" />
+                      </section>
+                    )}
                   </div>
                 );
               if (f.type === "synth")
@@ -361,7 +379,6 @@ function SideColumn({ ranking, posts }: { ranking: RankRow[] | null; posts: Post
 
 export default function HomePage() {
   const [genre, setGenre] = useState<string | null>(null);
-  const counts = useAsync(getCounts, []);
   const used = useAsync(getUsedStylesAndMoods, []);
   const ranking = useAsync(() => getWeeklyRanking(8), []);
   const posts = useAsync(() => getOpenPosts(10), []);
@@ -370,56 +387,9 @@ export default function HomePage() {
   return (
     <>
       <TopBar />
-      <main className="mx-auto flex w-full max-w-3xl flex-col px-gutter pt-6 md:pt-12 lg:max-w-6xl lg:px-8 lg:pt-10">
-        <InstallAppBanner />
-        {/* ---------- Portada ---------- */}
-        <section className="flex flex-col pb-8 lg:pb-12">
-          <h1 className="font-display-expanded text-hero font-bold tracking-[-0.035em] normal-case">
-            Subí el beat.
-            <br />
-            Encontrá la voz.
-          </h1>
-
-          <p className="mt-4 max-w-md text-base text-muted-foreground lg:text-lg">
-            Hecha desde el under, para el under. Subir, escuchar y conectar es gratis.
-          </p>
-
-          <div className="mt-6 flex items-center gap-5">
-            <Button size="lg" asChild>
-              <Link href="/subir">
-                <Plus strokeWidth={2} /> Subí tu beat
-              </Link>
-            </Button>
-            <a href="#feed" className="inline-flex h-11 items-center gap-1.5 text-sm font-semibold text-foreground transition-colors hover:text-chip">
-              Escuchar lo último <ArrowRight className="size-4" strokeWidth={1.5} />
-            </a>
-          </div>
-
-          <p className="data mt-6 flex h-4 gap-4 text-xs text-muted-foreground">
-            {counts.data && (
-              <>
-                <span>
-                  <span className="text-foreground">{formatNumber(counts.data.tracks)}</span> {counts.data.tracks === 1 ? "tema" : "temas"}
-                </span>
-                <span>
-                  <span className="text-foreground">{formatNumber(counts.data.profiles)}</span>{" "}
-                  {counts.data.profiles === 1 ? "artista" : "artistas"}
-                </span>
-              </>
-            )}
-          </p>
-        </section>
-
-        {/* ---------- Ranking (en el celu va arriba del feed; en compu, en la columna de la derecha) ---------- */}
-        {!!ranking.data?.length && (
-          <section className="-mx-gutter border-t border-border px-gutter pt-6 pb-4 lg:@wide:hidden">
-            <div className="flex items-baseline justify-between">
-              <h2 className="font-heading text-xl">Ranking de la semana</h2>
-              <span className="text-xs text-muted-foreground">likes ×3 + plays</span>
-            </div>
-            <RankingList rows={ranking.data.slice(0, 5)} className="pt-2" />
-          </section>
-        )}
+      <main className="mx-auto flex w-full max-w-3xl flex-col px-gutter lg:max-w-6xl lg:px-8 lg:pt-2">
+        {/* Acá, arriba de los géneros, va la fila de historias. */}
+        <h1 className="sr-only">Inicio</h1>
 
         {/* En compu: feed a la izquierda y columna fija a la derecha (ranking y tablón) */}
         <div className="lg:@wide:grid lg:@wide:grid-cols-[minmax(0,1fr)_320px] lg:@wide:items-start lg:@wide:gap-12 xl:@wide:grid-cols-[minmax(0,1fr)_360px]">
@@ -427,7 +397,7 @@ export default function HomePage() {
             {/* ---------- Géneros (quedan fijos arriba al bajar) ---------- */}
             <div
               id="feed"
-              className="sticky z-20 -mx-gutter scroll-mt-16 border-y border-border bg-background/95 px-gutter py-2.5 backdrop-blur-md lg:border-t-0"
+              className="sticky z-20 -mx-gutter scroll-mt-16 bg-background/95 px-gutter pt-1 pb-3 backdrop-blur-md lg:border-b lg:border-border lg:py-2.5"
               style={{ top: "calc(4rem + env(safe-area-inset-top))" }}
             >
               <div className="-mx-gutter flex gap-2 overflow-x-auto px-gutter scrollbar-none" role="group" aria-label="Filtrar por género">
@@ -442,9 +412,8 @@ export default function HomePage() {
               </div>
             </div>
 
-
             {/* ---------- Feed (se arma de nuevo al cambiar de género) ---------- */}
-            <HomeFeed key={genre ?? ""} genre={genre} posts={posts.data} />
+            <HomeFeed key={genre ?? ""} genre={genre} posts={posts.data} ranking={ranking.data} />
           </div>
 
           <SideColumn ranking={ranking.data} posts={posts.data} />

@@ -191,14 +191,6 @@ export async function getUnreadCount(uid: string) {
   return count ?? 0;
 }
 
-export async function getCounts() {
-  const [tracks, profiles] = await Promise.all([
-    supabase.from("tracks").select("id", { count: "exact", head: true }),
-    supabase.from("profiles").select("id", { count: "exact", head: true }),
-  ]);
-  return { tracks: tracks.count ?? 0, profiles: profiles.count ?? 0 };
-}
-
 /**
  * Suma `is_private` a los temas (para el candadito y el formulario).
  * Va aparte para que nada se rompa si la base todavía no tiene la columna.
