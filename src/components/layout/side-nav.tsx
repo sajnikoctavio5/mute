@@ -41,7 +41,7 @@ const items: Item[] = [
 /**
  * Barra lateral fija, solo en compu (desde 1024 px). En el celu se usa la barra de abajo.
  * Tiene todo a mano: secciones, subir y postear, y la cuenta.
- * Se puede achicar a solo íconos (y volver a abrir); queda guardado en el navegador.
+ * Arranca achicada a solo íconos; si la abrís con nombres, queda guardado en el navegador.
  * El ancho y lo que se esconde salen de la clase "nav-mini" en <html> (variante `navmini:`).
  */
 export function SideNav() {
@@ -67,7 +67,7 @@ function SideFrame({ pathname }: { pathname: string | null }) {
   const myProfile = me ? `/u/${me.username}` : null;
   const name = me?.display_name || me?.username || "";
   // El estado real lo tiene la clase de <html> (la pone el script del <head>); esto es para el botón.
-  const [mini, setMini] = useState(false);
+  const [mini, setMini] = useState(true);
   useEffect(() => setMini(isNavMini()), []);
   const toggle = () => {
     setNavMini(!mini);
