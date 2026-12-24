@@ -13,10 +13,8 @@ import { textareaClass } from "@/components/forms/field";
 import { TrackPicker } from "@/components/forms/track-picker";
 import { TopBar } from "@/components/layout/top-bar";
 import { SectionHeader } from "@/components/mute/section-header";
-import { Tag } from "@/components/mute/tag";
 import { ReportDialog } from "@/components/social/report-dialog";
-import { kindIcon } from "@/components/mute/studio-icons";
-import { kindLabel } from "@/components/tracks/post-card";
+import { kindLabel, PostCard } from "@/components/tracks/post-card";
 import { EmptyState, ErrorState } from "@/components/tracks/states";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -32,7 +30,7 @@ import { addPostReply, deletePost, deletePostReply, updatePost } from "@/lib/act
 import { friendlyError, timeAgo } from "@/lib/format";
 import { getPost, getPostReplies } from "@/lib/queries";
 import { shareLink } from "@/lib/share";
-import { cn } from "@/lib/utils";
+import { removeOwnFile } from "@/lib/storage";
 import type { PostReply } from "@/lib/types";
 import { useAsync } from "@/lib/use-async";
 
@@ -122,8 +120,10 @@ export function PostScreen() {
     if (!p) return;
     try {
       await deletePost(p.id);
+      const mine = p.user_id === uid;
+      await Promise.allSettled((p.images ?? []).map((img) => removeOwnFile("covers", img, uid ?? "", !mine)));
       toast.success("Posteo borrado");
-      router.replace("/tablon");
+      router.replace("/");
     } catch (err) {
       toast.error(friendlyError(err));
     }
@@ -142,7 +142,7 @@ export function PostScreen() {
     <>
       <TopBar
         back
-        title="Tablón"
+        title="Posteo"
         right={
           p ? (
             <DropdownMenu>
@@ -152,10 +152,10 @@ export function PostScreen() {
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-52">
-                <DropdownMenuItem onClick={() => shareLink(kindLabel[p.kind], `/tablon/${p.id}`)}>
+                <DropdownMenuItem onClick={() => shareLink(kindLabel[p.kind], `/posteo/${p.id}`)}>
                   <Share2 strokeWidth={1.5} /> Compartir
                 </DropdownMenuItem>
-                {isAuthor && (
+                {isAuthor && p.kind !== "otro" && (
                   <DropdownMenuItem onClick={toggleClosed}>
                     {p.closed ? <RotateCcw strokeWidth={1.5} /> : <CheckCircle2 strokeWidth={1.5} />}
                     {p.closed ? "Reabrir" : "Marcar resuelto"}
@@ -189,61 +189,26 @@ export function PostScreen() {
             title="Este posteo no existe o lo borraron."
             action={
               <Button variant="outline" asChild>
-                <Link href="/tablon">Ir al tablón</Link>
+                <Link href="/">Ir a Inicio</Link>
               </Button>
             }
           />
         ) : (
           <>
-            <motion.section
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-              className="flex flex-col gap-5"
-            >
-              <div className="flex items-center justify-between gap-3">
-                <span className={cn("section-label flex items-center gap-2", !p.closed && "text-foreground")}>
-                  {(() => {
-                    const Icon = kindIcon[p.kind];
-                    return <Icon className="size-4" />;
-                  })()}
-                  {kindLabel[p.kind]}
-                </span>
-                {p.closed && <Tag>Resuelto</Tag>}
-              </div>
-              <p className="text-lead break-words whitespace-pre-line text-foreground">{p.body}</p>
-              <div className="flex flex-wrap items-center gap-2">
-                {p.style && <Tag>{p.style}</Tag>}
-                {p.track && (
-                  <Link
-                    href={`/tema/${p.track.id}`}
-                    className="flex h-7 items-center gap-2 rounded-xs bg-card px-2.5 text-sm text-chip hover:bg-elevated"
-                  >
-                    <Music2 className="size-3.5" strokeWidth={1.5} /> {p.track.title}
-                  </Link>
-                )}
-              </div>
-              <div className="flex items-center gap-2 border-t border-border pt-4 text-sm text-muted-foreground">
-                {p.author && (
-                  <Link href={`/u/${p.author.username}`} className="font-medium text-chip hover:underline">
-                    @{p.author.username}
-                  </Link>
-                )}
-                <span className="text-wave">·</span>
-                <span className="data text-xs">{timeAgo(p.created_at)}</span>
-              </div>
-              {isAuthor && (
+            <section className="flex flex-col gap-5">
+              <PostCard post={p} full />
+              {isAuthor && (p.kind !== "otro" || p.closed) && (
                 <Button variant="outline" onClick={toggleClosed}>
                   {p.closed ? <RotateCcw strokeWidth={1.5} /> : <CheckCircle2 strokeWidth={1.5} />}
                   {p.closed ? "Reabrir posteo" : "Ya encontré: marcar resuelto"}
                 </Button>
               )}
-            </motion.section>
+            </section>
 
-            <section className="flex flex-col gap-6">
+            <section id="respuestas" className="flex scroll-mt-20 flex-col gap-6">
               <SectionHeader
-                label={replies.data ? `${replies.data.length} ${replies.data.length === 1 ? "respuesta" : "respuestas"}` : "Respuestas"}
-                title="Postulaciones"
+                label={replies.data ? `${replies.data.length} en total` : "Cargando"}
+                title={p.kind === "otro" ? "Respuestas" : "Postulaciones"}
               />
 
               {!isAuthor &&
@@ -256,7 +221,7 @@ export function PostScreen() {
                     <Textarea
                       autoFocus
                       maxLength={500}
-                      placeholder="Presentate y contá por qué te copa…"
+                      placeholder={p.kind === "otro" ? "¿Qué opinás?" : "Presentate y contá por qué te copa…"}
                       value={body}
                       onChange={(e) => setBody(e.target.value)}
                       className={textareaClass}
@@ -284,7 +249,7 @@ export function PostScreen() {
                 <ErrorState message={replies.error} onRetry={replies.reload} />
               ) : !replies.data?.length ? (
                 <EmptyState title="Todavía nadie respondió.">
-                  {isAuthor ? "Compartilo para que lo vea más gente." : "Sé el primero: sumá un tema tuyo."}
+                  {isAuthor ? "Compartilo para que lo vea más gente." : p.kind === "otro" ? "Arrancá vos la charla." : "Sé el primero: sumá un tema tuyo."}
                 </EmptyState>
               ) : (
                 <div className="flex flex-col gap-5">

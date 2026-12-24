@@ -7,7 +7,7 @@ import { useAsync } from "@/lib/use-async";
 
 const NONE = "ninguno";
 
-/** Elegir uno de tus temas para adjuntar (posteo o respuesta del tablón). */
+/** Elegir uno de tus temas para adjuntar a una respuesta. */
 export function TrackPicker({ value, onChange }: { value: string | null; onChange: (id: string | null) => void }) {
   const { session } = useAccountGate();
   const uid = session?.user.id;

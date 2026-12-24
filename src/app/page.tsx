@@ -17,15 +17,14 @@ import { toPlayerTrack, usePlayer } from "@/components/player/player-provider";
 import { Cover } from "@/components/tracks/cover";
 import { Equalizer } from "@/components/tracks/equalizer";
 import { FeedPost } from "@/components/tracks/feed-post";
-import { kindIcon } from "@/components/mute/studio-icons";
-import { kindLabel, PostCard } from "@/components/tracks/post-card";
+import { PostCard } from "@/components/tracks/post-card";
 import { EmptyState, ErrorState } from "@/components/tracks/states";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getMyLikes, setLike } from "@/lib/actions";
 import { emitLike, useLikeEvents } from "@/lib/like-events";
-import { formatNumber, friendlyError, GENRES, mergeOptions, timeAgo } from "@/lib/format";
-import { getOpenPosts, getLatestTracks, getUsedStylesAndMoods, getWeeklyRanking } from "@/lib/queries";
+import { formatNumber, friendlyError, GENRES, mergeOptions } from "@/lib/format";
+import { getLatestPosts, getLatestTracks, getUsedStylesAndMoods, getWeeklyRanking } from "@/lib/queries";
 import type { Post, Track } from "@/lib/types";
 import { useAsync } from "@/lib/use-async";
 import { cn } from "@/lib/utils";
@@ -38,28 +37,47 @@ type FeedItem =
   | { type: "synth" }
   | { type: "ranking" };
 
+const trackKey = (t: Track) => t.feed_at ?? t.created_at;
+const postKey = (p: Post) => p.created_at;
+
+/** Una de las dos listas del feed (temas o posteos), ordenada de lo más nuevo a lo más viejo. */
+type Stream<T> = { items: T[]; hasMore: boolean };
+
+/** Suma la página siguiente, sin repetir. */
+function append<T extends { id: string }>(prev: Stream<T>, page: T[]): Stream<T> {
+  const known = new Set(prev.items.map((x) => x.id));
+  return { items: [...prev.items, ...page.filter((x) => !known.has(x.id))], hasMore: page.length === PAGE };
+}
+
+/** Al volver a Inicio: entra lo nuevo, sale lo borrado y se conserva lo que ya habías bajado. */
+function refresh<T extends { id: string }>(prev: Stream<T>, page: T[], key: (x: T) => string): Stream<T> {
+  const last = page.at(-1);
+  if (!last || page.length < PAGE) return { items: page, hasMore: false };
+  const fresh = new Set(page.map((x) => x.id));
+  const older = prev.items.filter((x) => !fresh.has(x.id) && key(x) < key(last));
+  return { items: [...page, ...older], hasMore: older.length ? prev.hasMore : true };
+}
+
 /**
- * Feed paginado: trae de a PAGE temas y pide más al llegar al final.
+ * Feed único: temas y posteos mezclados por fecha. Cada lista se pide de a PAGE; al llegar al final
+ * se pide más de la que se quedó corta, así nunca aparece algo arriba de lo que ya leíste.
  * El componente que lo usa se monta de nuevo al cambiar de género (key), así arranca de cero.
  */
-function useTrackFeed(style: string | null) {
-  const [tracks, setTracks] = useState<Track[]>([]);
+function useFeed(style: string | null) {
+  const [tracks, setTracks] = useState<Stream<Track>>({ items: [], hasMore: true });
+  const [posts, setPosts] = useState<Stream<Post>>({ items: [], hasMore: true });
   const [loading, setLoading] = useState(true);
+  const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [hasMore, setHasMore] = useState(true);
   const busy = useRef(false);
-  const count = useRef(0);
 
-  const fetchPage = useCallback(() => {
+  const loadFirst = useCallback(() => {
     busy.current = true;
-    return getLatestTracks(PAGE, { offset: count.current, style })
-      .then((page) => {
-        setTracks((prev) => {
-          const next = [...prev, ...page.filter((t) => !prev.some((p) => p.id === t.id))];
-          count.current = next.length;
-          return next;
-        });
-        setHasMore(page.length === PAGE);
+    return Promise.all([getLatestTracks(PAGE, { style }), getLatestPosts(PAGE, { style })])
+      .then(([t, p]) => {
+        setTracks((prev) => refresh(prev, t, trackKey));
+        setPosts((prev) => refresh(prev, p, postKey));
+        setLoaded(true);
       })
       .catch((err) => setError(friendlyError(err)))
       .finally(() => {
@@ -68,26 +86,56 @@ function useTrackFeed(style: string | null) {
       });
   }, [style]);
 
-  // Primera página.
+  // Primera página (y también cada vez que volvés a Inicio, para ver lo nuevo).
   useEffect(() => {
-    void fetchPage();
-  }, [fetchPage]);
+    void loadFirst();
+  }, [loadFirst]);
+
+  // Hasta qué fecha llega cada lista. Más atrás de la más nueva de las dos todavía puede faltar algo.
+  const lastTrack = tracks.items.at(-1);
+  const lastPost = posts.items.at(-1);
+  const trackEdge = tracks.hasMore && lastTrack ? trackKey(lastTrack) : "";
+  const postEdge = posts.hasMore && lastPost ? postKey(lastPost) : "";
+  const edge = trackEdge > postEdge ? trackEdge : postEdge;
 
   const loadMore = useCallback(() => {
     if (busy.current) return;
     setLoading(true);
     setError(null);
-    void fetchPage();
-  }, [fetchPage]);
+    if (!loaded) return void loadFirst();
+    busy.current = true;
+    const next =
+      trackEdge >= postEdge
+        ? getLatestTracks(PAGE, { offset: tracks.items.length, style }).then((page) => setTracks((prev) => append(prev, page)))
+        : getLatestPosts(PAGE, { offset: posts.items.length, style }).then((page) => setPosts((prev) => append(prev, page)));
+    void next
+      .catch((err) => setError(friendlyError(err)))
+      .finally(() => {
+        setLoading(false);
+        busy.current = false;
+      });
+  }, [loaded, loadFirst, trackEdge, postEdge, tracks.items.length, posts.items.length, style]);
 
-  return { tracks, setTracks, loading, error, hasMore, loadMore };
+  const updateTracks = useCallback((fn: (list: Track[]) => Track[]) => setTracks((prev) => ({ ...prev, items: fn(prev.items) })), []);
+
+  return {
+    tracks: tracks.items,
+    posts: posts.items,
+    updateTracks,
+    edge,
+    loading,
+    loaded,
+    error,
+    hasMore: tracks.hasMore || posts.hasMore,
+    loadMore,
+  };
 }
 
 type RankRow = Awaited<ReturnType<typeof getWeeklyRanking>>[number];
 
-function HomeFeed({ genre, posts, ranking }: { genre: string | null; posts: Post[] | null; ranking: RankRow[] | null }) {
+function HomeFeed({ genre, ranking }: { genre: string | null; ranking: RankRow[] | null }) {
   const { requireAccount, session } = useAccountGate();
-  const feed = useTrackFeed(genre);
+  const feed = useFeed(genre);
   const [liked, setLiked] = useState<Set<string>>(new Set());
 
   const queue = useMemo(() => feed.tracks.map(toPlayerTrack), [feed.tracks]);
@@ -111,7 +159,7 @@ function HomeFeed({ genre, posts, ranking }: { genre: string | null; posts: Post
       else n.delete(trackId);
       return n;
     });
-    feed.setTracks((list) =>
+    feed.updateTracks((list) =>
       list.map((t) => (t.id === trackId ? { ...t, likes_count: Math.max(0, t.likes_count + (on ? 1 : -1)) } : t)),
     );
   }
@@ -136,19 +184,19 @@ function HomeFeed({ genre, posts, ranking }: { genre: string | null; posts: Post
     });
   }
 
-  // Temas + posteos del tablón por fecha, con el ranking y el sinte intercalados.
+  // Temas y posteos por fecha, con el ranking y el sinte intercalados.
   const items = useMemo<FeedItem[]>(() => {
-    const oldest = feed.tracks.at(-1)?.created_at;
-    const visiblePosts =
-      genre || !posts ? [] : posts.filter((p) => !feed.hasMore || !oldest || p.created_at >= oldest);
     const list: FeedItem[] = [
-      ...feed.tracks.map((t) => ({ type: "track" as const, item: t })),
-      ...visiblePosts.map((p) => ({ type: "post" as const, item: p })),
-    ].sort((a, b) => b.item.created_at.localeCompare(a.item.created_at));
+      ...feed.tracks.map((t) => ({ key: trackKey(t), entry: { type: "track" as const, item: t } })),
+      ...feed.posts.map((p) => ({ key: postKey(p), entry: { type: "post" as const, item: p } })),
+    ]
+      .filter((x) => x.key >= feed.edge)
+      .sort((a, b) => b.key.localeCompare(a.key))
+      .map((x) => x.entry);
     if (list.length) list.splice(Math.min(7, list.length), 0, { type: "synth" });
     if (list.length && !genre) list.splice(Math.min(3, list.length), 0, { type: "ranking" });
     return list;
-  }, [feed.tracks, feed.hasMore, posts, genre]);
+  }, [feed.tracks, feed.posts, feed.edge, genre]);
 
   // Scroll infinito.
   const sentinel = useRef<HTMLDivElement>(null);
@@ -163,13 +211,13 @@ function HomeFeed({ genre, posts, ranking }: { genre: string | null; posts: Post
 
   return (
     <section className="mx-auto flex w-full max-w-xl flex-col pb-10 lg:max-w-[600px]">
-          {feed.tracks.length === 0 && feed.loading ? (
+          {!feed.loaded && feed.loading ? (
             [0, 1, 2].map((i) => <Skeleton key={i} className={cn("-mx-gutter mb-4 aspect-[4/5] w-auto rounded-none bg-card sm:mx-0 sm:rounded-lg lg:aspect-auto lg:h-[222px]", i === 2 && "hidden lg:block")} />)
-          ) : feed.tracks.length === 0 && feed.error ? (
+          ) : !feed.loaded && feed.error ? (
             <ErrorState message={feed.error} onRetry={() => void feed.loadMore()} />
           ) : items.length === 0 ? (
-            <EmptyState title={genre ? `Todavía no hay temas de ${genre}.` : "Todavía no hay temas."}>
-              Podés ser el primero en subir uno.
+            <EmptyState title={genre ? `Todavía no hay nada de ${genre}.` : "Todavía no hay nada publicado."}>
+              Podés ser el primero en publicar algo.
             </EmptyState>
           ) : (
             items.map((f) => {
@@ -184,12 +232,7 @@ function HomeFeed({ genre, posts, ranking }: { genre: string | null; posts: Post
                   />
                 );
               if (f.type === "post")
-                // En compu los posteos del tablón van en la columna de la derecha.
-                return (
-                  <div key={`p-${f.item.id}`} className="py-3 lg:@wide:hidden">
-                    <PostCard post={f.item} />
-                  </div>
-                );
+                return <PostCard key={`p-${f.item.id}`} post={f.item} />;
               if (f.type === "ranking")
                 // Solo en el celu: en compu el ranking está en la columna de la derecha.
                 return (
@@ -230,23 +273,23 @@ function HomeFeed({ genre, posts, ranking }: { genre: string | null; posts: Post
           )}
 
           <div ref={sentinel} />
-          {feed.tracks.length > 0 && feed.loading && (
+          {feed.loaded && feed.loading && (
             <div className="flex justify-center py-4 text-muted-foreground">
               <Loader2 className="size-5 animate-spin" strokeWidth={1.5} />
             </div>
           )}
-          {feed.tracks.length > 0 && feed.error && (
+          {feed.loaded && feed.error && (
             <ErrorState message={feed.error} onRetry={() => void feed.loadMore()} />
           )}
-          {feed.tracks.length > 0 && !feed.hasMore && (
+          {items.length > 0 && !feed.hasMore && (
             <div className="flex flex-col items-center gap-3 py-10 text-center">
               <LogoStamp className="mb-6" />
               <span className="section-label">Llegaste al final</span>
               <Link
-                href="/tablon"
+                href="/postear"
                 className="inline-flex items-center gap-1.5 text-sm text-chip underline-offset-4 hover:underline"
               >
-                Mirá quién busca beat o voz en el tablón <ArrowUpRight className="size-3.5" strokeWidth={1.5} />
+                ¿Buscás beat o voz? Contalo en un posteo <ArrowUpRight className="size-3.5" strokeWidth={1.5} />
               </Link>
             </div>
           )}
@@ -306,8 +349,8 @@ function RankingList({ rows, className }: { rows: RankRow[]; className?: string 
   );
 }
 
-/** Columna derecha de Inicio, solo en compu: ranking de la semana y lo último del tablón. Queda fija al bajar. */
-function SideColumn({ ranking, posts }: { ranking: RankRow[] | null; posts: Post[] | null }) {
+/** Columna derecha de Inicio, solo en compu: ranking de la semana. Queda fija al bajar. */
+function SideColumn({ ranking }: { ranking: RankRow[] | null }) {
   const rows = (ranking ?? []).slice(0, 6);
 
   return (
@@ -315,7 +358,7 @@ function SideColumn({ ranking, posts }: { ranking: RankRow[] | null; posts: Post
       className="sticky hidden flex-col gap-10 lg:@wide:flex"
       // Misma altura que la fila de géneros: los dos encabezados quedan en la misma línea al bajar.
       style={{ top: "calc(4rem + env(safe-area-inset-top))" }}
-      aria-label="Ranking y tablón"
+      aria-label="Ranking de la semana"
     >
       {/* ---------- Ranking ---------- */}
       <section className="flex flex-col">
@@ -338,42 +381,6 @@ function SideColumn({ ranking, posts }: { ranking: RankRow[] | null; posts: Post
         )}
         <p className="pt-3 text-xs text-muted-foreground">Puntaje: likes de la semana ×3 + plays</p>
       </section>
-
-      {/* ---------- Tablón ---------- */}
-      <section className="flex flex-col">
-        <div className="flex items-center justify-between gap-3 border-b border-border pb-3">
-          <h2 className="font-heading text-base">En el tablón</h2>
-          <Link href="/tablon" className="section-label hover:text-chip">
-            Ver todo
-          </Link>
-        </div>
-        {posts === null ? (
-          <Skeleton className="mt-3 h-24 w-full bg-card" />
-        ) : posts.length === 0 ? (
-          <p className="pt-3 text-sm text-muted-foreground">No hay pedidos abiertos ahora.</p>
-        ) : (
-          <ul className="flex flex-col divide-y divide-border border-b border-border">
-            {posts.slice(0, 4).map((p) => (
-              <li key={p.id} className="group relative flex flex-col gap-1.5 py-3">
-                <div className="flex items-center justify-between gap-3">
-                  <span className="data flex items-center gap-1.5 text-xs text-chip">
-                    {(() => {
-                      const Icon = kindIcon[p.kind];
-                      return <Icon className="size-3.5" />;
-                    })()}
-                    {kindLabel[p.kind]}
-                  </span>
-                  <span className="data text-xs text-muted-foreground">{timeAgo(p.created_at)}</span>
-                </div>
-                <Link href={`/tablon/${p.id}`} className="line-clamp-2 text-sm text-chip after:absolute after:inset-0 group-hover:text-foreground">
-                  {p.body}
-                </Link>
-                {p.author && <span className="text-xs text-muted-foreground">@{p.author.username}</span>}
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
     </aside>
   );
 }
@@ -382,7 +389,6 @@ export default function HomePage() {
   const [genre, setGenre] = useState<string | null>(null);
   const used = useAsync(getUsedStylesAndMoods, []);
   const ranking = useAsync(() => getWeeklyRanking(8), []);
-  const posts = useAsync(() => getOpenPosts(10), []);
   const genres = useMemo(() => mergeOptions(GENRES, used.data?.styles ?? []), [used.data]);
 
   return (
@@ -392,7 +398,7 @@ export default function HomePage() {
         <h1 className="sr-only">Inicio</h1>
         <StoriesBar />
 
-        {/* En compu: feed a la izquierda y columna fija a la derecha (ranking y tablón) */}
+        {/* En compu: feed a la izquierda y columna fija a la derecha (ranking) */}
         <div className="lg:@wide:grid lg:@wide:grid-cols-[minmax(0,1fr)_320px] lg:@wide:items-start lg:@wide:gap-12 xl:@wide:grid-cols-[minmax(0,1fr)_360px]">
           <div className="min-w-0">
             {/* ---------- Géneros (quedan fijos arriba al bajar) ---------- */}
@@ -414,10 +420,10 @@ export default function HomePage() {
             </div>
 
             {/* ---------- Feed (se arma de nuevo al cambiar de género) ---------- */}
-            <HomeFeed key={genre ?? ""} genre={genre} posts={posts.data} ranking={ranking.data} />
+            <HomeFeed key={genre ?? ""} genre={genre} ranking={ranking.data} />
           </div>
 
-          <SideColumn ranking={ranking.data} posts={posts.data} />
+          <SideColumn ranking={ranking.data} />
         </div>
       </main>
     </>

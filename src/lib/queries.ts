@@ -48,7 +48,7 @@ export async function getLatestTracks(limit = 30, opts: { offset?: number; style
     publicOnly((hide) => {
       let query = supabase
         .from("tracks")
-        .select(TRACK_COLUMNS)
+        .select(orderBy === "feed_at" ? `${TRACK_COLUMNS},feed_at` : TRACK_COLUMNS)
         .order(orderBy, { ascending: false })
         .range(from, from + limit - 1);
       if (opts.style) query = query.ilike("style", opts.style);
@@ -104,26 +104,19 @@ export async function getWeeklyRanking(limit = 5) {
     .slice(0, limit);
 }
 
-export async function getOpenPosts(limit = 10) {
-  const { data, error } = await supabase
-    .from("posts")
-    .select(
-      "id,body,kind,style,closed,created_at,author:profiles!posts_user_id_fkey(username),track:tracks!posts_track_id_fkey(id,title)",
-    )
-    .eq("closed", false)
-    .order("created_at", { ascending: false })
-    .limit(limit);
-  fail(error);
-  return (data ?? []) as unknown as Post[];
-}
-
+// En posts todas las columnas son públicas: con * también vienen las fotos (images) apenas exista la columna.
 const POST_COLUMNS =
-  `id,user_id,body,kind,style,closed,created_at,author:profiles!posts_user_id_fkey(${PROFILE_LITE}),track:tracks!posts_track_id_fkey(id,title),replies:post_replies(count)`;
+  `*,author:profiles!posts_user_id_fkey(${PROFILE_LITE}),track:tracks!posts_track_id_fkey(${TRACK_COLUMNS}),replies:post_replies(count)`;
 
-export async function getPosts(f: { kind?: Post["kind"] | null; onlyOpen?: boolean; limit?: number } = {}) {
-  let query = supabase.from("posts").select(POST_COLUMNS).order("created_at", { ascending: false }).limit(f.limit ?? 50);
-  if (f.kind) query = query.eq("kind", f.kind);
-  if (f.onlyOpen) query = query.eq("closed", false);
+/** Últimos posteos, de a páginas, para mezclarlos con los temas en Inicio. */
+export async function getLatestPosts(limit: number, opts: { offset?: number; style?: string | null } = {}) {
+  const from = opts.offset ?? 0;
+  let query = supabase
+    .from("posts")
+    .select(POST_COLUMNS)
+    .order("created_at", { ascending: false })
+    .range(from, from + limit - 1);
+  if (opts.style) query = query.ilike("style", opts.style);
   const { data, error } = await query;
   fail(error);
   return (data ?? []) as unknown as Post[];

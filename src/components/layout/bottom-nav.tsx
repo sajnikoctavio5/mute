@@ -51,9 +51,8 @@ function NavFrame({ pathname }: { pathname: string | null }) {
           const active =
             pathname != null &&
             (href === "/"
-              ? pathname === "/"
+              ? pathname === "/" || pathname.startsWith("/posteo/")
               : pathname.startsWith(href) ||
-                (baseHref === "/postear" && pathname.startsWith("/tablon")) ||
                 (baseHref === "/descubrir" && pathname.startsWith("/buscar")) ||
                 (baseHref === "/perfil" && pathname.startsWith("/perfil")));
           const isUpload = href === "/subir";

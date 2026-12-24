@@ -182,7 +182,7 @@ export async function deleteTrack(id: string) {
   check(await supabase.from("tracks").delete().eq("id", id));
 }
 
-/* ---------- Tablón ---------- */
+/* ---------- Posteos ---------- */
 
 export async function createPost(row: {
   user_id: string;
@@ -190,6 +190,8 @@ export async function createPost(row: {
   kind: "cantante" | "beat" | "colab" | "otro";
   style: string | null;
   track_id: string | null;
+  /** Rutas en el bucket covers. Si no hay fotos, no se manda. */
+  images?: string[];
 }) {
   const { data } = check(await supabase.from("posts").insert(row).select("id").single());
   return (data as { id: string }).id;

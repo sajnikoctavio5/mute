@@ -53,7 +53,7 @@ function text(row: Row) {
     case "rating":
       return `calificó ${t} con ${n.stars ?? "?"} ★`;
     case "post_reply":
-      return "respondió tu posteo del tablón";
+      return "respondió tu posteo";
     case "sale":
       return n.track?.title ? `te compró ${t}` : "te compró un beat";
     case "credit":
@@ -64,7 +64,7 @@ function text(row: Row) {
 
 function href(n: Notification) {
   if (n.type === "follow") return n.actor ? `/u/${n.actor.username}` : "#";
-  if (n.type === "post_reply") return n.post_id ? `/tablon/${n.post_id}` : "/tablon";
+  if (n.type === "post_reply") return n.post_id ? `/posteo/${n.post_id}` : "/";
   if (n.type === "sale") return "/vender";
   return n.track_id ? `/tema/${n.track_id}` : "#";
 }

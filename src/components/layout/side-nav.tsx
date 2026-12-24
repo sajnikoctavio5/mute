@@ -3,7 +3,7 @@
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { Bell, Bookmark, Compass, House, LayoutList, ListMusic, LogIn, Megaphone, MessageCircle, PanelLeftClose, PanelLeftOpen, Plus, ShoppingCart, User, Wallet } from "lucide-react";
+import { Bell, Bookmark, Compass, House, ListMusic, LogIn, Megaphone, MessageCircle, PanelLeftClose, PanelLeftOpen, Plus, ShoppingCart, User, Wallet } from "lucide-react";
 
 import { useAccountGate, type GateReason } from "@/components/auth/account-gate";
 import { Logo } from "@/components/mute/logo";
@@ -27,7 +27,6 @@ type Item = {
 const items: Item[] = [
   { label: "Inicio", href: "/", icon: House },
   { label: "Descubrir", href: "/descubrir", icon: Compass },
-  { label: "Tablón", href: "/tablon", icon: LayoutList },
   { label: "Notificaciones", href: "/notificaciones", icon: Bell, gate: "notificaciones" },
   { label: "Mensajes", href: "/mensajes", icon: MessageCircle, gate: "mensajes" },
   { label: "Playlists", href: "/playlists", icon: ListMusic, gate: "playlist", also: ["/playlist/"] },
@@ -109,10 +108,10 @@ function SideFrame({ pathname }: { pathname: string | null }) {
           variant="outline"
           className="w-full justify-start navmini:size-10 navmini:justify-center navmini:px-0"
           onClick={() => router.push("/postear")}
-          aria-label="Postear en el tablón"
-          title="Postear en el tablón"
+          aria-label="Postear"
+          title="Postear"
         >
-          <Megaphone strokeWidth={1.5} /> <span className="navmini:hidden">Postear en el tablón</span>
+          <Megaphone strokeWidth={1.5} /> <span className="navmini:hidden">Postear</span>
         </Button>
       </div>
 
@@ -123,7 +122,7 @@ function SideFrame({ pathname }: { pathname: string | null }) {
           const active =
             pathname != null &&
             (href === "/"
-              ? pathname === "/"
+              ? pathname === "/" || pathname.startsWith("/posteo/")
               : pathname.startsWith(href) || (also ?? []).some((a) => pathname.startsWith(a)));
           const className = cn(
             "relative flex h-10 w-full shrink-0 items-center gap-3 rounded-sm px-3 text-sm transition-colors navmini:w-10 navmini:justify-center navmini:px-0",
