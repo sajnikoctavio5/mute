@@ -3,7 +3,7 @@
 import { Suspense, useMemo, useRef, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowLeft, Bookmark, ChevronLeft, ChevronRight, LayoutList, ListMusic, Search, TrendingUp } from "lucide-react";
+import { ArrowLeft, Bookmark, ChevronLeft, ChevronRight, Clock, ListMusic, Search, TrendingUp } from "lucide-react";
 
 import { useAccountGate } from "@/components/auth/account-gate";
 import { TopBar } from "@/components/layout/top-bar";
@@ -144,7 +144,7 @@ function QuickGrid({ recent }: { recent: Track[] }) {
     { label: "Subiendo", href: "#subiendo", icon: TrendingUp },
     { label: "Playlists", href: "/playlists", icon: ListMusic },
     { label: "Guardados", href: "/guardados", icon: Bookmark },
-    { label: "Tablón", href: "/tablon", icon: LayoutList },
+    { label: "Lo nuevo", href: "#lo-nuevo", icon: Clock },
   ];
   // Hasta 4 temas escuchados hace poco, siempre en número par para que la grilla quede pareja.
   const n = Math.min(queue.length, 4);

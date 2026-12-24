@@ -13,7 +13,7 @@
   El sinte queda solo en los controles (perilla, medidor, teclas).
 
     fondo           #141310 → background
-    superficie      #1F1D19 → card / popover   (reproductor, posteos del tablón, hojas)
+    superficie      #1F1D19 → card / popover   (reproductor, hojas)
     elevado         #2A2722 → elevated / muted (campos, filtros, botones secundarios)
     activo          #38342D → raised / accent  (al tocar o pasar el mouse)
     línea           #2D2A25 → border / line    (solo entre posteos o filas)

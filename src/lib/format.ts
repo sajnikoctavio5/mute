@@ -83,6 +83,8 @@ export function friendlyError(err: unknown) {
   if (msg.includes("chat_invalido")) return msg.split("chat_invalido: ")[1] ?? "No se pudo abrir el chat.";
   if (/conversation|start_conversation|messages/.test(msg) && /PGRST20[25]|does not exist|Could not find the (table|function)/.test(msg + code))
     return "El chat todavía no está activado en la base.";
+  if (/\bimages\b/.test(msg) && /column|PGRST204|does not exist/.test(msg + code))
+    return "Las fotos en los posteos todavía no están activadas en la base.";
   if (/\bkind\b/.test(msg) && /column|PGRST204|does not exist/.test(msg + code))
     return "El tipo de tema (beat, canción o sample) todavía no está activado en la base.";
   if (msg.includes("version_invalida")) return "Esa versión no es válida: tiene que ser de un tema tuyo.";

@@ -10,6 +10,13 @@ const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
+  // El Tablón se unió con Inicio (24/12/2026): los links viejos siguen andando.
+  async redirects() {
+    return [
+      { source: "/tablon", destination: "/", permanent: true },
+      { source: "/tablon/:id", destination: "/posteo/:id", permanent: true },
+    ];
+  },
   // El service worker no se tiene que guardar en caché, así los cambios llegan enseguida.
   async headers() {
     return [

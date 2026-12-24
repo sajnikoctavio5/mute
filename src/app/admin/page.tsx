@@ -30,7 +30,7 @@ type Report = {
   reporter: { username: string } | null;
 };
 
-type Target = { label: string; href: string | null; gone?: boolean; files?: { audio: string | null; cover: string | null; masters: (string | null)[] } };
+type Target = { label: string; href: string | null; gone?: boolean; images?: string[]; files?: { audio: string | null; cover: string | null; masters: (string | null)[] } };
 
 type Feedback = {
   id: string;
@@ -57,7 +57,7 @@ async function loadReports() {
   const ids = (t: Report["target_type"]) => [...new Set(reports.filter((r) => r.target_type === t).map((r) => r.target_id))];
   const [tracks, posts, profiles, comments, stories] = await Promise.all([
     ids("track").length ? supabase.from("tracks").select("id,title,audio_path,cover_path,master_mp3_path,master_wav_path").in("id", ids("track")) : null,
-    ids("post").length ? supabase.from("posts").select("id,body").in("id", ids("post")) : null,
+    ids("post").length ? supabase.from("posts").select("*").in("id", ids("post")) : null,
     ids("profile").length ? supabase.from("profiles").select("id,username").in("id", ids("profile")) : null,
     ids("comment").length ? supabase.from("comments").select("id,body,track_id").in("id", ids("comment")) : null,
     ids("story").length
@@ -70,7 +70,7 @@ async function loadReports() {
   const targets = new Map<string, Target>();
   for (const t of tracks?.data ?? [])
     targets.set(t.id, { label: t.title, href: `/tema/${t.id}`, files: { audio: t.audio_path, cover: t.cover_path, masters: [t.master_mp3_path, t.master_wav_path] } });
-  for (const p of posts?.data ?? []) targets.set(p.id, { label: p.body.slice(0, 120), href: `/tablon/${p.id}` });
+  for (const p of posts?.data ?? []) targets.set(p.id, { label: p.body.slice(0, 120), href: `/posteo/${p.id}`, images: p.images ?? [] });
   for (const p of profiles?.data ?? []) targets.set(p.id, { label: `@${p.username}`, href: `/u/${p.username}` });
   for (const c of comments?.data ?? []) targets.set(c.id, { label: c.body.slice(0, 120), href: `/tema/${c.track_id}` });
   type StoryRow = { id: string; title: string | null; caption: string | null; audio_path: string | null; cover_path: string | null; author: { username: string } | null; track: { title: string } | null };
@@ -123,7 +123,10 @@ export default function AdminPage() {
         await removeOwnFile("audio", r.target.files?.audio, session.user.id, true);
         await removeOwnFile("covers", r.target.files?.cover, session.user.id, true);
         for (const m of r.target.files?.masters ?? []) await removeOwnFile("masters", m, session.user.id, true);
-      } else if (r.target_type === "post") await deletePost(r.target_id);
+      } else if (r.target_type === "post") {
+        await deletePost(r.target_id);
+        for (const img of r.target.images ?? []) await removeOwnFile("covers", img, session.user.id, true);
+      }
       else if (r.target_type === "comment") await deleteComment(r.target_id);
       else if (r.target_type === "story") {
         const { error } = await supabase.from("stories").delete().eq("id", r.target_id);

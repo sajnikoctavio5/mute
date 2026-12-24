@@ -33,6 +33,8 @@ export type Track = {
   /** Solo lo ve su dueño. Puede faltar si la base todavía no tiene la columna. */
   is_private?: boolean;
   created_at: string;
+  /** Lugar en el feed: fecha de subida + el empujón de Respeto, si lo ganó. Solo viene en Inicio. */
+  feed_at?: string;
   profile: ProfileLite | null;
   /** Créditos opcionales (producción, voz, mezcla…). Faltan si la base todavía no tiene la columna. */
   credits?: Credit[];
@@ -83,8 +85,11 @@ export type Post = {
   style: string | null;
   closed: boolean;
   created_at: string;
-  author: (Partial<ProfileLite> & { username: string }) | null;
-  track: { id: string; title: string } | null;
+  /** Fotos (rutas en el bucket covers). Falta si la base todavía no tiene la columna. */
+  images?: string[] | null;
+  author: ProfileLite | null;
+  /** Tema adjunto: propio, o uno ajeno sobre el que se opina. */
+  track: Track | null;
   replies?: { count: number }[];
 };
 

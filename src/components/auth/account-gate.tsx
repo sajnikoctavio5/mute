@@ -53,7 +53,7 @@ export type GateReason =
 
 const copy: Record<GateReason, string> = {
   subir: "Para publicar tu tema necesitás una cuenta. Es gratis y tardás un minuto. Lo que cargaste queda guardado: cuando entres, lo publicás con un toque.",
-  postear: "Para publicar en el tablón necesitás una cuenta. Tu posteo queda guardado: cuando entres, lo publicás con un toque.",
+  postear: "Para postear necesitás una cuenta. Tu posteo queda guardado: cuando entres, lo publicás con un toque.",
   perfil: "Creá tu perfil para que te encuentren productores y cantantes.",
   comentar: "Para dejar feedback necesitás una cuenta.",
   calificar: "Para calificar temas necesitás una cuenta.",
@@ -61,7 +61,7 @@ const copy: Record<GateReason, string> = {
   seguir: "Para seguir a alguien necesitás una cuenta.",
   contactar: "Para ver los contactos necesitás una cuenta.",
   denunciar: "Para denunciar contenido necesitás una cuenta.",
-  responder: "Para postularte necesitás una cuenta.",
+  responder: "Para responder necesitás una cuenta.",
   notificaciones: "Con una cuenta te avisamos cuando alguien escucha, comenta o te sigue.",
   mensajes: "Para mandar y recibir mensajes necesitás una cuenta.",
   comprar: "Para comprar beats necesitás una cuenta. Así quedan guardados para descargarlos cuando quieras.",

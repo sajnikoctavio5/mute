@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 
 /*
   Íconos y dibujos propios de MUTE (línea fina, estilo estudio).
-  - Tablón: micrófono (busco cantante), pad (busco beat), cables cruzados (colaboración) y megáfono (posteo).
+  - Posteos: micrófono (busco cantante), pad (busco beat), cables cruzados (colaboración) y megáfono (posteo).
   - Estados vacíos: consola apagada y cable desenchufado.
 */
 
